@@ -1,0 +1,16 @@
+{
+  "name": "soor-sdk-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "typescript",
+    "service-*"
+  ],
+  "scripts": {
+    "changeset": "changeset",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.0.3"
+  }
+}

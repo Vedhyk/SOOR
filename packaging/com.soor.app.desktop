@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=SOOR
+Comment=Local voice dictation
+Exec=@HEX_BIN@
+Icon=com.soor.app
+Terminal=false
+Categories=Utility;Accessibility;
+StartupNotify=true
+StartupWMClass=com.soor.app
+Actions=quit;
+
+[Desktop Action quit]
+Name=Quit SOOR
+Exec=@HEX_BIN@ quit

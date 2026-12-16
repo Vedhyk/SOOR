@@ -1,0 +1,253 @@
+//! The support and write contract shared by settings descriptions and writes.
+
+use super::{ControlError, Key, managed, registry::needs};
+use crate::labs::{Feature, Os};
+use crate::policy::Policy;
+
+pub(super) struct Environment<'a> {
+    pub os: Os,
+    pub dev_build: bool,
+    pub policy: Policy,
+    pub capability: &'a dyn Fn(&str) -> bool,
+    pub feature_on_os: &'a dyn Fn(Feature) -> bool,
+}
+
+impl Environment<'static> {
+    pub fn current() -> Self {
+        Self {
+            os: Os::CURRENT,
+            dev_build: crate::dev_build::is_dev_build(),
+            policy: Policy::current(),
+            capability: &crate::rune_ui::capability,
+            feature_on_os: &Feature::on_this_os,
+        }
+    }
+}
+
+pub(super) struct SettingAccess {
+    pub supported: bool,
+    pub writable: bool,
+    pub refusal: Option<ControlError>,
+}
+
+pub(super) fn setting_access(key: &Key, env: &Environment<'_>) -> SettingAccess {
+    let unsupported = unsupported(key, env);
+    let supported = unsupported.is_none();
+    let refusal = key.read_only.map(|why| {
+        ControlError::new(
+            "read-only",
+            format!("`{}` can't be set here: {why}", key.key),
+        )
+    });
+    let refusal = refusal
+        .or_else(|| {
+            env.policy
+                .setting_lock(key.key)
+                .map(|lock| managed(key.key, lock))
+        })
+        .or(unsupported);
+    SettingAccess {
+        supported,
+        writable: refusal.is_none(),
+        refusal,
+    }
+}
+
+pub(super) fn check_write(key: &Key, env: &Environment<'_>) -> Result<(), ControlError> {
+    match setting_access(key, env).refusal {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
+fn unsupported(key: &Key, env: &Environment<'_>) -> Option<ControlError> {
+    let name = key.key;
+    let why = if let Some(feature) = Feature::for_settings_key(name)
+        && !feature.audience().reaches(env.dev_build)
+    {
+        "belongs to a Labs feature that only dev builds have".to_owned()
+    } else if let Some(feature) = Feature::for_settings_key(name)
+        && (name.starts_with("labs.")
+            || matches!(
+                name,
+                "capture.replay_hotkey"
+                    | "meetings.hotkey"
+                    | "translate_hotkey"
+                    | "translate_target"
+                    | "translate_speak"
+            ))
+        && !(env.feature_on_os)(feature)
+    {
+        "belongs to a Labs feature this OS doesn't have".to_owned()
+    } else if env.os != Os::Macos && name.starts_with("screenshots.") {
+        "belongs to Labs › Screenshots, which only macOS has".to_owned()
+    } else if key.dev_build && !env.dev_build {
+        "is only offered in dev builds".to_owned()
+    } else if env.os != Os::Macos && name == "extra_dictation_hotkeys" {
+        "belongs to Labs › More dictation shortcuts, which only macOS has".to_owned()
+    } else {
+        let capability = needs(name).filter(|name| !(env.capability)(name))?;
+        format!("does nothing on this OS: it needs {capability}, which SOOR has only elsewhere")
+    };
+    Some(ControlError::new("unsupported", format!("`{name}` {why}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{AppSettings, describe, keys};
+    use super::*;
+    use crate::policy::Lock;
+
+    fn capability(os: Os, name: &str) -> bool {
+        match name {
+            "calendar"
+            | "dock_icon"
+            | "screen_vocabulary"
+            | "learn_from_corrections"
+            | "meeting_import" => os == Os::Macos,
+            "meeting_speaker_names" => os != Os::Linux,
+            "meetings" | "keyboard_model_switching" => true,
+            "fun" => os != Os::Windows,
+            "typed_text" | "airpods_direct_capture" => os == Os::Linux,
+            "app_model_switching" => os != Os::Linux,
+            "listener_control" => os != Os::Macos,
+            "share_shortcut" => os == Os::Windows,
+            _ => panic!("add a capability fixture for {name}"),
+        }
+    }
+
+    #[test]
+    fn the_new_screenshot_options_are_only_offered_in_dev_builds() {
+        let json = serde_json::to_value(AppSettings::default()).unwrap();
+        let capabilities = |_: &str| true;
+        let features = |feature: Feature| feature.oses().contains(&Os::Macos);
+        for dev_build in [false, true] {
+            let env = Environment {
+                os: Os::Macos,
+                dev_build,
+                policy: Policy::default(),
+                capability: &capabilities,
+                feature_on_os: &features,
+            };
+            for name in [
+                "screenshots.format",
+                "screenshots.jpeg_quality",
+                "screenshots.freeze_screen",
+                "screenshots.timer_seconds",
+                "screenshots.window_wallpaper",
+                "screenshots.window_padding",
+                "screenshots.window_shadow",
+                "screenshots.copy_only",
+                "screenshots.image_1x",
+                "screenshots.text_hotkey",
+            ] {
+                let key = keys().find(|key| key.key == name).expect(name);
+                assert!(key.dev_build, "{name} is dev only");
+                let described = describe(key, &json, &env);
+                assert_eq!(described.available, dev_build, "{name} availability");
+                let write = check_write(key, &env);
+                assert_eq!(write.is_ok(), dev_build, "{name} writable");
+                if !dev_build {
+                    assert_eq!(write.unwrap_err().code, "unsupported", "{name}");
+                }
+            }
+            // The options Screenshots has always had stay in stable.
+            let key = keys()
+                .find(|key| key.key == "screenshots.hotkey")
+                .expect("screenshots.hotkey");
+            assert!(check_write(key, &env).is_ok());
+        }
+    }
+
+    #[test]
+    fn every_key_describes_the_same_support_and_write_contract_in_every_environment() {
+        let json = serde_json::to_value(AppSettings::default()).unwrap();
+        for os in [Os::Macos, Os::Windows, Os::Linux] {
+            for dev_build in [false, true] {
+                for session_features in [false, true] {
+                    for policy in [
+                        Policy::default(),
+                        Policy::default()
+                            .with(Lock::Labs)
+                            .with(Lock::Meetings)
+                            .with(Lock::Annotate),
+                    ] {
+                        let capabilities = |name: &str| {
+                            capability(os, name)
+                                && (name != "keyboard_model_switching" || session_features)
+                        };
+                        let features = |feature: Feature| {
+                            feature.oses().contains(&os)
+                                && (!matches!(
+                                    feature,
+                                    Feature::AnnotateReplay | Feature::KeyboardModelSwitching
+                                ) || session_features)
+                        };
+                        let env = Environment {
+                            os,
+                            dev_build,
+                            policy,
+                            capability: &capabilities,
+                            feature_on_os: &features,
+                        };
+                        for key in keys() {
+                            let described = describe(key, &json, &env);
+                            let write = check_write(key, &env);
+                            assert_eq!(
+                                described.writable,
+                                write.is_ok(),
+                                "{}: {os:?}, dev={dev_build}",
+                                key.key
+                            );
+                            let unlocked = Environment {
+                                policy: Policy::default(),
+                                ..env
+                            };
+                            assert_eq!(
+                                described.available,
+                                describe(key, &json, &unlocked).available,
+                                "locks cannot change support: {}",
+                                key.key
+                            );
+                            if !described.available {
+                                assert!(!described.writable, "{}", key.key);
+                            }
+                            if key.read_only.is_some() {
+                                assert_eq!(write.unwrap_err().code, "read-only");
+                            }
+                        }
+                        for name in ["screenshots.hotkey", "extra_dictation_hotkeys"] {
+                            let key = keys().find(|key| key.key == name).unwrap();
+                            assert_eq!(
+                                describe(key, &json, &env).available,
+                                os == Os::Macos,
+                                "{name}"
+                            );
+                        }
+                        for key in keys().filter(|key| {
+                            key.key.starts_with("labs.")
+                                || matches!(
+                                    key.key,
+                                    "capture.replay_hotkey"
+                                        | "meetings.hotkey"
+                                        | "translate_hotkey"
+                                        | "translate_target"
+                                        | "translate_speak"
+                                )
+                        }) {
+                            if let Some(feature) = Feature::for_settings_key(key.key)
+                                && (!features(feature) || !feature.audience().reaches(dev_build))
+                            {
+                                assert!(!describe(key, &json, &env).available, "{}", key.key);
+                            }
+                        }
+                        let key = keys().find(|key| key.key == "meetings.enabled").unwrap();
+                        let access = setting_access(key, &env);
+                        assert!(access.supported);
+                        assert_eq!(access.writable, policy.setting_lock(key.key).is_none());
+                    }
+                }
+            }
+        }
+    }
+}

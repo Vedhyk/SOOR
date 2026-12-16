@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>com.soor.app.scrawl-helper</string>
+  <key>CFBundleName</key>
+  <string>SOOR</string>
+  <key>NSCameraUsageDescription</key>
+  <string>SOOR mirrors and records a cabled iPhone's screen for a capture.</string>
+</dict>
+</plist>

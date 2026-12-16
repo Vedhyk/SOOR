@@ -1,0 +1,254 @@
+//! Khmer interface copy. Untranslated advanced controls keep their English labels.
+pub(super) fn tr(source: &str) -> &str {
+    match source {
+        "Built for Khmer" => "Built for Khmer",
+        "Settings" => "ការកំណត់",
+        "Settings…" => "ការកំណត់…",
+        "General" => "ទូទៅ",
+        "Basics" => "មូលដ្ឋាន",
+        "Output" => "លទ្ធផល",
+        "History" => "ប្រវត្តិ",
+        "Meetings" => "កិច្ចប្រជុំ",
+        "Annotate" | "Annotations" => "កំណត់ចំណាំ",
+        "Labs" => "មុខងារសាកល្បង",
+        "Help" => "ជំនួយ",
+        "About SOOR" => "អំពី សូរ",
+        "Quit SOOR" => "បិទ សូរ",
+        "Pause SOOR" => "ផ្អាក សូរ",
+        "Resume SOOR" => "បន្តប្រើ សូរ",
+        "Open SOOR" => "បើក សូរ",
+        "Open settings" | "Open Settings" => "បើកការកំណត់",
+        "Open System Settings" => "បើកការកំណត់ប្រព័ន្ធ",
+        "App language" | "Interface language" => "ភាសាកម្មវិធី",
+        "Language" => "ភាសា",
+        "System" => "តាមប្រព័ន្ធ",
+        "Khmer" => "ខ្មែរ",
+        "Dictation language" => "ភាសាសម្រាប់បញ្ចូលសំឡេង",
+        "Dictation" => "ការនិយាយបញ្ចូលអត្ថបទ",
+        "Dictation shortcut" | "Khmer shortcut" => "ផ្លូវកាត់សម្រាប់ភាសាខ្មែរ",
+        "Second dictation shortcut" | "English shortcut" => "ផ្លូវកាត់សម្រាប់ភាសាអង់គ្លេស",
+        "Shortcut" => "ផ្លូវកាត់",
+        "Shortcuts" => "ផ្លូវកាត់",
+        "Change shortcut" => "ប្ដូរផ្លូវកាត់",
+        "Shortcut mode" => "របៀបប្រើផ្លូវកាត់",
+        "Hold" => "ចុចឱ្យជាប់",
+        "Tap" => "ចុចម្ដង",
+        "Double-tap" => "ចុចពីរដង",
+        "Hold or double-tap" => "ចុចឱ្យជាប់ ឬចុចពីរដង",
+        "Hold to talk, let go to paste" => "ចុចឱ្យជាប់ដើម្បីនិយាយ រួចលែងដើម្បីបិទភ្ជាប់",
+        "Tap to talk hands-free, tap again to paste" => "ចុចម្ដងដើម្បីនិយាយ រួចចុចម្ដងទៀតដើម្បីបិទភ្ជាប់",
+        "Hold to talk, or double-tap to talk hands-free" => {
+            "ចុចឱ្យជាប់ដើម្បីនិយាយ ឬចុចពីរដងដើម្បីនិយាយដោយមិនបាច់ចុចជាប់"
+        }
+        "Speech model" | "speech model" => "ម៉ូដែលសម្គាល់សំឡេង",
+        "Speech models" | "Models" => "ម៉ូដែលសំឡេង",
+        "Manage models" => "គ្រប់គ្រងម៉ូដែល",
+        "Choose a speech model" => "ជ្រើសម៉ូដែលសម្គាល់សំឡេង",
+        "Add model file…" | "Use a model file…" => "បន្ថែមឯកសារម៉ូដែល…",
+        "Recommended" => "ណែនាំ",
+        "Speech engine" => "ម៉ាស៊ីនសម្គាល់សំឡេង",
+        "Cloud bilingual speech" => "សម្គាល់សំឡេងពីរភាសាតាមអ៊ីនធឺណិត",
+        "Send Khmer shortcut audio to ElevenLabs Scribe. If unavailable, use the local model." => {
+            "ផ្ញើសំឡេងពីផ្លូវកាត់ភាសាខ្មែរទៅ ElevenLabs Scribe។ បើសេវាមិនដំណើរការ សូរនឹងប្រើម៉ូដែលក្នុងម៉ាស៊ីន។"
+        }
+        "Smart Bilingual Cleanup" => "កែសម្រួលអត្ថបទពីរភាសាដោយស្វ័យប្រវត្តិ",
+        "Polish Khmer and English after spacing. English shortcut dictation stays local." => {
+            "កែសម្រួលអត្ថបទខ្មែរ និងអង់គ្លេសក្រោយដកឃ្លា។ ផ្លូវកាត់ភាសាអង់គ្លេសនៅតែដំណើរការក្នុងម៉ាស៊ីន។"
+        }
+        "Cloud API" => "API តាមអ៊ីនធឺណិត",
+        "Send transcript text to your HTTPS provider." => "ផ្ញើអត្ថបទទៅសេវា HTTPS ដែលអ្នកបានជ្រើសរើស។",
+        "Local OpenAI-compatible server on this device." => "ម៉ាស៊ីនមេក្នុងឧបករណ៍នេះដែលគាំទ្រ OpenAI API។",
+        "Base URL" => "អាសយដ្ឋានមូលដ្ឋាន",
+        "Cleanup model" => "ម៉ូដែលកែអត្ថបទ",
+        "Timeout (1–10000 ms)" => "ពេលរង់ចាំ (១–១០០០០ ms)",
+        "ElevenLabs API key" => "សោ API របស់ ElevenLabs",
+        "Cleanup API key" => "សោ API សម្រាប់កែអត្ថបទ",
+        "Paste key" => "បិទភ្ជាប់សោ",
+        "Edit" => "កែប្រែ",
+        "Remove" => "ដកចេញ",
+        "Key saved on this device." => "បានរក្សាទុកសោក្នុងឧបករណ៍នេះ។",
+        "Key removed." => "បានដកសោចេញ។",
+        "Could not save key." => "មិនអាចរក្សាទុកសោបានទេ។",
+        "Could not remove key." => "មិនអាចដកសោចេញបានទេ។",
+        "Check the value and try again." => "សូមពិនិត្យតម្លៃ រួចព្យាយាមម្ដងទៀត។",
+        "Microphone" => "មីក្រូហ្វូន",
+        "System default" => "តាមការកំណត់ប្រព័ន្ធ",
+        "Sound effects" | "Dictation sounds" => "សំឡេងជូនដំណឹង",
+        "Other audio while dictating" => "សំឡេងផ្សេងពេលកំពុងនិយាយ",
+        "Play when dictation starts and stops" => "បន្លឺសំឡេងពេលចាប់ផ្ដើម និងបញ្ចប់",
+        "Launch at login" => "បើកស្វ័យប្រវត្តិ",
+        "Open SOOR at login" | "Launches at login" => "បើក សូរ ពេលចូលប្រើម៉ាស៊ីន",
+        "Show in Dock" => "បង្ហាញក្នុង Dock",
+        "Appearance" => "រូបរាង",
+        "Dark" => "ងងឹត",
+        "Light" => "ភ្លឺ",
+        "Vocabulary" => "វាក្យសព្ទ",
+        "Spelling" => "អក្ខរាវិរុទ្ធ",
+        "Learn from your fixes" => "រៀនពីការកែតម្រូវរបស់អ្នក",
+        "Paste last" | "Paste last dictation" => "បិទភ្ជាប់អត្ថបទចុងក្រោយ",
+        "Copy recent dictations" => "ចម្លងអត្ថបទថ្មីៗ",
+        "Copy last dictation audio" => "ចម្លងសំឡេងចុងក្រោយ",
+        "Copy last meeting transcript" => "ចម្លងអត្ថបទកិច្ចប្រជុំចុងក្រោយ",
+        "Record meeting" => "ថតកិច្ចប្រជុំ",
+        "Upcoming" => "នាពេលខាងមុខ",
+        "No upcoming meetings" => "គ្មានកិច្ចប្រជុំគ្រោងទុកទេ",
+        "Recording" | "Recording…" => "កំពុងថត…",
+        "Listening" | "Listening…" => "កំពុងស្ដាប់…",
+        "Transcribing" | "Transcribing…" | "Typing what you said…" => "កំពុងបម្លែងសំឡេងជាអត្ថបទ…",
+        "Stop & transcribe" => "បញ្ឈប់ និងបម្លែងជាអត្ថបទ",
+        "Ready" => "រួចរាល់",
+        "Not recording" => "មិនកំពុងថត",
+        "Paused" => "បានផ្អាក",
+        "Sent to" => "បានផ្ញើទៅ",
+        "Nothing here yet" => "មិនទាន់មានទិន្នន័យទេ",
+        "Dictations, annotations, and captures show here." => {
+            "អត្ថបទពីសំឡេង កំណត់ចំណាំ និងរូបថតអេក្រង់នឹងបង្ហាញនៅទីនេះ។"
+        }
+        "Show all History" => "បង្ហាញប្រវត្តិទាំងអស់",
+        "All types" => "គ្រប់ប្រភេទ",
+        "Dictations" => "អត្ថបទពីសំឡេង",
+        "Screen recordings" => "វីដេអូថតអេក្រង់",
+        "Type" => "ប្រភេទ",
+        "No matching items" => "រកមិនឃើញទេ",
+        "Clear dictation history" => "លុបប្រវត្តិអត្ថបទពីសំឡេង",
+        "Clear dictation history…" => "លុបប្រវត្តិអត្ថបទពីសំឡេង…",
+        "Delete all history" => "លុបប្រវត្តិទាំងអស់",
+        "Keep history for" => "រយៈពេលរក្សាប្រវត្តិ",
+        "Words" => "ចំនួនពាក្យ",
+        "Words per minute" => "ពាក្យក្នុងមួយនាទី",
+        "Time saved" => "ពេលវេលាដែលសន្សំបាន",
+        "Today" => "ថ្ងៃនេះ",
+        "Yesterday" => "ម្សិលមិញ",
+        "Search" | "Search…" => "ស្វែងរក",
+        "Search history" => "ស្វែងរកក្នុងប្រវត្តិ",
+        "Search settings" => "ស្វែងរកការកំណត់",
+        "Copy" => "ចម្លង",
+        "Copied" => "បានចម្លង",
+        "Paste" => "បិទភ្ជាប់",
+        "Delete" => "លុប",
+        "Move to Trash…" => "ផ្លាស់ទៅធុងសំរាម…",
+        "Cancel" => "បោះបង់",
+        "Save" => "រក្សាទុក",
+        "Close" => "បិទ",
+        "Open" => "បើក",
+        "Stop" => "បញ្ឈប់",
+        "Allow" => "អនុញ្ញាត",
+        "Allowed" => "បានអនុញ្ញាត",
+        "Back" => "ត្រឡប់ក្រោយ",
+        "Continue" => "បន្ត",
+        "Skip" => "រំលង",
+        "Done" => "រួចរាល់",
+        "Try again" => "សាកល្បងម្ដងទៀត",
+        "Download" => "ទាញយក",
+        "Downloading" | "Downloading…" => "កំពុងទាញយក…",
+        "Finishing the download…" => "ជិតទាញយករួចហើយ…",
+        "Adding model…" => "កំពុងបន្ថែមម៉ូដែល…",
+        "Talk instead of typing" => "និយាយដើម្បីសរសេរ",
+        "Hold a key and talk. SOOR types it wherever your cursor is." => {
+            "ចុចគ្រាប់ចុចឱ្យជាប់ ហើយនិយាយ។ សូរនឹងសរសេរនៅត្រង់ទស្សន៍ទ្រនិចរបស់អ្នក។"
+        }
+        "It types wherever your cursor is, in any app." => "សូរសរសេរនៅត្រង់ទស្សន៍ទ្រនិច ក្នុងគ្រប់កម្មវិធី។",
+        "Setting up SOOR" => "កំពុងរៀបចំ សូរ",
+        "Almost ready" => "ជិតរួចរាល់ហើយ",
+        "Let SOOR hear you" => "អនុញ្ញាតឱ្យ សូរ ស្ដាប់អ្នក",
+        "Let SOOR paste for you" => "អនុញ្ញាតឱ្យ សូរ បិទភ្ជាប់អត្ថបទ",
+        "Let SOOR hear you and type for you" => "អនុញ្ញាតឱ្យ សូរ ស្ដាប់ និងសរសេរជូនអ្នក",
+        "Let SOOR notice your shortcut and type your words in any app." => {
+            "អនុញ្ញាតឱ្យ សូរ ស្គាល់ផ្លូវកាត់ និងសរសេរក្នុងគ្រប់កម្មវិធី។"
+        }
+        "Paste into apps" => "បិទភ្ជាប់ក្នុងកម្មវិធី",
+        "SOOR listens only while you hold your shortcut." => "សូរស្ដាប់តែពេលអ្នកចុចផ្លូវកាត់ជាប់ប៉ុណ្ណោះ។",
+        "SOOR starts listening once the speech model has downloaded." => {
+            "សូរអាចស្ដាប់បាន បន្ទាប់ពីទាញយកម៉ូដែលរួច។"
+        }
+        "Reopen SOOR" => "បើក សូរ ឡើងវិញ",
+        "Restart SOOR" => "ចាប់ផ្ដើម សូរ ឡើងវិញ",
+        "Continue without a model" => "បន្តដោយគ្មានម៉ូដែល",
+        "Getting SOOR ready to listen…" => "កំពុងរៀបចំ សូរ ដើម្បីស្ដាប់…",
+        "Hold {keys} anywhere, then talk." | "Hold {keys} and say anything." => {
+            "ចុច {keys} ឱ្យជាប់ រួចនិយាយ។"
+        }
+        "Tap {keys} anywhere, then talk." | "Tap {keys} and say anything." => {
+            "ចុច {keys} ម្ដង រួចនិយាយ។"
+        }
+        "Hold {keys} to answer" => "ចុច {keys} ឱ្យជាប់ដើម្បីឆ្លើយ",
+        "Tap {keys} to start" => "ចុច {keys} ដើម្បីចាប់ផ្ដើម",
+        "Say anything…" => "សូមនិយាយ…",
+        "Keep holding the shortcut while you talk, then let go." => {
+            "ចុចផ្លូវកាត់ឱ្យជាប់ពេលនិយាយ រួចលែងនៅពេលនិយាយចប់។"
+        }
+        "SOOR didn't hear any words. Try again a little louder." => {
+            "សូរស្ដាប់មិនឮទេ។ សូមនិយាយឱ្យឮជាងនេះបន្តិច។"
+        }
+        "Your shortcut" => "ផ្លូវកាត់របស់អ្នក",
+        "Your turn" => "ដល់វេនអ្នកហើយ",
+        "SOOR is ready" => "សូរ រួចរាល់ហើយ",
+        "Start using SOOR" => "ចាប់ផ្ដើមប្រើ សូរ",
+        "Open SOOR when your Mac starts?" | "Open SOOR when your computer starts?" => {
+            "បើក សូរ ពេលចាប់ផ្ដើមម៉ាស៊ីនឬ?"
+        }
+        "Voice Filter" | "Voice filter" => "តម្រងសំឡេង",
+        "What's new" => "មុខងារថ្មីៗ",
+        "Shortcut side" => "ជ្រុងគ្រាប់ចុច",
+        "Either" => "ឆ្វេង ឬស្ដាំ",
+        "Left" => "ឆ្វេង",
+        "Right" => "ស្ដាំ",
+        "Both" => "ទាំងពីរ",
+        "Audio" => "សំឡេង",
+        "Pasting" => "ការបិទភ្ជាប់",
+        "Application" => "កម្មវិធី",
+        "Recording indicator" => "សញ្ញាបង្ហាញការថត",
+        "Prefer the Mac's mic over AirPods" => "ប្រើមីក្រូហ្វូន Mac ជាមុនសិន",
+        "Prefer another mic over Bluetooth" => "ផ្ដល់អាទិភាពដល់មីក្រូហ្វូនផ្សេង",
+        "Keeps AirPods and other headsets out of call-quality audio" => {
+            "រក្សាគុណភាពសំឡេង AirPods និងកាសផ្សេងៗ"
+        }
+        "Turn off the mic when not dictating" => "បិទមីក្រូហ្វូនពេលមិននិយាយ",
+        "The mic stays ready so dictation starts instantly. Your system shows it in use." => {
+            "មីក្រូហ្វូនត្រៀមជានិច្ច ដូច្នេះប្រព័ន្ធបង្ហាញថាវាកំពុងប្រើ។"
+        }
+        "Off" => "បិទ",
+        "On" => "បើក",
+        "SOOR always stays in the menu bar" => "សូរតែងតែមាននៅរបារម៉ឺនុយ",
+        "Names and terms SOOR should spell your way" => "ឈ្មោះ និងពាក្យដែលអ្នកចង់ឱ្យ សូរ សរសេរតាម",
+        "Lives quietly in your menu bar" => "សូរ នៅរបារម៉ឺនុយរបស់អ្នក",
+        "Lives quietly in your system tray" => "សូរ នៅថាសប្រព័ន្ធរបស់អ្នក",
+        "It's tiny. It naps in your menu bar until you hold the key."
+        | "It's tiny. It naps in your system tray until you hold the key." => {
+            "ចុចគ្រាប់ចុចឱ្យជាប់ ដើម្បីចាប់ផ្ដើមនិយាយ។"
+        }
+        "It's tiny. It naps in your menu bar until you tap the key."
+        | "It's tiny. It naps in your system tray until you tap the key." => {
+            "ចុចគ្រាប់ចុចម្ដង ដើម្បីចាប់ផ្ដើមនិយាយ។"
+        }
+        "macOS shows the mic as on because SOOR keeps it warm, so dictation starts instantly." => {
+            "macOS បង្ហាញថាមីក្រូហ្វូនបើក ព្រោះ សូរ ត្រៀមទទួលសំឡេងភ្លាមៗ។"
+        }
+        "It only records while you hold {}." => "សូរ ថតតែពេលអ្នកចុច {} ជាប់ប៉ុណ្ណោះ។",
+        "Use the Mac's microphone instead of Bluetooth" => "ប្រើមីក្រូហ្វូនរបស់ Mac ជំនួស Bluetooth",
+        "While dictating" => "ពេលនិយាយបញ្ចូលអត្ថបទ",
+        "Do nothing" => "រក្សាដដែល",
+        "None" => "គ្មាន",
+        "Dictation runs on this computer by default. Cloud mode is optional." => {
+            "សូរ បម្លែងសំឡេងនៅលើម៉ាស៊ីននេះ។ អ្នកអាចជ្រើសប្រើសេវាអនឡាញបាន។"
+        }
+        "It only records after you tap {}." => "សូរ ថតតែបន្ទាប់ពីអ្នកចុច {} ប៉ុណ្ណោះ។",
+        "Retention" => "រយៈពេលរក្សាទុក",
+        "{done} of {total} MB" => "{done} ក្នុងចំណោម {total} MB",
+        "Ready the moment you press the shortcut. macOS shows the mic in use while SOOR runs; you can change that in Settings" => {
+            "មីក្រូហ្វូនត្រៀមជានិច្ច។ អ្នកអាចប្ដូរវានៅក្នុងការកំណត់។"
+        }
+        "Ready the moment you press the shortcut" => "ត្រៀមទទួលសំឡេងភ្លាមៗ ពេលអ្នកចុចផ្លូវកាត់",
+        "Switch on SOOR in System Settings" => "បើក សូរ ក្នុងការកំណត់ប្រព័ន្ធ",
+        "Opens only while you dictate" => "បើកតែពេលអ្នកនិយាយបញ្ចូលអត្ថបទ",
+        "Accessibility" => "មុខងារងាយស្រួលប្រើ",
+        "Turns on when SOOR restarts" => "បើកពេល សូរ ចាប់ផ្ដើមឡើងវិញ",
+        "Notices the shortcut and pastes your words" => "ស្គាល់ផ្លូវកាត់ និងបិទភ្ជាប់អត្ថបទជូនអ្នក",
+        "SOOR found speech models already on this computer." => "សូរ បានរកឃើញម៉ូដែលសម្គាល់សំឡេងក្នុងម៉ាស៊ីននេះ។",
+        "Finishing the speech model so SOOR can hear you." => "សូរ កំពុងរៀបចំម៉ូដែលសម្គាល់សំឡេង។",
+        "Without SOOR" => "ពេលវាយអត្ថបទ",
+        "With SOOR" => "ពេលប្រើ សូរ",
+        "That's SOOR" => "នេះគឺ សូរ",
+        _ => source,
+    }
+}

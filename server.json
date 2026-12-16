@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mengkhy/soor",
+  "title": "SOOR MCP",
+  "description": "Lets your AI agent read the meetings SOOR records on your computer: transcripts, chapters, and notes.",
+  "version": "1.0.0",
+  "websiteUrl": "https://github.com/mengkhy/SOOR",
+  "repository": {
+    "url": "https://github.com/mengkhy/SOOR",
+    "source": "github"
+  }
+}
