@@ -27,6 +27,65 @@ pub fn setup_action() -> Option<&'static str> {
     }
 }
 
+fn agy_cli() -> Option<std::path::PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(home) = std::env::var_os("HOME") {
+        dirs.push(std::path::PathBuf::from(home).join(".local/bin"));
+    }
+    dirs.extend([
+        std::path::PathBuf::from("/opt/homebrew/bin"),
+        std::path::PathBuf::from("/usr/local/bin"),
+        std::path::PathBuf::from("/usr/bin"),
+        std::path::PathBuf::from("/bin"),
+    ]);
+    dirs.into_iter()
+        .map(|d| d.join("agy"))
+        .find(|p| p.is_file())
+}
+
+pub fn sign_in() -> bool {
+    let Some(cli) = agy_cli() else {
+        return false;
+    };
+    let ok = crate::desktop::background_process::command(cli)
+        .arg("login")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .is_ok();
+    if ok {
+        SETUP.store(0, Ordering::Relaxed);
+        WIDGET.with_borrow_mut(|c| {
+            c.session = None;
+            c.retry = Some(Instant::now() + Duration::from_secs(2));
+        });
+    }
+    ok
+}
+
+pub fn sign_out() -> bool {
+    let Some(cli) = agy_cli() else {
+        return false;
+    };
+    let ok = crate::desktop::background_process::command(cli)
+        .arg("logout")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success());
+    if ok {
+        SETUP.store(1, Ordering::Relaxed);
+        STATUS.store(0, Ordering::Relaxed);
+        WIDGET.with_borrow_mut(|c| {
+            c.session = None;
+            c.retry = Some(Instant::now() + Duration::from_secs(2));
+        });
+    }
+    ok
+}
+
 pub fn enabled() -> bool {
     crate::labs::feature_on(crate::labs::Feature::AntigravityDictation)
 }

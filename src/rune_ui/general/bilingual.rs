@@ -145,29 +145,70 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
             ui.update(|s| crate::labs::Feature::AntigravityDictation.set(s, !s.labs.antigravity_dictation));
         }).into());
     #[cfg(target_os = "macos")]
-    if ui.settings.labs.antigravity_dictation
-        && let Some(action) = crate::antigravity::setup_action()
-    {
-        rows.push(
-            icon_row(
-                p,
-                "signature-setup",
-                &WAVE,
-                tr("Finish setting up SOOR Signature"),
-                Some(tr("Local dictation is available in the meantime.")),
-                button(
+    if ui.settings.labs.antigravity_dictation {
+        if let Some(action) = crate::antigravity::setup_action() {
+            let is_signin = action == "Sign in";
+            rows.push(
+                icon_row(
                     p,
-                    "signature-connect",
-                    tr(action),
-                    ButtonKind::Secondary,
-                    |ui, _| {
-                        ui.bilingual.notice = (!crate::rune_ui::soor_draft::open())
-                            .then_some("Could not open setup. Local dictation is still available.");
-                    },
-                ),
-            )
-            .into(),
-        );
+                    "signature-setup",
+                    &WAVE,
+                    tr("Finish setting up SOOR Signature"),
+                    Some(if is_signin {
+                        "Sign in with Google in your browser (password recovery is handled by Google)."
+                    } else {
+                        "Review workspace trust in SOOR Draft."
+                    }),
+                    button(
+                        p,
+                        "signature-connect",
+                        tr(action),
+                        ButtonKind::Secondary,
+                        move |ui, _| {
+                            let ok = if is_signin {
+                                crate::antigravity::sign_in()
+                            } else {
+                                crate::rune_ui::soor_draft::open()
+                            };
+                            ui.bilingual.notice = Some(if ok {
+                                if is_signin {
+                                    "Opened Google sign-in in your browser."
+                                } else {
+                                    "Opened setup."
+                                }
+                            } else {
+                                "Could not open setup. Local dictation is still available."
+                            });
+                        },
+                    ),
+                )
+                .into(),
+            );
+        } else {
+            rows.push(
+                icon_row(
+                    p,
+                    "signature-account",
+                    &WAVE,
+                    "Google account",
+                    Some("Signed in via Antigravity CLI. Password recovery is handled by Google."),
+                    button(
+                        p,
+                        "signature-signout",
+                        "Sign out",
+                        ButtonKind::Secondary,
+                        |ui, _| {
+                            ui.bilingual.notice = Some(if crate::antigravity::sign_out() {
+                                "Signed out of Google account."
+                            } else {
+                                "Could not sign out."
+                            });
+                        },
+                    ),
+                )
+                .into(),
+            );
+        }
     }
     rows.push(
         icon_toggle_row(
