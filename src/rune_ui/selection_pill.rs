@@ -331,13 +331,17 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
     };
 
     let menu_item = |icon: &'static Icon, label: &'static str, action: QuickAction| {
-        Button::new(label)
-            .leading(rune::icon(icon, 14.0))
-            .variant(ButtonVariant::Ghost)
-            .control_size(ControlSize::Small)
-            .on_press(move |s: &mut PillState| run_action(s, action.clone()))
-            .build_push(p.k)
+        row()
             .w_full()
+            .h(26.0)
+            .px(8.0)
+            .gap(8.0)
+            .radius(6.0)
+            .center_y()
+            .hover(p.k.c.surface_hover)
+            .on_press(move |s: &mut PillState| run_action(s, action.clone()))
+            .child(rune::icon(icon, 14.0).color(p.muted()))
+            .child(text(label).font(p.k.ty.ui).color(p.text()))
     };
 
     match &state.stage {
@@ -385,13 +389,17 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .child(menu_item(&ICON_TRANSLATE, "Translate", QuickAction::Translate))
                 .child(divider)
                 .child(
-                    Button::new("Hide in this app")
-                        .leading(rune::icon(&ICON_HIDE, 14.0))
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Small)
+                    row()
+                        .w_full()
+                        .h(26.0)
+                        .px(8.0)
+                        .gap(8.0)
+                        .radius(6.0)
+                        .center_y()
+                        .hover(p.k.c.surface_hover)
                         .on_press(move |_: &mut PillState| hide_for_app(pid))
-                        .build_push(p.k)
-                        .w_full(),
+                        .child(rune::icon(&ICON_HIDE, 14.0).color(p.muted()))
+                        .child(text("Hide in this app").font(p.k.ty.ui).color(p.muted())),
                 );
             dress_card(content, 12.0, MENU_H)
         }
@@ -440,7 +448,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .min_h(0.0)
                 .w_full()
                 .scroll(ScrollSpec { stick_bottom: false })
-                .child(text(body.clone()).font(p.k.ty.ui).color(p.text()).wrap().w_full());
+                .child(text(body.clone()).font(p.k.ty.ui).color(p.text()).wrap().w_full().pb(4.0));
             let followup_row = if state.followup_open {
                 row()
                     .w_full()
@@ -762,5 +770,56 @@ mod tests {
             screen,
         );
         assert_eq!(y_up, 350.0 - TRIGGER_SIZE - CURSOR_GAP);
+    }
+
+    #[test]
+    #[ignore = "renders headless pill snapshots to SOOR_PILL_SNAP_DIR"]
+    fn render_pill_snapshots() {
+        let out_dir = std::env::var("SOOR_PILL_SNAP_DIR")
+            .unwrap_or_else(|_| "/tmp".into());
+        static FONTS: std::sync::OnceLock<Vec<&'static [u8]>> = std::sync::OnceLock::new();
+        let fonts = FONTS.get_or_init(|| {
+            let mut f = rune_theme_opencode::FONTS.to_vec();
+            f.push(include_bytes!("../../resources/fonts/NotoSansKhmer.ttf"));
+            f
+        });
+        let scenes: &[(&str, fn(&mut PillState))] = &[
+            ("menu", |s| {
+                s.stage = Stage::Menu;
+            }),
+            ("result", |s| {
+                let sample = "គោលបំណង៖ ជួយត្រួតពិនិត្យ និងពន្យល់ពីមូលហេតុដែល Google account នៅក្នុង Antigravity ផ្លាស់ប្តូរ។\n\nបរិបទ៖\n- តាមការយល់ដឹង App SOOR គួរតែដំណើរការផ្ដាច់ចេញពី Antigravity ដោយឡែកពីគ្នា។\n- ប៉ុន្តែជាក់ស្តែង នៅពេល log in Google នៅក្នុង SOOR កម្មវិធី Antigravity ដែលកំពុងប្រើប្រាស់ក៏ប្តូរទៅ account នោះដែរ។";
+                s.stage = Stage::Result {
+                    title: "Improve Prompt",
+                    text: sample.into(),
+                };
+            }),
+        ];
+        for (name, size) in [("menu", (MENU_W, MENU_H)), ("result", (CARD_W, 276.0))] {
+            let out = format!("{out_dir}/pill_{name}.png");
+            let spec = rune::AppSpec {
+                title: "SOOR Pill Snap",
+                size,
+                min_size: None,
+                init: PillState::default,
+                view,
+                scenes,
+                fonts,
+                families: ("Noto Sans Khmer", rune_theme_opencode::FAMILIES.1),
+                setup: None,
+                poll: None,
+                on_key: None,
+            };
+            let _ = rune::App::new(spec)
+                .args(vec![
+                    "--snap".into(),
+                    out,
+                    "--scene".into(),
+                    name.into(),
+                    "--theme".into(),
+                    "dark".into(),
+                ])
+                .run();
+        }
     }
 }
