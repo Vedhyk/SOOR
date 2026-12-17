@@ -13,7 +13,7 @@ use std::{
 
 // A cold CLI may spend several seconds finalizing a long recording and
 // initializing its external editor.
-const HANDOFF: Duration = Duration::from_millis(12_000);
+const HANDOFF: Duration = Duration::from_millis(30_000);
 static STATUS: AtomicU8 = AtomicU8::new(0);
 pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2

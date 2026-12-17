@@ -535,8 +535,8 @@ impl DictationWorker {
         let prepare_ms = submitted_at.elapsed().as_millis();
         let offline = Box::new(move |model: &mut WarmTranscriber, samples: Vec<f32>| {
             let _busy = DictationInference::begin();
-            if let Some(heard) = draft.and_then(|read| read(&samples)) {
-                return Ok(heard);
+            if let Some(read) = draft {
+                return read(&samples);
             }
             bilingual::decode(model, &selection, samples, &screen_terms, hint, processing)
         });

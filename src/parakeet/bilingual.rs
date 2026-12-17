@@ -1,5 +1,5 @@
 use super::*;
-type ReadDraft = Box<dyn FnOnce(&[f32]) -> Option<crate::transcription::Heard> + Send>;
+type ReadDraft = Box<dyn FnOnce(&[f32]) -> Result<crate::transcription::Heard, String> + Send>;
 pub(super) fn draft(
     hint: Option<&str>,
     shortcut: bool,
@@ -7,9 +7,20 @@ pub(super) fn draft(
     target: TranscriptionTarget,
 ) -> Option<ReadDraft> {
     #[cfg(target_os = "macos")]
-    if hint == Some("km") && shortcut && matches!(target, TranscriptionTarget::Paste) {
-        let result = crate::antigravity::finish()?;
-        return Some(Box::new(move |audio| result.for_clip(audio, pre_roll)));
+    if hint == Some("km")
+        && shortcut
+        && matches!(target, TranscriptionTarget::Paste)
+        && crate::antigravity::enabled()
+    {
+        let result = crate::antigravity::finish();
+        return Some(Box::new(move |audio| {
+            result
+                .and_then(|draft| draft.for_clip(audio, pre_roll))
+                .ok_or_else(|| {
+                    "Antigravity dictation did not finish. Try again or switch to the local model in Settings."
+                        .to_string()
+                })
+        }));
     }
     #[cfg(not(target_os = "macos"))]
     let _ = (hint, shortcut, pre_roll, target);
