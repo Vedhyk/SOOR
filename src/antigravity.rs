@@ -50,7 +50,7 @@ fn probe_login_status() {
     });
 }
 
-fn agy_cli() -> Option<std::path::PathBuf> {
+pub(crate) fn agy_cli() -> Option<std::path::PathBuf> {
     let mut dirs = Vec::new();
     if let Some(home) = std::env::var_os("HOME") {
         dirs.push(std::path::PathBuf::from(home).join(".local/bin"));

@@ -94,6 +94,8 @@ mod overlays;
 mod paste_access;
 #[cfg(all(hex_capture, target_os = "macos"))]
 pub(crate) mod paste_picker;
+#[cfg(target_os = "macos")]
+pub(crate) mod selection_pill;
 mod picker;
 mod platform;
 mod platform_settings;

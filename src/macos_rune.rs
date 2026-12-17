@@ -560,6 +560,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     crate::voice_remote::hud::install(&mut app, crate::rune_hud::live_text_place);
     #[cfg(hex_capture)]
     crate::rune_ui::paste_picker::install(&mut app);
+    crate::rune_ui::selection_pill::install(&mut app);
     if crate::labs::Feature::Translate.shipped() {
         crate::rune_ui::translate::install(&mut app);
     }
