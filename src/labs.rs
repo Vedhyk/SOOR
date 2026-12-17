@@ -511,7 +511,10 @@ mod tests {
     fn every_feature_is_off_by_default_and_round_trips() {
         let mut settings = AppSettings::default();
         for feature in Feature::ALL {
-            if feature == Feature::AntigravityDictation {
+            if matches!(
+                feature,
+                Feature::AntigravityDictation | Feature::VoiceEnhancement
+            ) {
                 assert!(feature.on(&settings));
             } else {
                 assert!(

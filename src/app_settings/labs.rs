@@ -768,7 +768,7 @@ impl Default for LabsSettings {
             sided_modifier_chords: false,
             tap_or_hold: false,
             toggle_stop_immediately: false,
-            voice_enhancement: false,
+            voice_enhancement: true,
             antigravity_dictation: true,
             double_tap_modifiers: false,
             benchmark_details: false,
