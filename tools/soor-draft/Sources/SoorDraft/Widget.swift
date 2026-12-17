@@ -18,6 +18,7 @@ final class Widget {
     private var buffer = Data()
     private var stableSince: Date?
     private var previous = ""
+    private var lastLive = ""
     private var timer: Timer?
 
     func prepare(_ folder: String, _ env: inout [String: String]) -> Bool {
@@ -118,6 +119,18 @@ final class Widget {
             }
         case .recording:
             if !recording { NSApp.terminate(nil) }
+            if let index = lines.lastIndex(where: { $0.hasPrefix("> ") }) {
+                let body = lines[index...]
+                    .prefix(while: { !$0.contains("Recording") && !$0.contains("esc to discard") && !$0.contains("? for shortcuts") })
+                var text = body.joined(separator: " ")
+                if text.hasPrefix("> ") { text.removeFirst(2) }
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty && trimmed != lastLive,
+                   let json = try? JSONEncoder().encode(trimmed) {
+                    lastLive = trimmed
+                    send("live:" + String(decoding: json, as: UTF8.self))
+                }
+            }
         case .finishing:
             guard !recording, let index = lines.lastIndex(where: { $0.hasPrefix("> ") }),
                   !lines.contains(where: { $0.contains("esc to discard") }) else {

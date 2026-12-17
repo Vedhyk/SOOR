@@ -49,6 +49,7 @@ struct Session {
     active: bool,
     press: CaptureInstant,
     connected: Option<Duration>,
+    publisher: Option<crate::dictation::live_text::Publisher>,
 }
 
 impl Session {
@@ -63,7 +64,7 @@ impl Session {
 
     fn spawn(helper: std::path::PathBuf, mode: &'static str) -> Option<Self> {
         let (commands, input) = mpsc::sync_channel::<&'static str>(2);
-        let (output, events) = mpsc::sync_channel(3);
+        let (output, events) = mpsc::sync_channel(32);
         std::thread::Builder::new()
             .name("soor-draft".into())
             .spawn(move || {
@@ -81,10 +82,13 @@ impl Session {
                 let reader = std::thread::Builder::new()
                     .name("draft-reply".into())
                     .spawn(move || {
-                        for line in BufReader::new(stdout.take(400_000)).lines().take(3) {
+                        for line in BufReader::new(stdout.take(1_000_000)).lines() {
                             let Ok(line) = line else { break };
-                            if output.try_send(line).is_err() {
-                                break;
+                            let is_live = line.starts_with("live:");
+                            match output.try_send(line) {
+                                Ok(()) => {}
+                                Err(mpsc::TrySendError::Full(_)) if is_live => continue,
+                                Err(_) => break,
                             }
                         }
                     });
@@ -121,6 +125,7 @@ impl Session {
             active: false,
             press: CaptureInstant::ZERO,
             connected: None,
+            publisher: None,
         })
     }
 }
@@ -152,34 +157,51 @@ pub fn tick(recording: bool, locked: bool) {
             }
         }
         if let Some(s) = &mut c.session {
-            match s.events.try_recv() {
-                Ok(line) if line == "ready" && !s.ready => {
-                    tracing::info!("antigravity draft widget ready");
-                    SETUP.store(0, Ordering::Relaxed);
-                    s.ready = true;
-                }
-                Ok(line) if !s.ready && matches!(line.as_str(), "signin" | "trust") => {
-                    tracing::warn!(status = %line, "antigravity draft widget requires setup");
-                    SETUP.store(if line == "signin" { 1 } else { 2 }, Ordering::Relaxed);
-                    c.session = None;
-                    c.retry = Some(Instant::now() + Duration::from_secs(10));
-                }
-                Ok(line) if line == "recording" && s.active => {
-                    let connect_ms = CaptureInstant::now().duration_since(s.press).as_millis();
-                    tracing::info!(connect_ms, "antigravity draft widget recording");
-                    s.connected = Some(CaptureInstant::now().duration_since(s.press));
-                    STATUS.store(2, Ordering::Relaxed);
-                }
-                Err(TryRecvError::Empty) => {}
-                other => {
-                    tracing::warn!(
-                        ?other,
-                        ready = s.ready,
-                        active = s.active,
-                        "antigravity draft widget session ended"
-                    );
-                    c.session = None;
-                    c.retry = Some(Instant::now() + Duration::from_secs(10));
+            loop {
+                match s.events.try_recv() {
+                    Ok(line) if line == "ready" && !s.ready => {
+                        tracing::info!("antigravity draft widget ready");
+                        SETUP.store(0, Ordering::Relaxed);
+                        s.ready = true;
+                    }
+                    Ok(line) if !s.ready && matches!(line.as_str(), "signin" | "trust") => {
+                        tracing::warn!(status = %line, "antigravity draft widget requires setup");
+                        SETUP.store(if line == "signin" { 1 } else { 2 }, Ordering::Relaxed);
+                        c.session = None;
+                        c.retry = Some(Instant::now() + Duration::from_secs(10));
+                        break;
+                    }
+                    Ok(line) if line == "recording" && s.active => {
+                        let connect_ms = CaptureInstant::now().duration_since(s.press).as_millis();
+                        tracing::info!(connect_ms, "antigravity draft widget recording");
+                        s.connected = Some(CaptureInstant::now().duration_since(s.press));
+                        if crate::labs::live_text() {
+                            s.publisher = Some(crate::dictation::live_text::Publisher::new());
+                        }
+                        STATUS.store(2, Ordering::Relaxed);
+                    }
+                    Ok(line) if s.active && line.starts_with("live:") => {
+                        if let Some(publisher) = &s.publisher
+                            && let Ok(text) = serde_json::from_str::<String>(&line["live:".len()..])
+                        {
+                            publisher.show(&crate::transcription::engine::Partial {
+                                stable: String::new(),
+                                tentative: text,
+                            });
+                        }
+                    }
+                    Err(TryRecvError::Empty) => break,
+                    other => {
+                        tracing::warn!(
+                            ?other,
+                            ready = s.ready,
+                            active = s.active,
+                            "antigravity draft widget session ended"
+                        );
+                        c.session = None;
+                        c.retry = Some(Instant::now() + Duration::from_secs(10));
+                        break;
+                    }
                 }
             }
         }
@@ -261,7 +283,7 @@ impl Draft {
                     return None;
                 }
             };
-            if line == "recording" {
+            if line == "recording" || line.starts_with("live:") {
                 continue;
             }
             let Ok(text) = serde_json::from_str::<String>(&line) else {
@@ -379,6 +401,7 @@ mod tests {
                     active: true,
                     press: CaptureInstant::ZERO,
                     connected: Some(Duration::ZERO),
+                    publisher: None,
                 },
                 Instant::now() + Duration::from_millis(5),
             );
