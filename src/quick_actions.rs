@@ -170,7 +170,7 @@ fn run_free_cli(action: &QuickAction, selection: &str, timeout: Duration) -> Opt
     let _ = std::fs::create_dir_all(&scratch);
 
     if let Some(gemini) = find_cli("gemini")
-        && let Some(out) = exec_cli_prompt(&gemini, &["-p", &prompt, "--output-format", "text"], &scratch, None, timeout)
+        && let Some(out) = exec_cli_prompt(&gemini, &["-p", &prompt, "--output-format", "text"], &scratch, timeout)
     {
         return Some(out);
     }
@@ -191,7 +191,6 @@ fn run_free_cli(action: &QuickAction, selection: &str, timeout: Duration) -> Opt
                 "plan",
             ],
             &scratch,
-            crate::antigravity::agy_home(),
             timeout,
         )
     {
@@ -205,19 +204,16 @@ fn exec_cli_prompt(
     bin: &PathBuf,
     args: &[&str],
     cwd: &PathBuf,
-    home_override: Option<PathBuf>,
     timeout: Duration,
 ) -> Option<String> {
-    let mut cmd = crate::desktop::background_process::command(bin);
-    cmd.args(args)
+    let mut child = crate::desktop::background_process::command(bin)
+        .args(args)
         .current_dir(cwd)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    if let Some(home) = home_override {
-        cmd.env("HOME", home);
-    }
-    let mut child = cmd.spawn().ok()?;
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
 
     let start = std::time::Instant::now();
     loop {

@@ -17,7 +17,7 @@ pub(super) fn draft(
             result
                 .and_then(|draft| draft.for_clip(audio, pre_roll))
                 .ok_or_else(|| {
-                    "Antigravity dictation did not finish. Try again or switch to the local model in Settings."
+                    "SOOR Signature did not finish. Try again or switch to the local model in Settings."
                         .to_string()
                 })
         }));

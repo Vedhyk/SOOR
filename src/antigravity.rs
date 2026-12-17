@@ -32,7 +32,7 @@ fn probe_login_status() {
         let _ = std::thread::Builder::new()
             .name("agy-login-probe".into())
             .spawn(move || {
-                let signed_in = agy_command(cli)
+                let signed_in = crate::desktop::background_process::command(cli)
                     .args(["login", "--status"])
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
@@ -44,20 +44,6 @@ fn probe_login_status() {
                 }
             });
     });
-}
-
-pub(crate) fn agy_home() -> Option<std::path::PathBuf> {
-    let dir = crate::app_paths::support_dir().ok()?.join("agy-home");
-    std::fs::create_dir_all(&dir).ok()?;
-    Some(dir)
-}
-
-pub(crate) fn agy_command(cli: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
-    let mut cmd = crate::desktop::background_process::command(cli);
-    if let Some(home) = agy_home() {
-        cmd.env("HOME", home);
-    }
-    cmd
 }
 
 pub(crate) fn agy_cli() -> Option<std::path::PathBuf> {
@@ -80,7 +66,7 @@ pub fn sign_in() -> bool {
     let Some(cli) = agy_cli() else {
         return false;
     };
-    let ok = agy_command(cli)
+    let ok = crate::desktop::background_process::command(cli)
         .arg("login")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -101,7 +87,7 @@ pub fn sign_out() -> bool {
     let Some(cli) = agy_cli() else {
         return false;
     };
-    let ok = agy_command(cli)
+    let ok = crate::desktop::background_process::command(cli)
         .arg("logout")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -160,15 +146,12 @@ impl Session {
         std::thread::Builder::new()
             .name("soor-draft".into())
             .spawn(move || {
-                let mut cmd = crate::desktop::background_process::command(helper);
-                cmd.arg(mode)
+                let Ok(mut child) = crate::desktop::background_process::command(helper)
+                    .arg(mode)
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
-                    .stderr(Stdio::null());
-                if let Some(home) = agy_home() {
-                    cmd.env("SOOR_AGY_HOME", home);
-                }
-                let Ok(mut child) = cmd.spawn()
+                    .stderr(Stdio::null())
+                    .spawn()
                 else {
                     return;
                 };

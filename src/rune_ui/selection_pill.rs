@@ -435,9 +435,12 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 );
             let body_scroll = col()
                 .grow(1.0)
+                .shrink()
+                .min_w(0.0)
+                .min_h(0.0)
                 .w_full()
                 .scroll(ScrollSpec { stick_bottom: false })
-                .child(text(body.clone()).font(p.k.ty.ui).color(p.text()));
+                .child(text(body.clone()).font(p.k.ty.ui).color(p.text()).wrap().w_full());
             let followup_row = if state.followup_open {
                 row()
                     .w_full()
@@ -580,8 +583,12 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .child(
                     col()
                         .grow(1.0)
+                        .shrink()
+                        .min_w(0.0)
+                        .min_h(0.0)
+                        .w_full()
                         .scroll(ScrollSpec { stick_bottom: false })
-                        .child(text(message.clone()).font(p.k.ty.ui).color(p.text())),
+                        .child(text(message.clone()).font(p.k.ty.ui).color(p.text()).wrap().w_full()),
                 );
             dress_card(content, 14.0, ERROR_H)
         }
