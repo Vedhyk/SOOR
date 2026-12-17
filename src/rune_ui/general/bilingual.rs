@@ -147,37 +147,24 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
     #[cfg(target_os = "macos")]
     if ui.settings.labs.antigravity_dictation {
         if let Some(action) = crate::antigravity::setup_action() {
-            let is_signin = action == "Sign in";
             rows.push(
                 icon_row(
                     p,
                     "signature-setup",
                     &WAVE,
                     tr("Finish setting up SOOR Signature"),
-                    Some(if is_signin {
-                        "Sign in with Google in your browser (password recovery is handled by Google)."
-                    } else {
-                        "Review access in your browser or setup window."
-                    }),
+                    Some("Sign in with Google in your browser (password recovery is handled by Google)."),
                     button(
                         p,
                         "signature-connect",
                         tr(action),
                         ButtonKind::Secondary,
                         move |ui, _| {
-                            let ok = if is_signin {
-                                crate::antigravity::sign_in()
-                            } else {
-                                crate::rune_ui::soor_draft::open()
-                            };
+                            let ok = crate::antigravity::sign_in();
                             ui.bilingual.notice = Some(if ok {
-                                if is_signin {
-                                    "Opened Google sign-in in your browser."
-                                } else {
-                                    "Opened setup."
-                                }
+                                "Opened Google sign-in in your browser."
                             } else {
-                                "Could not open setup. Local dictation is still available."
+                                "Could not open Google sign-in. Local dictation is still available."
                             });
                         },
                     ),

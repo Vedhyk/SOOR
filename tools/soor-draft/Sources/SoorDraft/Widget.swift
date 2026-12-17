@@ -97,8 +97,8 @@ final class Widget {
         case .loading:
             let screen = lines.joined(separator: " ").lowercased()
             if screen.contains("trust") && screen.contains("?") {
-                send("trust")
-                return NSApp.terminate(nil)
+                app.terminal.send(txt: "\r")
+                return
             }
             if ["sign in with google", "log in with google", "login with google",
                 "please sign in", "please log in", "agy login"].contains(where: screen.contains) {

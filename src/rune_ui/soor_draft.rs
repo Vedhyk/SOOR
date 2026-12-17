@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Open the visible setup session. The shortcut widget owns a separate draft.
 use std::path::{Path, PathBuf};
 

@@ -21,11 +21,7 @@ pub fn recording() -> bool {
 static SETUP: AtomicU8 = AtomicU8::new(0);
 static LOGIN_PROBE: std::sync::Once = std::sync::Once::new();
 pub fn setup_action() -> Option<&'static str> {
-    match SETUP.load(Ordering::Relaxed) {
-        1 => Some("Sign in"),
-        2 => Some("Review access"),
-        _ => None,
-    }
+    (SETUP.load(Ordering::Relaxed) == 1).then_some("Sign in")
 }
 
 fn probe_login_status() {
@@ -247,9 +243,9 @@ pub fn tick(recording: bool, locked: bool) {
                         SETUP.store(0, Ordering::Relaxed);
                         s.ready = true;
                     }
-                    Ok(line) if !s.ready && matches!(line.as_str(), "signin" | "trust") => {
-                        tracing::warn!(status = %line, "antigravity draft widget requires setup");
-                        SETUP.store(if line == "signin" { 1 } else { 2 }, Ordering::Relaxed);
+                    Ok(line) if !s.ready && line == "signin" => {
+                        tracing::warn!(status = %line, "antigravity draft widget requires sign-in");
+                        SETUP.store(1, Ordering::Relaxed);
                         c.session = None;
                         c.retry = Some(Instant::now() + Duration::from_secs(10));
                         break;
