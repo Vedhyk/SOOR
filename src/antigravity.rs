@@ -19,12 +19,35 @@ pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2
 }
 static SETUP: AtomicU8 = AtomicU8::new(0);
+static LOGIN_PROBE: std::sync::Once = std::sync::Once::new();
 pub fn setup_action() -> Option<&'static str> {
     match SETUP.load(Ordering::Relaxed) {
         1 => Some("Sign in"),
         2 => Some("Review access"),
         _ => None,
     }
+}
+
+fn probe_login_status() {
+    LOGIN_PROBE.call_once(|| {
+        let Some(cli) = agy_cli() else {
+            return;
+        };
+        let _ = std::thread::Builder::new()
+            .name("agy-login-probe".into())
+            .spawn(move || {
+                let signed_in = crate::desktop::background_process::command(cli)
+                    .args(["login", "--status"])
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .is_ok_and(|s| s.success());
+                if !signed_in {
+                    let _ = SETUP.compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed);
+                }
+            });
+    });
 }
 
 fn agy_cli() -> Option<std::path::PathBuf> {
@@ -209,6 +232,7 @@ pub fn tick(recording: bool, locked: bool) {
             STATUS.store(0, Ordering::Relaxed);
             return;
         }
+        probe_login_status();
         if !recording {
             c.armed = None;
             if c.session.as_ref().is_some_and(|s| s.active) {
@@ -358,11 +382,87 @@ impl Draft {
                 );
                 return None;
             }
+            let text = clean_khmer_transcript(&text);
             tracing::info!(chars = text.chars().count(), "antigravity draft accepted");
             return Some(Heard::new(text, Some("km".into())));
         }
     }
 }
+const THAI_BLEED_MAP: &[(&str, &str)] = &[
+    ("บรรยากาศ", "បរិយាកាស"),
+    ("ยากาศ", "យាកាស"),
+    ("อากาศ", "អាកាស"),
+    ("สำหรับ", "សម្រាប់"),
+    ("ต้องการ", "ត្រូវការ"),
+    ("สามารถ", "អាច"),
+    ("ของ", "របស់"),
+    ("แล้ว", "ហើយ"),
+    ("ที่", "ដែល"),
+    ("ใน", "ក្នុង"),
+    ("และ", "និង"),
+    ("แต่", "ប៉ុន្តែ"),
+    ("หรือ", "ឬ"),
+    ("กับ", "ជាមួយ"),
+    ("เป็น", "ជា"),
+    ("ได้", "បាន"),
+    ("ไม่", "មិន"),
+    ("นี้", "នេះ"),
+    ("นั้น", "នោះ"),
+    ("ด้วย", "ផងដែរ"),
+    ("เพราะ", "ព្រោះ"),
+    ("ถ้า", "បើ"),
+    ("มาก", "ណាស់"),
+    ("จาก", "ពី"),
+    ("ก็", "ក៏"),
+    ("อยู่", "នៅ"),
+    ("จะ", "នឹង"),
+    ("มี", "មាន"),
+    ("ให้", "ឱ្យ"),
+    ("ไป", "ទៅ"),
+    ("มา", "មក"),
+    ("ทำ", "ធ្វើ"),
+    ("ต้อง", "ត្រូវ"),
+    ("ครับ", "បាទ"),
+    ("ค่ะ", "ចាស"),
+];
+
+fn is_khmer(ch: char) -> bool {
+    matches!(ch, '\u{1780}'..='\u{17FF}')
+}
+
+fn is_thai(ch: char) -> bool {
+    matches!(ch, '\u{0E00}'..='\u{0E7F}')
+}
+
+pub(crate) fn clean_khmer_transcript(text: &str) -> String {
+    if !text.chars().any(is_khmer) || !text.chars().any(is_thai) {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while !rest.is_empty() {
+        if let Some(pos) = rest.find(is_thai) {
+            out.push_str(&rest[..pos]);
+            let thai_start = &rest[pos..];
+            let thai_len = thai_start
+                .char_indices()
+                .find(|&(_, ch)| !is_thai(ch))
+                .map_or(thai_start.len(), |(idx, _)| idx);
+            let run = &thai_start[..thai_len];
+            if let Some(&(_, khmer)) = THAI_BLEED_MAP.iter().find(|&&(thai, _)| thai == run) {
+                out.push_str(khmer);
+            } else {
+                out.push_str(run);
+            }
+            rest = &thai_start[thai_len..];
+        } else {
+            out.push_str(rest);
+            break;
+        }
+    }
+    out
+}
+
 // The CLI opens a separate microphone. A valid draft can still be missing
 // the opening. Check on the inference worker, never on the capture thread.
 // Supply 240 ms of context so a word crossing the connection isn't too short
@@ -432,6 +532,26 @@ mod tests {
         let result = Draft(session, Instant::now() + HANDOFF).heard().unwrap();
         assert_eq!(result.text, "ខ្មែរ SOOR ស្ត្រី");
         assert_eq!(result.language.as_deref(), Some("km"));
+    }
+
+    #[test]
+    fn cleans_thai_bleed_only_in_khmer_context() {
+        assert_eq!(
+            clean_khmer_transcript("daily routine ของយើង ទៅហើយ"),
+            "daily routine របស់យើង ទៅហើយ"
+        );
+        assert_eq!(
+            clean_khmer_transcript("បរិยากาศការងារ สำหรับថ្ងៃស្អែក"),
+            "បរិយាកាសការងារ សម្រាប់ថ្ងៃស្អែក"
+        );
+        assert_eq!(
+            clean_khmer_transcript("pure thai ของสำหรับแล้ว"),
+            "pure thai ของสำหรับแล้ว"
+        );
+        assert_eq!(
+            clean_khmer_transcript("hello world without thai"),
+            "hello world without thai"
+        );
     }
 
     #[test]
