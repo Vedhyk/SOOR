@@ -769,7 +769,7 @@ impl Default for LabsSettings {
             tap_or_hold: false,
             toggle_stop_immediately: false,
             voice_enhancement: false,
-            antigravity_dictation: false,
+            antigravity_dictation: true,
             double_tap_modifiers: false,
             benchmark_details: false,
             parakeet_ultra: false,

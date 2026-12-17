@@ -511,11 +511,15 @@ mod tests {
     fn every_feature_is_off_by_default_and_round_trips() {
         let mut settings = AppSettings::default();
         for feature in Feature::ALL {
-            assert!(
-                !feature.on(&settings),
-                "{} is on by default",
-                feature.name()
-            );
+            if feature == Feature::AntigravityDictation {
+                assert!(feature.on(&settings));
+            } else {
+                assert!(
+                    !feature.on(&settings),
+                    "{} is on by default",
+                    feature.name()
+                );
+            }
             assert_eq!(Feature::from_name(feature.name()), Some(feature));
             feature.set(&mut settings, true);
             assert!(feature.on(&settings));
