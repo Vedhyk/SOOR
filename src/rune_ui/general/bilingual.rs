@@ -157,7 +157,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                     Some(if is_signin {
                         "Sign in with Google in your browser (password recovery is handled by Google)."
                     } else {
-                        "Review workspace trust in SOOR Draft."
+                        "Review access in your browser or setup window."
                     }),
                     button(
                         p,
@@ -191,7 +191,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                     "signature-account",
                     &WAVE,
                     "Google account",
-                    Some("Signed in via Antigravity CLI. Password recovery is handled by Google."),
+                    Some("Signed in with Google. Password recovery is handled by Google."),
                     button(
                         p,
                         "signature-signout",
