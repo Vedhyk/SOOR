@@ -89,6 +89,7 @@ mod personal_commands;
 mod policy;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod quick_actions;
+mod skills;
 #[cfg(target_os = "macos")]
 mod recognition;
 mod rune_hud;

@@ -35,6 +35,11 @@ pub(in crate::rune_ui) mod my_languages;
 mod page;
 mod page_v2;
 mod shortcuts;
+mod skills;
+pub(super) use skills::SkillsPane;
+pub(super) fn poll_skills(ui: &mut Ui) -> bool {
+    skills::poll(ui)
+}
 
 /// Labs › More dictation shortcuts (macOS): General's extra shortcut rows.
 #[cfg(target_os = "macos")]

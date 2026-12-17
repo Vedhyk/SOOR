@@ -1,0 +1,264 @@
+use super::*;
+use crate::desktop::file_dialog::{self, Dialog, Filter, Pending, Target};
+use crate::skills::{self, SkillEffort, UserSkill};
+use controls::button;
+use rune::{TextEdit, edit_access};
+use rune_kit::TextInput;
+use std::sync::mpsc::{self, Receiver};
+
+pub(in crate::rune_ui) struct SkillsPane {
+    loaded: bool,
+    items: Vec<UserSkill>,
+    creating: bool,
+    name_draft: TextEdit,
+    prompt_draft: TextEdit,
+    effort: SkillEffort,
+    notice: Option<String>,
+    chooser: Option<Pending>,
+    worker: Option<Receiver<Result<UserSkill, String>>>,
+}
+
+impl Default for SkillsPane {
+    fn default() -> Self {
+        Self {
+            loaded: false,
+            items: Vec::new(),
+            creating: false,
+            name_draft: TextEdit::default(),
+            prompt_draft: TextEdit::default(),
+            effort: SkillEffort::Low,
+            notice: None,
+            chooser: None,
+            worker: None,
+        }
+    }
+}
+
+fn refresh(ui: &mut Ui) {
+    ui.skills.items = skills::load_skills();
+    ui.skills.loaded = true;
+}
+
+pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
+    let mut changed = false;
+    if !ui.skills.loaded && ui.live() {
+        refresh(ui);
+        changed = true;
+    }
+    if let Some(choice) = ui.skills.chooser.as_ref().and_then(Pending::poll) {
+        ui.skills.chooser = None;
+        if let Ok(Some(path)) = choice {
+            let (tx, rx) = mpsc::sync_channel(1);
+            ui.skills.worker = Some(rx);
+            ui.skills.notice = Some("Importing & distilling skill…".into());
+            let _ = std::thread::Builder::new()
+                .name("soor-skill-import".into())
+                .spawn(move || {
+                    let _ = tx.send(skills::import_markdown_file(&path));
+                });
+            changed = true;
+        }
+    }
+    if let Some(rx) = &ui.skills.worker
+        && let Ok(result) = rx.try_recv()
+    {
+        ui.skills.worker = None;
+        match result {
+            Ok(skill) => {
+                ui.skills.notice = Some(format!("Saved skill \"{}\".", skill.name));
+                refresh(ui);
+            }
+            Err(err) => {
+                ui.skills.notice = Some(err);
+            }
+        }
+        changed = true;
+    }
+    changed
+}
+
+fn choose_markdown(ui: &mut Ui) {
+    if ui.skills.chooser.is_some() || ui.skills.worker.is_some() {
+        return;
+    }
+    let waker = ui.modes.waker.clone();
+    ui.skills.chooser = Some(file_dialog::open(
+        Dialog {
+            title: "Upload Skill (.md)".into(),
+            target: Target::File(vec![Filter {
+                label: "Markdown".into(),
+                extensions: &["md", "txt"],
+            }]),
+            directory: skills::skills_dir(),
+        },
+        move || {
+            if let Some(wake) = &waker {
+                wake();
+            }
+        },
+    ));
+}
+
+pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
+    let items = if ui.skills.loaded {
+        ui.skills.items.clone()
+    } else if ui.live() {
+        skills::load_skills()
+    } else {
+        Vec::new()
+    };
+
+    let mut rows = Vec::new();
+    let header_controls = row()
+        .gap(8.0)
+        .child(button(
+            p,
+            "skills-upload",
+            "Upload .md…",
+            ButtonKind::Secondary,
+            |ui, _| choose_markdown(ui),
+        ))
+        .child(button(
+            p,
+            "skills-new",
+            if ui.skills.creating { "Close" } else { "+ New skill" },
+            ButtonKind::Secondary,
+            |ui, _| {
+                ui.skills.creating = !ui.skills.creating;
+                ui.skills.notice = None;
+            },
+        ));
+    rows.push(
+        icon_row(
+            p,
+            "skills-library",
+            &LANGUAGES,
+            "Selection skills",
+            Some("Short prompts shown when you highlight text (stored in ~/.config/soor/skills). Long .md skills are auto-distilled."),
+            header_controls,
+        )
+        .into(),
+    );
+
+    if ui.skills.creating {
+        let form = col()
+            .gap(8.0)
+            .w_full()
+            .child(
+                row()
+                    .gap(8.0)
+                    .child(
+                        TextInput::new(&ui.skills.name_draft)
+                            .width(Some(180.0))
+                            .placeholder("Skill name (e.g. Husband → Wife)")
+                            .on_edit(edit_access(|ui: &mut Ui| &mut ui.skills.name_draft))
+                            .build(p.k)
+                            .key("skills-name-input"),
+                    )
+                    .child(button(
+                        p,
+                        "skills-effort",
+                        if ui.skills.effort == SkillEffort::Low {
+                            "Effort: Low"
+                        } else {
+                            "Effort: Medium"
+                        },
+                        ButtonKind::Secondary,
+                        |ui, _| {
+                            ui.skills.effort = match ui.skills.effort {
+                                SkillEffort::Low => SkillEffort::Medium,
+                                SkillEffort::Medium => SkillEffort::Low,
+                            };
+                        },
+                    )),
+            )
+            .child(
+                TextInput::new(&ui.skills.prompt_draft)
+                    .width(None)
+                    .placeholder("Paste instructions or long skill prompt…")
+                    .on_edit(edit_access(|ui: &mut Ui| &mut ui.skills.prompt_draft))
+                    .build(p.k)
+                    .key("skills-prompt-input"),
+            )
+            .child(
+                row()
+                    .gap(8.0)
+                    .child(button(
+                        p,
+                        "skills-save",
+                        "Save skill",
+                        ButtonKind::Primary,
+                        |ui, _| {
+                            let name = ui.skills.name_draft.text.clone();
+                            let raw = ui.skills.prompt_draft.text.clone();
+                            let effort = ui.skills.effort;
+                            let (tx, rx) = mpsc::sync_channel(1);
+                            ui.skills.worker = Some(rx);
+                            ui.skills.creating = false;
+                            ui.skills.name_draft = TextEdit::default();
+                            ui.skills.prompt_draft = TextEdit::default();
+                            ui.skills.notice = Some("Saving skill…".into());
+                            let _ = std::thread::Builder::new()
+                                .name("soor-skill-save".into())
+                                .spawn(move || {
+                                    let _ = tx.send(skills::create_or_update_skill(
+                                        &name, &raw, effort, true,
+                                    ));
+                                });
+                        },
+                    ))
+                    .child(button(
+                        p,
+                        "skills-cancel",
+                        tr("Cancel"),
+                        ButtonKind::Secondary,
+                        |ui, _| ui.skills.creating = false,
+                    )),
+            );
+        rows.push(form.key("skills-create-form").px(16.0).py(12.0).into());
+    }
+
+    for skill in items {
+        let id_pin = skill.id.clone();
+        let id_del = skill.id.clone();
+        let key = format!("skill-row-{}", skill.id);
+        let pin_key = format!("skill-pin-{}", skill.id);
+        let del_key = format!("skill-del-{}", skill.id);
+        let desc = if !skill.description.is_empty() {
+            format!("{} · {} effort", skill.description, skill.effort.as_str())
+        } else {
+            let preview: String = skill.prompt.chars().take(72).collect();
+            format!("{preview}… ({})", skill.effort.as_str())
+        };
+        let controls = row()
+            .gap(6.0)
+            .child(button(
+                p,
+                &pin_key,
+                if skill.pinned { "Pinned" } else { "Pin" },
+                ButtonKind::Secondary,
+                move |ui, _| {
+                    let _ = skills::toggle_pin(&id_pin);
+                    refresh(ui);
+                },
+            ))
+            .child(button(
+                p,
+                &del_key,
+                "Remove",
+                ButtonKind::Secondary,
+                move |ui, _| {
+                    let _ = skills::delete_skill(&id_del);
+                    refresh(ui);
+                },
+            ));
+        rows.push(
+            icon_row(p, &key, &LANGUAGES, &skill.name, Some(desc.as_str()), controls).into(),
+        );
+    }
+
+    if let Some(msg) = &ui.skills.notice {
+        rows.push(note("skills-notice", msg, p.muted()).into());
+    }
+    rows
+}

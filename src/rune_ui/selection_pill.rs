@@ -29,7 +29,6 @@ use crate::quick_actions::QuickAction;
 
 const TRIGGER_SIZE: f32 = 20.0;
 const MENU_W: f32 = 184.0;
-const MENU_H: f32 = 224.0;
 const LOADING_W: f32 = 168.0;
 const LOADING_H: f32 = 34.0;
 const CARD_W: f32 = 348.0;
@@ -100,8 +99,9 @@ enum Stage {
     Hidden,
     Trigger,
     Menu,
-    Loading { action: &'static str },
-    Result { title: &'static str, text: String },
+    Skills,
+    Loading { action: String },
+    Result { title: String, text: String },
     Error { message: String },
 }
 
@@ -119,6 +119,7 @@ struct PillState {
     followup_open: bool,
     last_action: Option<QuickAction>,
     copied: bool,
+    skills: Vec<crate::skills::UserSkill>,
 }
 
 impl Default for PillState {
@@ -135,6 +136,7 @@ impl Default for PillState {
             followup_open: false,
             last_action: None,
             copied: false,
+            skills: Vec::new(),
         }
     }
 }
@@ -191,12 +193,78 @@ fn result_card_height(body: &str, followup_open: bool) -> f32 {
     (112.0 + lines as f32 * 18.0 + extra).clamp(CARD_MIN_H, CARD_MAX_H)
 }
 
-fn stage_size(stage: &Stage, followup_open: bool) -> (f32, f32) {
+fn built_in_menu_entries() -> Vec<(&'static Icon, &'static str, QuickAction)> {
+    vec![
+        (&ICON_SPARKLE, "Improve Prompt", QuickAction::ImprovePrompt),
+        (&ICON_RETRY, "Proofread", QuickAction::Proofread),
+        (&ICON_MAIL, "Write Email", QuickAction::WriteEmail),
+        (&ICON_SUMMARIZE, "Summarize", QuickAction::Summarize),
+        (&ICON_RETRY, "Rewrite", QuickAction::Rewrite),
+        (&ICON_TRANSLATE, "Translate", QuickAction::Translate),
+        (&ICON_SPARKLE, "Explain", QuickAction::Explain),
+    ]
+}
+
+fn custom_action(skill: &crate::skills::UserSkill) -> QuickAction {
+    QuickAction::Custom {
+        name: skill.name.clone(),
+        prompt: skill.prompt.clone(),
+        effort: skill.effort,
+    }
+}
+
+fn visible_menu_rows(state: &PillState) -> Vec<(Option<&'static Icon>, String, QuickAction)> {
+    let query = state.ask_draft.text.trim();
+    if let Some(filter) = query.strip_prefix('/') {
+        let needle = filter.trim().to_ascii_lowercase();
+        let mut items: Vec<(Option<&'static Icon>, String, QuickAction)> = state
+            .skills
+            .iter()
+            .filter(|s| needle.is_empty() || s.name.to_ascii_lowercase().contains(&needle))
+            .map(|s| (Some(&ICON_SPARKLE), s.name.clone(), custom_action(s)))
+            .collect();
+        for (icon, label, action) in built_in_menu_entries() {
+            if needle.is_empty() || label.to_ascii_lowercase().contains(&needle) {
+                items.push((Some(icon), label.to_string(), action));
+            }
+        }
+        return items.into_iter().take(8).collect();
+    }
+
+    let mut items: Vec<(Option<&'static Icon>, String, QuickAction)> = state
+        .skills
+        .iter()
+        .filter(|s| s.pinned)
+        .take(3)
+        .map(|s| (Some(&ICON_SPARKLE), s.name.clone(), custom_action(s)))
+        .collect();
+    for (icon, label, action) in [
+        (&ICON_SPARKLE, "Improve Prompt", QuickAction::ImprovePrompt),
+        (&ICON_RETRY, "Proofread", QuickAction::Proofread),
+        (&ICON_MAIL, "Write Email", QuickAction::WriteEmail),
+        (&ICON_SUMMARIZE, "Summarize", QuickAction::Summarize),
+        (&ICON_TRANSLATE, "Translate", QuickAction::Translate),
+    ] {
+        items.push((Some(icon), label.to_string(), action));
+    }
+    items
+}
+
+fn menu_height(row_count: usize) -> f32 {
+    // 6px top + 28px input + rows * 28px + 1px divider + 26px footer + 6px bottom
+    (74.0 + row_count as f32 * 28.0).clamp(130.0, 360.0)
+}
+
+fn stage_size(state: &PillState, stage: &Stage) -> (f32, f32) {
     match stage {
         Stage::Trigger => (TRIGGER_SIZE, TRIGGER_SIZE),
-        Stage::Menu => (MENU_W, MENU_H),
+        Stage::Menu => (MENU_W, menu_height(visible_menu_rows(state).len())),
+        Stage::Skills => {
+            let count = (state.skills.len() + 2).min(10);
+            (MENU_W, menu_height(count))
+        }
         Stage::Loading { .. } => (LOADING_W, LOADING_H),
-        Stage::Result { text, .. } => (CARD_W, result_card_height(text, followup_open)),
+        Stage::Result { text, .. } => (CARD_W, result_card_height(text, state.followup_open)),
         Stage::Error { .. } => (CARD_W, ERROR_H),
         Stage::Hidden => (TRIGGER_SIZE, TRIGGER_SIZE),
     }
@@ -269,11 +337,12 @@ fn show_trigger(
         state.followup_draft = TextEdit::default();
         state.followup_open = false;
         state.copied = false;
+        state.skills = crate::skills::load_skills();
     });
 }
 
 fn set_stage(state: &mut PillState, next: Stage) {
-    let size = stage_size(&next, state.followup_open);
+    let size = stage_size(state, &next);
     state.stage = next;
     sync_placement(state.origin, size, state.screen_bounds);
 }
@@ -294,11 +363,11 @@ fn hide_pill() {
 fn run_action(state: &mut PillState, action: QuickAction) {
     let selection = state.selection.clone();
     let rev = state.revision;
-    let label = action.label();
+    let label = action.label().to_string();
     state.last_action = Some(action.clone());
     state.copied = false;
     state.followup_open = false;
-    set_stage(state, Stage::Loading { action: label });
+    set_stage(state, Stage::Loading { action: label.clone() });
     let _ = std::thread::Builder::new()
         .name("soor-quick-action".into())
         .spawn(move || {
@@ -309,7 +378,10 @@ fn run_action(state: &mut PillState, action: QuickAction) {
                     return;
                 }
                 let next = match result {
-                    Ok(text) => Stage::Result { title: label, text },
+                    Ok(text) => Stage::Result {
+                        title: label.clone(),
+                        text,
+                    },
                     Err(message) => Stage::Error { message },
                 };
                 set_stage(s, next);
@@ -330,7 +402,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
         })
     };
 
-    let menu_item = |icon: &'static Icon, label: &'static str, action: QuickAction| {
+    let menu_item = |icon: Option<&'static Icon>, label: String, action: QuickAction| {
         row()
             .w_full()
             .h(26.0)
@@ -340,7 +412,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
             .center_y()
             .hover(p.k.c.surface_hover)
             .on_press(move |s: &mut PillState| run_action(s, action.clone()))
-            .child(rune::icon(icon, 14.0).color(p.muted()))
+            .child(rune::icon(icon.unwrap_or(&ICON_SPARKLE), 14.0).color(p.muted()))
             .child(text(label).font(p.k.ty.ui).color(p.text()))
     };
 
@@ -351,7 +423,10 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .variant(IconButtonVariant::Ghost)
                 .control_size(ControlSize::Small)
                 .label("SOOR Quick Actions")
-                .on_press(|s: &mut PillState| set_stage(s, Stage::Menu))
+                .on_press(|s: &mut PillState| {
+                    s.skills = crate::skills::load_skills();
+                    set_stage(s, Stage::Menu);
+                })
                 .build(p.k)
                 .w(TRIGGER_SIZE)
                 .h(TRIGGER_SIZE)
@@ -360,15 +435,26 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
         }
         Stage::Menu => {
             let pid = state.source_pid;
+            let rows = visible_menu_rows(state);
+            let h = menu_height(rows.len());
             let ask_input = TextInput::new(&state.ask_draft)
-                .placeholder("Edit or ask…")
-                .label("Edit or ask")
+                .placeholder("Edit or /skill…")
+                .label("Edit or /skill")
                 .width(None)
                 .height(28.0)
                 .on_edit(|s: &mut PillState| &mut s.ask_draft)
+                .on_change(|s: &mut PillState, _| {
+                    let size = stage_size(s, &Stage::Menu);
+                    sync_placement(s.origin, size, s.screen_bounds);
+                })
                 .on_submit(|s: &mut PillState, _| {
                     let q = s.ask_draft.text.trim().to_owned();
-                    if !q.is_empty() {
+                    if q.starts_with('/') {
+                        if let Some((_, _, first)) = visible_menu_rows(s).into_iter().next() {
+                            s.ask_draft = TextEdit::default();
+                            run_action(s, first);
+                        }
+                    } else if !q.is_empty() {
                         s.ask_draft = TextEdit::default();
                         run_action(s, QuickAction::Ask(q));
                     }
@@ -376,32 +462,88 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .build(p.k)
                 .key("pill-ask-input");
             let divider = row().w_full().h(1.0).fill(p.k.c.border_base);
-            let content = col()
+            let mut content = col()
                 .gap(2.0)
                 .px(6.0)
                 .py(6.0)
                 .w(MENU_W)
-                .child(ask_input)
-                .child(menu_item(&ICON_SPARKLE, "Improve Prompt", QuickAction::ImprovePrompt))
-                .child(menu_item(&ICON_MAIL, "Write Email", QuickAction::WriteEmail))
-                .child(menu_item(&ICON_SUMMARIZE, "Summarize", QuickAction::Summarize))
-                .child(menu_item(&ICON_RETRY, "Rewrite", QuickAction::Rewrite))
-                .child(menu_item(&ICON_TRANSLATE, "Translate", QuickAction::Translate))
-                .child(divider)
+                .child(ask_input);
+            for (icon, label, action) in rows {
+                content = content.child(menu_item(icon, label, action));
+            }
+            let footer = row()
+                .w_full()
+                .h(26.0)
+                .gap(2.0)
+                .center_y()
                 .child(
                     row()
-                        .w_full()
+                        .grow(1.0)
                         .h(26.0)
                         .px(8.0)
-                        .gap(8.0)
+                        .gap(6.0)
                         .radius(6.0)
                         .center_y()
                         .hover(p.k.c.surface_hover)
+                        .on_press(|s: &mut PillState| set_stage(s, Stage::Skills))
+                        .child(text("All skills ›").font(p.k.ty.ui).color(p.muted())),
+                )
+                .child(
+                    IconButton::new(&ICON_HIDE)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Hide in this app")
                         .on_press(move |_: &mut PillState| hide_for_app(pid))
-                        .child(rune::icon(&ICON_HIDE, 14.0).color(p.muted()))
-                        .child(text("Hide in this app").font(p.k.ty.ui).color(p.muted())),
+                        .build(p.k),
                 );
-            dress_card(content, 12.0, MENU_H)
+            content = content.child(divider).child(footer);
+            dress_card(content, 12.0, h)
+        }
+        Stage::Skills => {
+            let count = (state.skills.len() + 2).min(10);
+            let h = menu_height(count);
+            let header = row()
+                .w_full()
+                .h(28.0)
+                .px(4.0)
+                .gap(4.0)
+                .center_y()
+                .child(
+                    IconButton::new(&ICON_BACK)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Back")
+                        .on_press(|s: &mut PillState| set_stage(s, Stage::Menu))
+                        .build(p.k),
+                )
+                .child(text("Skills Library").font(p.k.ty.ui).color(p.text()));
+            let divider = row().w_full().h(1.0).fill(p.k.c.border_base);
+            let mut list = col().gap(2.0).w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec {
+                stick_bottom: false,
+            });
+            for skill in &state.skills {
+                list = list.child(menu_item(
+                    Some(&ICON_SPARKLE),
+                    skill.name.clone(),
+                    custom_action(skill),
+                ));
+            }
+            for (icon, label, action) in [
+                (&ICON_RETRY, "Rewrite", QuickAction::Rewrite),
+                (&ICON_SPARKLE, "Explain", QuickAction::Explain),
+            ] {
+                list = list.child(menu_item(Some(icon), label.to_string(), action));
+            }
+            let content = col()
+                .gap(4.0)
+                .px(6.0)
+                .py(6.0)
+                .w(MENU_W)
+                .h(h)
+                .child(header)
+                .child(divider)
+                .child(list);
+            dress_card(content, 12.0, h)
         }
         Stage::Loading { action } => {
             let content = row()
@@ -420,7 +562,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .gap(6.0)
                 .center_y()
                 .child(rune::icon(&SOOR_ICON, 14.0).color(p.accent()))
-                .child(text(*title).font(p.k.ty.ui).color(p.text()))
+                .child(text(title.clone()).font(p.k.ty.ui).color(p.text()))
                 .child(row().grow(1.0))
                 .child(
                     IconButton::new(&ICON_BACK)
@@ -479,7 +621,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                             .control_size(ControlSize::Small)
                             .on_press(|s: &mut PillState| {
                                 s.followup_open = true;
-                                let size = stage_size(&s.stage, true);
+                                let size = stage_size(s, &s.stage);
                                 sync_placement(s.origin, size, s.screen_bounds);
                             })
                             .build_push(p.k),
@@ -790,12 +932,12 @@ mod tests {
             ("result", |s| {
                 let sample = "គោលបំណង៖ ជួយត្រួតពិនិត្យ និងពន្យល់ពីមូលហេតុដែល Google account នៅក្នុង Antigravity ផ្លាស់ប្តូរ។\n\nបរិបទ៖\n- តាមការយល់ដឹង App SOOR គួរតែដំណើរការផ្ដាច់ចេញពី Antigravity ដោយឡែកពីគ្នា។\n- ប៉ុន្តែជាក់ស្តែង នៅពេល log in Google នៅក្នុង SOOR កម្មវិធី Antigravity ដែលកំពុងប្រើប្រាស់ក៏ប្តូរទៅ account នោះដែរ។";
                 s.stage = Stage::Result {
-                    title: "Improve Prompt",
+                    title: "Improve Prompt".into(),
                     text: sample.into(),
                 };
             }),
         ];
-        for (name, size) in [("menu", (MENU_W, MENU_H)), ("result", (CARD_W, 276.0))] {
+        for (name, size) in [("menu", (MENU_W, 270.0)), ("result", (CARD_W, 276.0))] {
             let out = format!("{out_dir}/pill_{name}.png");
             let spec = rune::AppSpec {
                 title: "SOOR Pill Snap",

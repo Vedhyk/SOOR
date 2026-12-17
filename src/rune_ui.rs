@@ -594,6 +594,7 @@ pub(crate) struct Ui {
     capture_folder: Option<crate::desktop::file_dialog::Pending>,
     modes: modes::ModesPane,
     bilingual: general::BilingualPane,
+    skills: general::SkillsPane,
     output: output::OutputPane,
     picker: picker::Picker,
     /// Speech models already on this computer, and choosing one.
@@ -751,6 +752,7 @@ impl Ui {
             capture_folder: None,
             modes,
             bilingual: Default::default(),
+            skills: Default::default(),
             output: output::OutputPane::default(),
             picker: picker::Picker::default(),
             found: found::FoundState::default(),
@@ -1410,6 +1412,7 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     changed |= ui.modes.poll(ui.live());
     changed |= modes::poll_chooser(ui);
     changed |= model_import::poll(ui);
+    changed |= general::poll_skills(ui);
     changed |= meetings::poll_import(ui);
     changed |= meetings::audio_source::poll(ui, clock);
     changed |= vocabulary::poll(ui);

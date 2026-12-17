@@ -16,12 +16,20 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     if !ui.records_shortcuts() {
         content = content.child(s::desktop_commands(ui, p));
     }
-    content = content.child(basics(ui, p, layer)).child(section(
-        p,
-        "bilingual",
-        tr("Speech engine"),
-        bilingual::rows(ui, p),
-    ));
+    content = content
+        .child(basics(ui, p, layer))
+        .child(section(
+            p,
+            "bilingual",
+            tr("Speech engine"),
+            bilingual::rows(ui, p),
+        ))
+        .child(section(
+            p,
+            "skills-library",
+            "Skill library",
+            skills::rows(ui, p),
+        ));
     if std::env::var_os("SOOR_SHOW_AGENT_TOOLS").is_some() {
         content = content.child(crate::rune_ui::agent_card::section(ui, p));
     }
