@@ -513,7 +513,7 @@ mod tests {
         for feature in Feature::ALL {
             if matches!(
                 feature,
-                Feature::AntigravityDictation | Feature::VoiceEnhancement | Feature::LiveText
+                Feature::AntigravityDictation | Feature::VoiceEnhancement
             ) {
                 assert!(feature.on(&settings));
             } else {

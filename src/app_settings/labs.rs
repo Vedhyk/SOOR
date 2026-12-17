@@ -728,7 +728,7 @@ where
 impl Default for LabsSettings {
     fn default() -> Self {
         Self {
-            live_text: true,
+            live_text: false,
             faster_live_text: false,
             live_typing: false,
             compositor_shortcuts: false,
