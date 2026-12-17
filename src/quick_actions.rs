@@ -79,6 +79,17 @@ impl QuickAction {
         }
     }
 
+    fn agy_profile(&self) -> (&'static str, &'static str) {
+        match self {
+            Self::Rewrite | Self::Translate | Self::Summarize => {
+                ("gemini-4-hydrogen-low", "low")
+            }
+            Self::WriteEmail | Self::ImprovePrompt | Self::Ask(_) => {
+                ("gemini-4-hydrogen-medium", "medium")
+            }
+        }
+    }
+
     fn build_user_prompt(&self, selection: &str) -> String {
         let clipped: String = selection.trim().chars().take(MAX_SELECTION_CHARS).collect();
         match self {
@@ -176,8 +187,9 @@ fn run_free_cli(action: &QuickAction, selection: &str, timeout: Duration) -> Opt
     }
 
     #[cfg(target_os = "macos")]
-    if let Some(agy) = crate::antigravity::agy_cli()
-        && let Some(out) = exec_cli_prompt(
+    if let Some(agy) = crate::antigravity::agy_cli() {
+        let (model, effort) = action.agy_profile();
+        if let Some(out) = exec_cli_prompt(
             &agy,
             &[
                 "-p",
@@ -189,12 +201,16 @@ fn run_free_cli(action: &QuickAction, selection: &str, timeout: Duration) -> Opt
                 "--disable-slash-commands",
                 "--mode",
                 "plan",
+                "--model",
+                model,
+                "--effort",
+                effort,
             ],
             &scratch,
             timeout,
-        )
-    {
-        return Some(out);
+        ) {
+            return Some(out);
+        }
     }
 
     None
@@ -391,5 +407,18 @@ mod tests {
         assert!(sanitize_response("").is_none());
         assert!(sanitize_response("<think>hmm</think> ok").is_none());
         assert_eq!(sanitize_response("  Ready!  ").as_deref(), Some("Ready!"));
+    }
+
+    #[test]
+    fn selects_fast_low_or_medium_effort_per_action() {
+        assert_eq!(QuickAction::Rewrite.agy_profile(), ("gemini-4-hydrogen-low", "low"));
+        assert_eq!(QuickAction::Translate.agy_profile(), ("gemini-4-hydrogen-low", "low"));
+        assert_eq!(QuickAction::Summarize.agy_profile(), ("gemini-4-hydrogen-low", "low"));
+        assert_eq!(QuickAction::WriteEmail.agy_profile(), ("gemini-4-hydrogen-medium", "medium"));
+        assert_eq!(QuickAction::ImprovePrompt.agy_profile(), ("gemini-4-hydrogen-medium", "medium"));
+        assert_eq!(
+            QuickAction::Ask("test".into()).agy_profile(),
+            ("gemini-4-hydrogen-medium", "medium")
+        );
     }
 }
