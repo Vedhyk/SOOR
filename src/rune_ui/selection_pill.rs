@@ -1,10 +1,12 @@
-//! Perplexity-style floating quick-action pill on macOS.
+//! Perplexity-style floating quick-action trigger & vertical menu on macOS.
 //!
-//! Watches for completed text selections (drag or double-click) in other apps
-//! via `NSEvent` + `accessibility::text_around_caret`, then presents a
-//! non-activating Liquid Glass pill near the release point (using drag-direction
-//! positioning so the selected text stays visible).
+//! Two-stage progressive disclosure:
+//! 1. On completed text selection (drag or double-click), shows a quiet 32x32
+//!    circular Liquid Glass SOOR trigger near the selection edge.
+//! 2. Clicking the trigger expands a compact vertical menu (`Improve Prompt`,
+//!    `Write / Reply Email`, `Summarize`, `Rewrite`, `Translate`, `Hide`).
 
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -21,18 +23,20 @@ use super::glass;
 use crate::continuation::InputActivity;
 use crate::quick_actions::QuickAction;
 
-const PILL_W: f32 = 430.0;
-const PILL_H: f32 = 42.0;
+const TRIGGER_SIZE: f32 = 32.0;
+const MENU_W: f32 = 216.0;
+const MENU_H: f32 = 252.0;
 const CARD_W: f32 = 440.0;
 const CARD_H: f32 = 270.0;
 const SCREEN_PAD: f32 = 12.0;
-const CURSOR_GAP: f32 = 14.0;
+const CURSOR_GAP: f32 = 12.0;
 const MIN_SELECTION_CHARS: usize = 3;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Stage {
     Hidden,
-    Actions,
+    Trigger,
+    Menu,
     Loading { action: &'static str },
     Result { title: &'static str, text: String },
     Error { message: String },
@@ -42,8 +46,10 @@ enum Stage {
 struct PillState {
     stage: Stage,
     selection: String,
+    source_pid: i32,
     /// Top-left origin inside the full-screen overlay (logical points).
     origin: (f32, f32),
+    screen_size: (f64, f64),
     revision: u64,
 }
 
@@ -52,7 +58,9 @@ impl Default for PillState {
         Self {
             stage: Stage::Hidden,
             selection: String::new(),
+            source_pid: 0,
             origin: (200.0, 200.0),
+            screen_size: (1440.0, 900.0),
             revision: 0,
         }
     }
@@ -61,6 +69,22 @@ impl Default for PillState {
 static HANDLE: OnceLock<OverlayHandle<PillState>> = OnceLock::new();
 static VISIBLE: AtomicBool = AtomicBool::new(false);
 static LAST_BOUNDS: OnceLock<Mutex<(f32, f32, f32, f32)>> = OnceLock::new();
+static HIDDEN_PIDS: OnceLock<Mutex<HashSet<i32>>> = OnceLock::new();
+
+fn is_app_hidden(pid: i32) -> bool {
+    let lock = HIDDEN_PIDS.get_or_init(|| Mutex::new(HashSet::new()));
+    lock.lock().is_ok_and(|set| set.contains(&pid))
+}
+
+fn hide_for_app(pid: i32) {
+    if pid > 0 {
+        let lock = HIDDEN_PIDS.get_or_init(|| Mutex::new(HashSet::new()));
+        if let Ok(mut set) = lock.lock() {
+            set.insert(pid);
+        }
+    }
+    hide_pill();
+}
 
 fn update_bounds(x: f32, y: f32, w: f32, h: f32) {
     let lock = LAST_BOUNDS.get_or_init(|| Mutex::new((0.0, 0.0, 0.0, 0.0)));
@@ -85,7 +109,7 @@ fn point_inside_pill(top_left_x: f32, top_left_y: f32) -> bool {
 }
 
 pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
-    let spec = OverlaySpec::new("SOOR Selection Pill", (PILL_W, PILL_H), view)
+    let spec = OverlaySpec::new("SOOR Selection Pill", (TRIGGER_SIZE, TRIGGER_SIZE), view)
         .options(OverlayOptions {
             placement: Some(OverlayPlacement::FullScreen),
             input: OverlayInput::Regions,
@@ -100,15 +124,22 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
     spawn_selection_watcher();
 }
 
-fn show_actions(selection: String, origin: (f32, f32)) {
+fn show_trigger(
+    selection: String,
+    source_pid: i32,
+    origin: (f32, f32),
+    screen_size: (f64, f64),
+) {
     let Some(handle) = HANDLE.get() else { return };
     VISIBLE.store(true, Ordering::Relaxed);
     handle.show();
     handle.update(move |state, _| {
         state.revision = state.revision.wrapping_add(1);
-        state.stage = Stage::Actions;
+        state.stage = Stage::Trigger;
         state.selection = selection;
+        state.source_pid = source_pid;
         state.origin = origin;
+        state.screen_size = screen_size;
     });
 }
 
@@ -147,19 +178,31 @@ fn run_action(state: &mut PillState, action: QuickAction) {
         });
 }
 
+fn clamped_origin(origin: (f32, f32), size: (f32, f32), screen_size: (f64, f64)) -> (f32, f32) {
+    let max_x = (screen_size.0 as f32 - size.0 - SCREEN_PAD).max(SCREEN_PAD);
+    let max_y = (screen_size.1 as f32 - size.1 - SCREEN_PAD).max(SCREEN_PAD);
+    (
+        origin.0.clamp(SCREEN_PAD, max_x),
+        origin.1.clamp(SCREEN_PAD, max_y),
+    )
+}
+
 fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
     if matches!(state.stage, Stage::Hidden) {
         return row();
     }
     let p = glass::paint(cx.system_dark(), cx.env().scale);
 
-    let (w, h) = match &state.stage {
-        Stage::Actions => (PILL_W, PILL_H),
-        Stage::Loading { .. } => (240.0, 44.0),
-        Stage::Result { .. } | Stage::Error { .. } => (CARD_W, CARD_H),
+    let size = match &state.stage {
+        Stage::Trigger => (TRIGGER_SIZE, TRIGGER_SIZE),
+        Stage::Menu => (MENU_W, MENU_H),
+        Stage::Loading { .. } => (220.0, 44.0),
+        Stage::Result { .. } => (CARD_W, CARD_H),
+        Stage::Error { .. } => (CARD_W, 150.0),
         Stage::Hidden => (0.0, 0.0),
     };
-    update_bounds(state.origin.0, state.origin.1, w, h);
+    let origin = clamped_origin(state.origin, size, state.screen_size);
+    update_bounds(origin.0, origin.1, size.0, size.1);
 
     let dress_card = |inner: El, radius: f32, height: f32| -> El {
         let shell = inner.radius(radius);
@@ -168,48 +211,38 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
         })
     };
 
+    let menu_item = |label: &'static str, action: QuickAction| {
+        Button::new(label)
+            .variant(ButtonVariant::Ghost)
+            .control_size(ControlSize::Regular)
+            .on_press(move |s: &mut PillState| run_action(s, action.clone()))
+            .build_push(p.k)
+            .w_full()
+    };
+
     let card = match &state.stage {
         Stage::Hidden => row(),
-        Stage::Actions => {
+        Stage::Trigger => {
             let content = row()
-                .gap(2.0)
+                .w(TRIGGER_SIZE)
+                .h(TRIGGER_SIZE)
+                .center()
+                .child(
+                    Button::new("S")
+                        .variant(ButtonVariant::Ghost)
+                        .control_size(ControlSize::Regular)
+                        .on_press(|s: &mut PillState| s.stage = Stage::Menu)
+                        .build_push(p.k),
+                );
+            dress_card(content, TRIGGER_SIZE * 0.5, TRIGGER_SIZE)
+        }
+        Stage::Menu => {
+            let pid = state.source_pid;
+            let header = row()
                 .center_y()
-                .px(8.0)
-                .py(4.0)
-                .child(
-                    text("SOOR")
-                        .font(p.k.ty.ui)
-                        .color(p.accent())
-                        .px(6.0),
-                )
-                .child(
-                    Button::new("Prompt")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
-                        .on_press(|s: &mut PillState| run_action(s, QuickAction::ImprovePrompt))
-                        .build_push(p.k),
-                )
-                .child(
-                    Button::new("Email")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
-                        .on_press(|s: &mut PillState| run_action(s, QuickAction::WriteEmail))
-                        .build_push(p.k),
-                )
-                .child(
-                    Button::new("Summarize")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
-                        .on_press(|s: &mut PillState| run_action(s, QuickAction::Summarize))
-                        .build_push(p.k),
-                )
-                .child(
-                    Button::new("Rewrite")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
-                        .on_press(|s: &mut PillState| run_action(s, QuickAction::Rewrite))
-                        .build_push(p.k),
-                )
+                .px(6.0)
+                .child(text("SOOR").font(p.k.ty.ui).color(p.accent()))
+                .child(row().grow(1.0))
                 .child(
                     Button::new("✕")
                         .variant(ButtonVariant::Ghost)
@@ -217,7 +250,28 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .on_press(|_: &mut PillState| hide_pill())
                         .build_push(p.k),
                 );
-            dress_card(content, 20.0, PILL_H)
+            let divider = row().w_full().h(1.0).fill(p.k.c.border_base);
+            let content = col()
+                .gap(2.0)
+                .px(8.0)
+                .py(8.0)
+                .w(MENU_W)
+                .child(header)
+                .child(menu_item("Improve Prompt", QuickAction::ImprovePrompt))
+                .child(menu_item("Write / Reply Email", QuickAction::WriteEmail))
+                .child(menu_item("Summarize", QuickAction::Summarize))
+                .child(menu_item("Rewrite", QuickAction::Rewrite))
+                .child(menu_item("Translate", QuickAction::Translate))
+                .child(divider)
+                .child(
+                    Button::new("Hide in this app")
+                        .variant(ButtonVariant::Ghost)
+                        .control_size(ControlSize::Regular)
+                        .on_press(move |_: &mut PillState| hide_for_app(pid))
+                        .build_push(p.k)
+                        .w_full(),
+                );
+            dress_card(content, 14.0, MENU_H)
         }
         Stage::Loading { action } => {
             let content = row()
@@ -225,7 +279,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .py(10.0)
                 .center_y()
                 .child(text(format!("{action}…")).font(p.k.ty.ui).color(p.text()));
-            dress_card(content, 16.0, 44.0)
+            dress_card(content, 14.0, 44.0)
         }
         Stage::Result { title, text: body } => {
             let preview: String = body.chars().take(1200).collect();
@@ -237,7 +291,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                     Button::new("Back")
                         .variant(ButtonVariant::Ghost)
                         .control_size(ControlSize::Regular)
-                        .on_press(|s: &mut PillState| s.stage = Stage::Actions)
+                        .on_press(|s: &mut PillState| s.stage = Stage::Menu)
                         .build_push(p.k),
                 )
                 .child(
@@ -299,17 +353,13 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
         Stage::Error { message } => {
             let header = row()
                 .center_y()
-                .child(
-                    text("SOOR Quick Action")
-                        .font(p.k.ty.ui)
-                        .color(p.text()),
-                )
+                .child(text("SOOR Quick Action").font(p.k.ty.ui).color(p.text()))
                 .child(row().grow(1.0))
                 .child(
                     Button::new("Back")
                         .variant(ButtonVariant::Ghost)
                         .control_size(ControlSize::Regular)
-                        .on_press(|s: &mut PillState| s.stage = Stage::Actions)
+                        .on_press(|s: &mut PillState| s.stage = Stage::Menu)
                         .build_push(p.k),
                 )
                 .child(
@@ -334,12 +384,8 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
     col()
         .w_full()
         .h_full()
-        .child(row().h(state.origin.1.max(0.0)))
-        .child(
-            row()
-                .child(row().w(state.origin.0.max(0.0)))
-                .child(card),
-        )
+        .child(row().h(origin.1))
+        .child(row().child(row().w(origin.0)).child(card))
 }
 
 /// Computes top-left overlay coordinates from macOS bottom-up mouse points
@@ -356,7 +402,7 @@ fn place_near_release_point(
     let max_x = (screen_size.0 as f32 - size.0 - SCREEN_PAD).max(SCREEN_PAD);
     let max_y = (screen_size.1 as f32 - size.1 - SCREEN_PAD).max(SCREEN_PAD);
 
-    let x = (local_x - size.0 * 0.5).clamp(SCREEN_PAD, max_x);
+    let x = (local_x + 8.0).clamp(SCREEN_PAD, max_x);
     let dragged_down = (release.1 - mouse_down.1) < -10.0;
     let below = local_y_top + CURSOR_GAP;
     let above = local_y_top - size.1 - CURSOR_GAP;
@@ -405,17 +451,18 @@ fn spawn_selection_watcher() {
                         std::thread::sleep(Duration::from_millis(75));
                         if let Some((pid, screen_origin, screen_size)) =
                             active_foreign_app_and_screen(own_pid, release_pt)
+                            && !is_app_hidden(pid)
                             && let Some(caret) = crate::accessibility::text_around_caret(pid)
                             && caret.selected.trim().chars().count() >= MIN_SELECTION_CHARS
                         {
                             let origin = place_near_release_point(
                                 down_pt,
                                 release_pt,
-                                (PILL_W, PILL_H),
+                                (TRIGGER_SIZE, TRIGGER_SIZE),
                                 screen_origin,
                                 screen_size,
                             );
-                            show_actions(caret.selected, origin);
+                            show_trigger(caret.selected, pid, origin, screen_size);
                         }
                     } else if VISIBLE.load(Ordering::Relaxed)
                         && let Some((_, screen_origin, screen_size)) =
@@ -465,20 +512,20 @@ mod tests {
         let (x_down, y_down) = place_near_release_point(
             (500.0, 600.0),
             (500.0, 550.0),
-            (400.0, 40.0),
+            (TRIGGER_SIZE, TRIGGER_SIZE),
             (0.0, 0.0),
             (1440.0, 900.0),
         );
-        assert_eq!(x_down, 300.0);
+        assert_eq!(x_down, 508.0);
         assert_eq!(y_down, 350.0 + CURSOR_GAP);
 
         let (_, y_up) = place_near_release_point(
             (500.0, 550.0),
             (500.0, 550.0),
-            (400.0, 40.0),
+            (TRIGGER_SIZE, TRIGGER_SIZE),
             (0.0, 0.0),
             (1440.0, 900.0),
         );
-        assert_eq!(y_up, 350.0 - 40.0 - CURSOR_GAP);
+        assert_eq!(y_up, 350.0 - TRIGGER_SIZE - CURSOR_GAP);
     }
 }
