@@ -4,6 +4,7 @@ pub(crate) mod auto_languages;
 pub(crate) mod background_priority;
 #[cfg(target_os = "macos")]
 pub(crate) mod benchmark;
+mod bilingual_audio;
 pub(crate) mod cjk_spacing;
 #[cfg(all(
     target_arch = "x86_64",

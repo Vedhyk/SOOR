@@ -477,6 +477,10 @@ pub(super) const SCENES: &[Scene] = &[
         onboarding_kit::live::fixture(ui, Page::Permissions);
     }),
     // macOS and Windows surfaces, from preview data (see `platform`).
+    ("soor-about", |ui| {
+        *ui = mac_fixture();
+        ui.open_modal(Modal::About);
+    }),
     ("soor-settings", |ui| {
         *ui = mac_fixture();
         ui.settings.transcription = AppSettings::default().transcription;

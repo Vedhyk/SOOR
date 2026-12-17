@@ -22,6 +22,8 @@ mod accessibility {
 /// agents' folders and hex on PATH (`capture.agents`).
 #[cfg(hex_capture)]
 mod agent_install;
+#[cfg(target_os = "macos")]
+mod antigravity;
 mod api_key;
 mod app_paths;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
@@ -101,6 +103,7 @@ mod suppression;
 mod transcription;
 mod translate;
 mod updater;
+mod voice_enhancement;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod voice_remote;
 #[cfg(target_os = "windows")]

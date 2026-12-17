@@ -710,9 +710,32 @@ fn vocabulary_terms_count(
 
 /// The context prompt Whisper runs read: the first terms in list order,
 /// comma-separated so the echo filter can recognise the list, and as many as
-/// fit `max_chars`. `None` while the list is empty.
+/// fit `max_chars`. Khmer dictation can also supply a mixed-script example.
 pub(crate) fn transcription_prompt(max_chars: usize, language: Option<&str>) -> Option<String> {
-    prompt_for(&prompt_entries(language), max_chars)
+    let entries = prompt_entries(language);
+    let terms = prompt_for(&entries, max_chars);
+    if language == Some("km") && dictating() {
+        return mixed_prompt(terms, max_chars);
+    }
+    terms
+}
+
+// Show Whisper how Latin terms fit inside a Khmer sentence. Leave the
+// saved spellings intact and skip the example if it would displace one.
+pub(crate) const MIXED_EXAMPLE: &str =
+    "សួស្តី ការប្រើប្រាស់ computer និង microphone នៅក្នុង meeting ជាមួយ team។";
+
+fn mixed_prompt(terms: Option<String>, max_chars: usize) -> Option<String> {
+    let example = MIXED_EXAMPLE;
+    let combined = match &terms {
+        Some(words) => format!("{words}\n{example}"),
+        None => example.to_owned(),
+    };
+    if combined.chars().count() <= max_chars {
+        Some(combined)
+    } else {
+        terms
+    }
 }
 
 fn prompt_for(entries: &[VocabularyEntry], max_chars: usize) -> Option<String> {
@@ -1395,6 +1418,28 @@ mod tests {
     fn khmer_spoken_alias_restores_english_spelling() {
         let corrections = corrections_for(&[entry("Where", &["វែរ"])]).unwrap();
         assert_eq!(corrections.phrases.replace("ពាក្យ វែរ ស្ត្រី"), "ពាក្យ Where ស្ត្រី");
+    }
+
+    #[test]
+    fn khmer_example_never_displaces_saved_terms() {
+        let words = Some("Slack, SOOR".to_owned());
+        assert_eq!(mixed_prompt(words.clone(), 12), words);
+        assert_eq!(mixed_prompt(None, 12), None);
+        assert_eq!(
+            mixed_prompt(words, 500).unwrap(),
+            format!("Slack, SOOR\n{MIXED_EXAMPLE}")
+        );
+        assert!(!transcription_prompt(500, Some("km")).is_some_and(|s| s.contains(MIXED_EXAMPLE)));
+        for_dictation(|| {
+            assert!(
+                transcription_prompt(500, Some("km"))
+                    .unwrap()
+                    .ends_with(MIXED_EXAMPLE)
+            );
+            assert!(
+                !transcription_prompt(500, Some("en")).is_some_and(|s| s.contains(MIXED_EXAMPLE))
+            );
+        });
     }
 
     #[test]

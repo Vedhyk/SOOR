@@ -24,7 +24,10 @@ pub(crate) fn title_font(p: Paint) -> TextStyle {
 }
 
 /// Subtitle line under every step's heading.
-pub(crate) const LEAD: TextStyle = TextStyle::new(15.0, 410.0).lh(22.0);
+pub(crate) const LEAD: TextStyle = TextStyle {
+    family: rune::Family::Named("Noto Sans Khmer"),
+    ..TextStyle::new(15.0, 410.0).lh(24.0)
+};
 
 /// Product UI spring: `0.30 s`, zero bounce.
 pub(crate) const UI_SPRING: Spring = Spring::new(0.30, 0.0);
@@ -98,7 +101,12 @@ pub(crate) fn heading(p: Paint, key: &str, title: &str, lead: &str) -> El {
         .gap(8.0)
         .items_center()
         .transition(step_replace())
-        .child(text(title).key("title").font(title_font(p)).color(p.text()))
+        .child(
+            p.branded(title)
+                .key("title")
+                .font(title_font(p))
+                .color(p.text()),
+        )
         .child(
             text(lead)
                 .key("lead")
@@ -238,7 +246,7 @@ pub(crate) fn ready(
     motion: Motion,
     home: Home,
 ) -> El {
-    let mark = hex_logo(p, "meter", 64.0, age, reduced, matched.is_some());
+    let mark = hex_logo(p, "meter", 106.0, age, reduced, matched.is_some());
     let mark = match matched {
         Some(id) => el().key(id).matched(id).motion(FLY).child(mark),
         None => motion.staggered(mark.key("mark"), 0.0, 8.0),
@@ -255,7 +263,7 @@ pub(crate) fn ready(
                     .gap(10.0)
                     .items_center()
                     .child(
-                        text(tr("SOOR is ready"))
+                        p.branded(tr("SOOR is ready"))
                             .key("title")
                             .font(title_font(p))
                             .color(p.text()),

@@ -107,6 +107,8 @@ fn session_options(device_type: transcribe_cpp::DeviceType) -> transcribe_cpp::S
 enum RunKind {
     /// A transcript for dictation, a meeting, or the local API.
     Transcript,
+    /// Keep a short Khmer sentence together, retrying partial output in smaller windows.
+    KhmerSentence,
     /// A warm-up: the weights come back onto the device before audio arrives.
     Warmup,
 }
@@ -117,7 +119,7 @@ impl RunKind {
     /// its 256-token cap on every warm-up, which costs seconds and warms
     /// nothing extra (#1568). Live streams already skip the prompt.
     fn takes_vocabulary(self) -> bool {
-        matches!(self, Self::Transcript)
+        matches!(self, Self::Transcript | Self::KhmerSentence)
     }
 
     /// Whether a decode that stopped at its output limit still counts as a
@@ -317,25 +319,6 @@ impl OfflineGgufSession {
         Cow<'a, transcribe_cpp::RunOptions>,
         Option<crate::transcription::auto_languages::LanguageLimit>,
     ) {
-        // Whisper picks a language token per window, never a script mask.
-        // Ambiguous or short speech keeps the Khmer hint. Script-restricting
-        // backends (including Qwen) must never receive an alphabet limit.
-        if options.language.as_deref() == Some("km")
-            && self.architecture == "whisper"
-            && crate::dictation::vocabulary::dictating()
-            && self.model.capabilities().is_ok_and(|caps| {
-                use crate::transcription::models::AutoLanguages;
-                caps.supports_language_detect
-                    && AutoLanguages::from(caps.allowed_languages) == AutoLanguages::Pick
-                    && caps.languages.iter().any(|code| code == "en")
-            })
-        {
-            let mut mixed = options.into_owned();
-            mixed.language = None;
-            mixed.allowed_languages = Some(vec!["km".into(), "en".into()]);
-            mixed.fallback_language = Some("km".into());
-            return (Cow::Owned(mixed), None);
-        }
         let limit = self
             .languages
             .as_ref()
@@ -678,7 +661,7 @@ impl OfflineGgufSession {
         };
         // Labs › Only my languages; a warm-up is left alone.
         let (options, limit) = match kind {
-            RunKind::Transcript => self.with_auto_languages(options),
+            RunKind::Transcript | RunKind::KhmerSentence => self.with_auto_languages(options),
             RunKind::Warmup => (options, None),
         };
         // Parakeet's engine bias already writes a term in place of an exact
@@ -786,15 +769,6 @@ impl OfflineGgufSession {
         let transcript = self
             .run(samples, options)
             .wrap_err("transcription failed")?;
-        #[cfg(test)]
-        eprintln!(
-            "window {} {:?} {:?} {} {}",
-            samples.len(),
-            transcript.language,
-            transcript.language_allowed_mass,
-            transcript.language_fell_back,
-            transcript.text.chars().take(100).collect::<String>()
-        );
         // The C API can end a byte token sequence mid-scalar. Never paste
         // the lossy FFI string or silently delete the damaged character.
         if options.language.as_deref() == Some("km")
@@ -813,41 +787,84 @@ impl OfflineGgufSession {
     ) -> Result<Heard> {
         let (audio, _) = self.whisper_audio(samples);
         let samples = audio.as_ref();
-        let Some(max_samples) = self
+        let limit = self
             .window(options, max_audio_samples)
-            .filter(|&max_samples| samples.len() > max_samples)
-        else {
+            .unwrap_or(usize::MAX);
+        let bilingual = options.language.as_deref() == Some("km")
+            && self.architecture == "whisper"
+            && crate::dictation::vocabulary::dictating()
+            && self
+                .model
+                .capabilities()
+                .is_ok_and(|caps| caps.languages.iter().any(|code| code == "en"));
+        if !bilingual && samples.len() <= limit {
             return self
                 .decode_window(samples, options)
-                .map(|transcript| Heard::new(transcript.text, transcript.language))
+                .map(|t| Heard::new(t.text, t.language))
                 .wrap_err("transcription failed");
+        }
+        let spans = if bilingual {
+            super::bilingual_audio::spans(samples)
+        } else {
+            vec![(0..samples.len(), false)]
         };
         let mut output = Vec::new();
         let mut languages = Vec::new();
-        for range in chunk_ranges(samples, max_samples) {
-            let samples = &samples[range];
-            if job_cancel().is_some_and(|cancel| cancel.is_cancelled()) {
-                return Err(eyre!("transcription was cancelled"));
+        for (span, english) in spans {
+            // Change the decoder prefix only. The complete vocabulary and both
+            // writing systems remain available in every window.
+            let mut options = Cow::Borrowed(options);
+            if english {
+                options.to_mut().language = Some("en".into());
             }
-            if !chunk_may_hold_speech(samples) {
-                tracing::info!(
-                    chunk_ms = samples.len() / 16,
-                    "skipped a chunk of a long clip with no speech"
-                );
-                continue;
+            let samples = &samples[span];
+            // Text-only bilingual dictation can keep one short sentence intact.
+            // Timed callers and longer clips retain the conservative token budget.
+            if bilingual
+                && !english
+                && samples.len() > limit
+                && samples.len() <= 12 * 16000
+                && max_audio_samples.is_none_or(|max| samples.len() <= max)
+                && !job_cancel().is_some_and(|c| c.is_cancelled())
+                && chunk_may_hold_speech(samples)
+            {
+                match self.run_as(samples, &options, RunKind::KhmerSentence) {
+                    Ok(t)
+                        if !t.text.trim().is_empty()
+                            && !t.text.contains(char::REPLACEMENT_CHARACTER) =>
+                    {
+                        output.push(t.text.trim().to_owned());
+                        languages.push(t.language);
+                        continue;
+                    }
+                    Ok(_)
+                    | Err(
+                        transcribe_cpp::Error::OutputRepetition { .. }
+                        | transcribe_cpp::Error::OutputTruncated { .. },
+                    ) => {}
+                    Err(error) => return Err(error.into()),
+                }
             }
-            let mut chunk = samples.to_vec();
-            crate::dictation::pad_for_parakeet(&mut chunk);
-            let window = if options.language.as_deref() == Some("km") {
-                self.whisper_audio(&chunk).0
-            } else {
-                Cow::Borrowed(chunk.as_slice())
-            };
-            let transcript = self.decode_window(&window, options)?;
-            let text = transcript.text.trim();
-            if !text.is_empty() {
-                output.push(text.to_string());
-                languages.push(transcript.language);
+            for range in chunk_ranges(samples, limit) {
+                let samples = &samples[range];
+                if job_cancel().is_some_and(|cancel| cancel.is_cancelled()) {
+                    return Err(eyre!("transcription was cancelled"));
+                }
+                if !chunk_may_hold_speech(samples) {
+                    tracing::info!(
+                        chunk_ms = samples.len() / 16,
+                        "skipped a chunk of a long clip with no speech"
+                    );
+                    continue;
+                }
+                let mut chunk = samples.to_vec();
+                crate::dictation::pad_for_parakeet(&mut chunk);
+                let transcript = self.decode_window(&chunk, &options)?;
+                let text = transcript.text.trim();
+                if !text.is_empty() {
+                    output.push(text.to_string());
+                    languages.push(transcript.language);
+                }
             }
         }
         Ok(Heard {
@@ -897,12 +914,7 @@ impl OfflineGgufSession {
             }
             let mut chunk = samples.to_vec();
             crate::dictation::pad_for_parakeet(&mut chunk);
-            let window = if options.language.as_deref() == Some("km") {
-                self.whisper_audio(&chunk).0
-            } else {
-                Cow::Borrowed(chunk.as_slice())
-            };
-            let transcript = self.decode_window(&window, options)?;
+            let transcript = self.decode_window(&chunk, options)?;
             let text = transcript.text.trim();
             if !text.is_empty() {
                 texts.push(text.to_string());
@@ -994,7 +1006,7 @@ pub(crate) fn chunk_ranges(samples: &[f32], max_samples: usize) -> Vec<Range<usi
 }
 
 /// The midpoint of the quietest `span` samples, the latest one on a tie.
-fn quietest_span(samples: &[f32], span: usize) -> usize {
+pub(super) fn quietest_span(samples: &[f32], span: usize) -> usize {
     if samples.is_empty() {
         return 0;
     }
@@ -1133,6 +1145,9 @@ fn salvage_recoverable_outcome(
     result: transcribe_cpp::Result<transcribe_cpp::Transcript>,
     kind: RunKind,
 ) -> transcribe_cpp::Result<transcribe_cpp::Transcript> {
+    if matches!(kind, RunKind::KhmerSentence) {
+        return result;
+    }
     match result {
         Err(transcribe_cpp::Error::OutputRepetition {
             partial: Some(partial),

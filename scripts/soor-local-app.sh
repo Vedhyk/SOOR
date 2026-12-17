@@ -32,6 +32,10 @@ for binary in soor scrawl-helper; do
   strip -x "$dest"
   codesign -f -s - "$dest"
 done
+# Install the opt-in interactive CLI companion inside the local Mac bundle.
+SOOR_DRAFT_ICON="$app/Contents/Resources/AppIcon.icns" tools/soor-draft/build-mac.sh
+mkdir -p "$app/Contents/Helpers"
+ditto "$PWD/target/app/SOOR Draft.app" "$app/Contents/Helpers/SOOR Draft.app"
 codesign -f -s - --entitlements .github/release/hex.entitlements "$app"
 codesign --verify --deep --strict "$app"
 mkdir -p "$(dirname "$bundle")"

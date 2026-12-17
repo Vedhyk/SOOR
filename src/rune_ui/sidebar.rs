@@ -341,6 +341,14 @@ pub(super) fn sidebar(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         .child(
             row()
                 .key("soor-brand")
+                .role("button")
+                .label(tr("About SOOR"))
+                .help(tr("About SOOR"))
+                .radius(p.k.radius.md)
+                .focusable(true)
+                .focus_ring(2.0, -2.0, p.k.c.border_focus)
+                .hover(p.k.c.hover)
+                .on_press(|ui: &mut Ui| ui.open_modal(Modal::About))
                 .center_y()
                 .gap(8.0)
                 .px(8.0)
@@ -354,7 +362,7 @@ pub(super) fn sidebar(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
                         })
                         .color(p.k.c.text_accent),
                 )
-                .child(text("SOOR").key("name").font(p.display()).color(p.text())),
+                .child(text("SOOR").key("name").font(p.display()).color(p.accent())),
         )
         .child(
             find_popover::trigger(ui, p).mb(if find_popover::sidebar::active(ui) {
@@ -758,8 +766,8 @@ fn nav_slot(
             .a11y_hidden()
     };
     let (font, ink) = match (v2, on) {
-        (true, _) => (p.row_title(), p.text()),
-        (false, true) => (p.item_title(true), p.text()),
+        (_, true) => (p.item_title(true), p.accent()),
+        (true, false) => (p.row_title(), p.text()),
         (false, false) => (p.item_title(false), p.muted()),
     };
     let mut item = row()
@@ -795,7 +803,7 @@ fn nav_slot(
                 .a11y_hidden(),
         );
     if on {
-        item = item.fill(if v2 { c.pressed } else { p.selection() });
+        item = item.fill(c.bg_accent.alpha(if p.k.dark { 0.14 } else { 0.18 }));
     }
     col()
         .key(format!("{key}-slot"))
@@ -805,4 +813,41 @@ fn nav_slot(
         .press_on_down()
         .on_press(press)
         .child(lists::source_item(item, on))
+}
+
+pub(super) fn about(p: Paint) -> [El; 2] {
+    use super::onboarding_kit::hex_meter::{hex_logo, wordmark};
+    use controls::{ButtonKind, ModalWidth, button, modal_panel_under, modal_sheet};
+    let brand = col()
+        .key("about-brand")
+        .items_center()
+        .gap(6.0)
+        .child(hex_logo(p, "angkor", 128.0, 0.0, true, false))
+        .child(wordmark(p))
+        .child(
+            text(tr("Built for Khmer"))
+                .key("credit")
+                .font(p.k.ty.body)
+                .color(p.text()),
+        )
+        .child(
+            text(version_badge(crate::VERSION))
+                .key("version")
+                .font(p.meta())
+                .color(p.muted()),
+        );
+    let done = button(p, "about-done", tr("Done"), ButtonKind::Primary, |ui, _| {
+        ui.close_modal()
+    })
+    .default_button();
+    let panel = modal_panel_under(
+        p,
+        "about-panel",
+        tr("About SOOR"),
+        brand,
+        ModalWidth::Narrow,
+        vec![],
+        vec![done],
+    );
+    modal_sheet(p, "about", panel, Ui::close_modal)
 }

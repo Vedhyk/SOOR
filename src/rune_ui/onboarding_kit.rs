@@ -34,7 +34,7 @@ mod flight;
 mod flows;
 pub(crate) mod game;
 pub(crate) mod gpu_stage;
-mod hex_meter;
+pub(super) mod hex_meter;
 mod high_score;
 mod hud_stage;
 mod inbox;

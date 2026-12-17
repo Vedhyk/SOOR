@@ -2,8 +2,7 @@
 //! native speaker. Terms: dictation is "ditado", vocabulary "vocabulário",
 //! replacements "substituições", and meetings "reuniões".
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::{collections::HashMap, sync::OnceLock};
 
 use super::screenshots::{Language, merged};
 
@@ -1463,6 +1462,8 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Show your words next to the small recording indicator (Dictation HUD) as you speak, before the text is pasted", "Mostra suas palavras ao lado do pequeno indicador de gravação (indicador de ditado) enquanto fala, antes de o texto ser colado"),
     ("On Wayland, show your words in the text box as you speak, then SOOR types the text there", "No Wayland, mostra suas palavras no campo de texto enquanto fala e depois o SOOR digita o texto ali"),
     ("§ key alone", "Tecla § sozinha"),
+    ("SOOR Signature", "SOOR Signature"),
+    ("SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device.", "Enviar áudio em khmer ao Google via Antigravity CLI. Usar ditado local se falhar."),
     ("Double-tap Option, Command, or Globe", "Duplo toque em Option, Command ou Globe"),
     ("In Double-tap mode, tap a shortcut made only of Option, Command, Shift, Control, or Globe, with no letter or number key, twice to dictate", "No modo Tocar duas vezes, toque duas vezes em um atalho feito só de Option, Command, Shift, Control ou Globe, sem tecla de letra ou número, para ditar"),
     ("If a shortcut is made only of Option, Command, Shift, Control, or Globe, with no letter or number key, pressing another key or clicking after the first second no longer ends the dictation. Let go to finish.", "Se um atalho é feito só de Option, Command, Shift, Control ou Globe, sem tecla de letra ou número, pressionar outra tecla ou clicar depois do primeiro segundo não termina mais o ditado. Solte para terminar."),

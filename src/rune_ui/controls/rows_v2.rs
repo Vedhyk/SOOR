@@ -15,7 +15,7 @@ pub(super) fn described_copy(p: Paint, copy: impl Into<String>, color: rune::Col
     };
     pickable!(Description, text(copy.into()))
         .key("description")
-        .font(tune!(p, desc_font, description_type, p.k.ty.text_xsmall))
+        .font(tune!(p, desc_font, description_type, p.description()))
         .color(ink)
         .wrap()
         .a11y_hidden()

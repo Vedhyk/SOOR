@@ -9,6 +9,10 @@ pub(crate) fn configure(enabled: bool) {
     ENABLED.store(enabled, Ordering::Release);
 }
 pub(crate) fn requested(hint: Option<&str>) -> bool {
+    #[cfg(target_os = "macos")]
+    if crate::antigravity::enabled() {
+        return false;
+    }
     hint == Some("km") && ENABLED.load(Ordering::Acquire)
 }
 

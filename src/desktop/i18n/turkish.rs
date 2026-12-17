@@ -1452,6 +1452,8 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Show your words next to the small recording indicator (Dictation HUD) as you speak, before the text is pasted", "Konuşurken, metin yapıştırılmadan önce kelimelerinizi küçük kayıt göstergesinin (dikte göstergesi) yanında gösterin"),
     ("On Wayland, show your words in the text box as you speak, then SOOR types the text there", "Wayland'de konuşurken kelimelerinizi metin kutusunda gösterin, ardından SOOR metni oraya yazar"),
     ("§ key alone", "Yalnızca § tuşu"),
+    ("SOOR Signature", "SOOR Signature"),
+    ("SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device.", "Khmer sesini Antigravity CLI ile Google’a gönder. Hata durumunda yerel dikteyi kullan."),
     ("Double-tap Option, Command, or Globe", "Option, Command veya Globe'a çift dokunma"),
     ("In Double-tap mode, tap a shortcut made only of Option, Command, Shift, Control, or Globe, with no letter or number key, twice to dictate", "Çift dokunma modunda, harf veya rakam tuşu içermeyen, yalnızca Option, Command, Shift, Control veya Globe'dan oluşan bir kısayola dikte etmek için iki kez dokunun"),
     ("If a shortcut is made only of Option, Command, Shift, Control, or Globe, with no letter or number key, pressing another key or clicking after the first second no longer ends the dictation. Let go to finish.", "Kısayol harf veya rakam tuşu içermeyip yalnızca Option, Command, Shift, Control veya Globe'dan oluşuyorsa, ilk saniyeden sonra başka bir tuşa basmak veya tıklamak dikteyi artık bitirmez. Bitirmek için bırakın."),

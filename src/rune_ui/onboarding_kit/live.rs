@@ -363,6 +363,8 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
     let granted = granted(status, ui.platform.paste);
 
     let mut s = Onboard::new(Flow::FirstRun);
+    // Practice with the user's own Khmer speech instead of the English card game.
+    s.practice_field = true;
     s.speech = Speech::AfterDownload;
     s.toggle = ui.settings.shortcut_mode == crate::dictation::ShortcutMode::Toggle;
     s.wants = wants;
@@ -476,7 +478,7 @@ pub(in crate::rune_ui) fn fixture_resume(ui: &mut Ui, page: Page) {
     };
     let reached = |s: &Onboard| match page {
         Page::Download => matches!(s.step(), Step::Pick | Step::Started),
-        Page::Demo => s.step() == Step::Heard,
+        Page::Demo => s.step() == Step::Parked,
         Page::Permissions => matches!(s.step(), Step::Microphone | Step::Accessibility),
         Page::Waiting => s.step() == Step::Waiting,
         Page::Try => s.step() == Step::Try,
@@ -489,10 +491,17 @@ pub(in crate::rune_ui) fn fixture_resume(ui: &mut Ui, page: Page) {
         if reached(s) {
             break;
         }
-        let Some(next) = super::stories::first_run_next(s, s.now) else {
-            break;
-        };
-        s.now += next;
+        if s.step() == Step::Parked {
+            s.resume_setup();
+            continue;
+        }
+        match super::stories::first_run_next(s, s.now) {
+            Some(next) => s.now += next,
+            // Entering the manual introduction clears the timer. The fixture
+            // can now either stop here or simulate pressing Continue.
+            None if s.step() == Step::Parked => continue,
+            None => break,
+        }
     }
     if page == Page::Try {
         super::game::step(s, s.now);
@@ -536,7 +545,7 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
     let tour_model = view.as_ref().map_or(ItemStatus::Todo, |view| view.model);
     let offered = found_choice::offered(ui, tour_model);
     let models = if offered {
-        found_choice::rows(ui, tour_model)
+        crate::desktop::i18n::khmer_setup(|| found_choice::rows(ui, tour_model))
     } else {
         Vec::new()
     };
@@ -741,6 +750,10 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
 /// The first run over the whole window, while it shows.
 pub(in crate::rune_ui) fn overlay(ui: &Ui, p: Paint, reduced: bool) -> Option<El> {
     let s = ui.first_run.as_ref()?;
+    crate::desktop::i18n::khmer_setup(|| khmer_overlay(ui, p, reduced, s))
+}
+
+fn khmer_overlay(ui: &Ui, p: Paint, reduced: bool, s: &Onboard) -> Option<El> {
     s.reduced.set(reduced);
     // Scenes are the release first run, without the replay strip.
     let strip = (!ui.is_fixture())
@@ -768,7 +781,11 @@ pub(super) fn on_ui(f: fn(&mut Onboard)) -> impl Fn(&mut Ui) + 'static {
 
 pub(super) fn press_continue(ui: &mut Ui) {
     if let Some(s) = ui.first_run.as_mut() {
-        s.move_on();
+        if s.step() == Step::TryHeard {
+            s.press_continue();
+        } else {
+            s.move_on();
+        }
     }
 }
 
@@ -1016,6 +1033,28 @@ pub(super) fn hint(p: Paint, live: &Live) -> Option<El> {
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn khmer_setup_continues_from_welcome_to_practice_and_ready() {
+        let mut ui = crate::rune_ui::mac_fixture();
+        super::super::scenes::mac_first_run(&mut ui, onboarding::MacStep::TryIt, Page::Demo);
+        assert_eq!(ui.first_run.as_ref().unwrap().step(), Step::Parked);
+        on_ui(Onboard::resume_setup)(&mut ui);
+        assert_eq!(ui.first_run.as_ref().unwrap().step(), Step::Try);
+        assert!(ui.first_run.as_ref().unwrap().practice_field);
+        practice(&mut ui).text = "សួស្ដី".into();
+        practice_changed(&mut ui, &mut Tx::default());
+        assert_eq!(ui.first_run.as_ref().unwrap().step(), Step::TryHeard);
+        press_continue(&mut ui);
+        assert_eq!(ui.first_run.as_ref().unwrap().step(), Step::Ready);
+    }
+
+    #[test]
+    fn khmer_setup_permissions_follow_the_introduction() {
+        let mut ui = crate::rune_ui::mac_fixture();
+        super::super::scenes::mac_first_run(&mut ui, onboarding::MacStep::Setup, Page::Permissions);
+        assert_eq!(ui.first_run.as_ref().unwrap().step(), Step::Microphone);
+    }
 
     fn selection(model: TranscriptionModelId, language: &str) -> TranscriptionSelection {
         TranscriptionSelection {

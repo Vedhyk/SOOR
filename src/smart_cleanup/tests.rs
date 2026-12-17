@@ -46,7 +46,7 @@ fn bilingual_defaults_and_privacy() {
     assert_eq!(finish("A  B".into(), "en", || panic!()), "A  B");
     s.base_url = "https://example.com/v1".into();
     assert!(s.endpoint().is_none());
-    s.cloud_base_url=s.base_url.clone();
+    s.cloud_base_url = s.base_url.clone();
     s.cloud = true;
     assert!(s.endpoint().is_some());
     s.cloud_base_url = "http://example.com".into();

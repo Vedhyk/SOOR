@@ -3,6 +3,7 @@
 /// The one modal sheet currently open over the window.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Modal {
+    About,
     Picker,
     Explainer,
     SoundSets,

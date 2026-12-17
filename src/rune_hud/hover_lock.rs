@@ -562,6 +562,7 @@ mod tests {
 
     fn sample_frame() -> DotFrame {
         DotFrame {
+            hands_free: false,
             pose: Pose {
                 width: 112.0,
                 height: 26.0,

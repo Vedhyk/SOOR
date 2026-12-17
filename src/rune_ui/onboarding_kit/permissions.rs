@@ -214,7 +214,12 @@ fn heading_with(p: Paint, motion: Motion, which: Perm, title: &str, lead: &str) 
             .key(key)
             .gap(8.0)
             .items_center()
-            .child(text(title).key("title").font(title_font(p)).color(p.text()))
+            .child(
+                p.branded(title)
+                    .key("title")
+                    .font(title_font(p))
+                    .color(p.text()),
+            )
             .child(
                 text(lead)
                     .key("lead")
@@ -444,7 +449,7 @@ fn paste_page(p: Paint, paste: PasteAccess, motion: Motion) -> El {
                 .gap(8.0)
                 .items_center()
                 .child(
-                    text(tr("Let SOOR paste for you"))
+                    p.branded(tr("Let SOOR paste for you"))
                         .key("title")
                         .font(title_font(p))
                         .color(p.text()),

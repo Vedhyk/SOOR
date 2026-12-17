@@ -2,8 +2,7 @@
 //! Terms: dictation is "dictée", shortcut "raccourci", vocabulary
 //! "vocabulaire", Settings "Réglages", and meetings "réunions".
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::{collections::HashMap, sync::OnceLock};
 
 use super::screenshots::{Language, merged};
 
@@ -1463,6 +1462,8 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Show your words next to the small recording indicator (Dictation HUD) as you speak, before the text is pasted", "Affichez vos mots à côté du petit indicateur d'enregistrement (indicateur de dictée) pendant que vous parlez, avant que le texte soit collé"),
     ("On Wayland, show your words in the text box as you speak, then SOOR types the text there", "Sous Wayland, affichez vos mots dans le champ de texte pendant que vous parlez, puis SOOR y tape le texte"),
     ("§ key alone", "Touche § seule"),
+    ("SOOR Signature", "SOOR Signature"),
+    ("SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device.", "Envoyer le son khmer à Google via Antigravity CLI. Dictée locale en cas d’échec."),
     ("Double-tap Option, Command, or Globe", "Double appui sur Option, Commande ou Globe"),
     ("In Double-tap mode, tap a shortcut made only of Option, Command, Shift, Control, or Globe, with no letter or number key, twice to dictate", "En mode « Appuyer deux fois », appuyez deux fois sur un raccourci fait uniquement d'Option, Commande, Majuscule, Control ou Globe, sans touche de lettre ni de chiffre, pour dicter"),
     ("If a shortcut is made only of Option, Command, Shift, Control, or Globe, with no letter or number key, pressing another key or clicking after the first second no longer ends the dictation. Let go to finish.", "Si un raccourci n'est fait que d'Option, Commande, Majuscule, Control ou Globe, sans touche de lettre ni de chiffre, appuyer sur une autre touche ou cliquer après la première seconde ne termine plus la dictée. Relâchez pour finir."),

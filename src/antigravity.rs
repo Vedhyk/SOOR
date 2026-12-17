@@ -1,0 +1,355 @@
+//! One interactive CLI draft per physical Khmer capture. Only the listener
+//! owns the controls. A finished job can consume its own reply exactly once.
+use crate::{audio::CaptureInstant, transcription::Heard};
+use std::sync::atomic::{AtomicU8, Ordering};
+
+use std::{
+    cell::RefCell,
+    io::{BufRead, BufReader, Read, Write},
+    process::Stdio,
+    sync::mpsc::{self, Receiver, SyncSender, TryRecvError},
+    time::{Duration, Instant},
+};
+
+// A cold CLI may spend over two seconds initializing its external editor.
+const HANDOFF: Duration = Duration::from_millis(3500);
+static STATUS: AtomicU8 = AtomicU8::new(0);
+pub fn recording() -> bool {
+    STATUS.load(Ordering::Relaxed) == 2
+}
+static SETUP: AtomicU8 = AtomicU8::new(0);
+pub fn setup_action() -> Option<&'static str> {
+    match SETUP.load(Ordering::Relaxed) {
+        1 => Some("Sign in"),
+        2 => Some("Review access"),
+        _ => None,
+    }
+}
+
+pub fn enabled() -> bool {
+    crate::labs::feature_on(crate::labs::Feature::AntigravityDictation)
+}
+
+thread_local! {
+    static WIDGET: RefCell<Controller> = RefCell::default();
+}
+
+#[derive(Default)]
+struct Controller {
+    session: Option<Session>,
+    retry: Option<Instant>,
+    armed: Option<CaptureInstant>,
+}
+
+struct Session {
+    commands: SyncSender<&'static str>,
+    events: Receiver<String>,
+    ready: bool,
+    active: bool,
+    press: CaptureInstant,
+    connected: Option<Duration>,
+}
+
+impl Session {
+    fn launch() -> Option<Self> {
+        let exe = std::env::current_exe().ok()?;
+        let helper = exe
+            .parent()?
+            .parent()?
+            .join("Helpers/SOOR Draft.app/Contents/MacOS/SoorDraft");
+        Self::spawn(helper, "--widget")
+    }
+
+    fn spawn(helper: std::path::PathBuf, mode: &'static str) -> Option<Self> {
+        let (commands, input) = mpsc::sync_channel::<&'static str>(2);
+        let (output, events) = mpsc::sync_channel(3);
+        std::thread::Builder::new()
+            .name("soor-draft".into())
+            .spawn(move || {
+                let Ok(mut child) = crate::desktop::background_process::command(helper)
+                    .arg(mode)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .spawn()
+                else {
+                    return;
+                };
+                let stdout = child.stdout.take().unwrap();
+                let mut stdin = child.stdin.take();
+                let reader = std::thread::Builder::new()
+                    .name("draft-reply".into())
+                    .spawn(move || {
+                        for line in BufReader::new(stdout.take(400_000)).lines().take(3) {
+                            let Ok(line) = line else { break };
+                            if output.try_send(line).is_err() {
+                                break;
+                            }
+                        }
+                    });
+                if reader.is_err() {
+                    drop(stdin.take());
+                }
+                let mut closing = None;
+                loop {
+                    if !matches!(child.try_wait(), Ok(None)) {
+                        break;
+                    }
+                    if let Some(pipe) = &mut stdin {
+                        match input.recv_timeout(Duration::from_millis(20)) {
+                            Ok(command) if writeln!(pipe, "{command}").is_ok() => continue,
+                            Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                            _ => drop(stdin.take()),
+                        }
+                    }
+                    if closing.get_or_insert_with(Instant::now).elapsed()
+                        > Duration::from_millis(500)
+                    {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+            })
+            .ok()?;
+        Some(Self {
+            commands,
+            events,
+            ready: false,
+            active: false,
+            press: CaptureInstant::ZERO,
+            connected: None,
+        })
+    }
+}
+
+pub fn arm(primary: bool, at: CaptureInstant) {
+    WIDGET.with_borrow_mut(|c| {
+        if c.session.as_ref().is_some_and(|s| s.active) {
+            c.session = None;
+        }
+        c.armed = (primary
+            && enabled()
+            && crate::app_settings::transcription_selection().1.language == "km")
+            .then_some(at);
+    });
+}
+
+pub fn tick(recording: bool, locked: bool) {
+    WIDGET.with_borrow_mut(|c| {
+        if !enabled() {
+            *c = Controller::default();
+            SETUP.store(0, Ordering::Relaxed);
+            STATUS.store(0, Ordering::Relaxed);
+            return;
+        }
+        if !recording {
+            c.armed = None;
+            if c.session.as_ref().is_some_and(|s| s.active) {
+                c.session = None;
+            }
+        }
+        if let Some(s) = &mut c.session {
+            match s.events.try_recv() {
+                Ok(line) if line == "ready" && !s.ready => {
+                    SETUP.store(0, Ordering::Relaxed);
+                    s.ready = true;
+                }
+                Ok(line) if !s.ready && matches!(line.as_str(), "signin" | "trust") => {
+                    SETUP.store(if line == "signin" { 1 } else { 2 }, Ordering::Relaxed);
+                    c.session = None;
+                    c.retry = Some(Instant::now() + Duration::from_secs(10));
+                }
+                Ok(line) if line == "recording" && s.active => {
+                    s.connected = Some(CaptureInstant::now().duration_since(s.press));
+                    STATUS.store(2, Ordering::Relaxed);
+                }
+                Err(TryRecvError::Empty) => {}
+                _ => {
+                    c.session = None;
+                    c.retry = Some(Instant::now() + Duration::from_secs(10));
+                }
+            }
+        }
+        // A provisional first tap must leave the warm CLI available to the
+        // second tap. Locked recordings start immediately on their release.
+        if let Some(press) = c.armed
+            && (locked || CaptureInstant::now() >= press + crate::dictation::MINIMUM_HOLD_DURATION)
+            && c.armed.take().is_some()
+            && let Some(s) = &mut c.session
+            && s.ready
+        {
+            s.press = press;
+            s.active = s.commands.try_send("start").is_ok();
+        }
+        if !c.session.as_ref().is_some_and(|s| s.active) {
+            STATUS.store(
+                u8::from(c.session.as_ref().is_some_and(|s| s.ready)),
+                Ordering::Relaxed,
+            );
+        }
+        if c.session.is_none() && c.retry.is_none_or(|t| Instant::now() >= t) {
+            c.session = Session::launch();
+            c.retry = c
+                .session
+                .is_none()
+                .then(|| Instant::now() + Duration::from_secs(10));
+        }
+    });
+}
+
+pub struct Draft(Session, Instant);
+pub fn finish() -> Option<Draft> {
+    WIDGET.with_borrow_mut(|c| {
+        c.armed = None;
+        if !c.session.as_ref()?.active {
+            return None;
+        }
+        let session = c.session.take()?;
+        STATUS.store(0, Ordering::Relaxed);
+        if !enabled() {
+            return None;
+        }
+        session.commands.try_send("stop").ok()?;
+        // A release during connection cannot have a complete remote clip.
+        session.connected?;
+        Some(Draft(session, Instant::now() + HANDOFF))
+    })
+}
+impl Draft {
+    pub fn for_clip(self, audio: &[f32], pre_roll: usize) -> Option<Heard> {
+        let delay = self.0.connected?;
+        let opening = pre_roll.saturating_add((delay.as_millis() as usize).saturating_mul(16));
+        if early_speech(audio, opening) {
+            return None;
+        }
+        self.heard()
+    }
+
+    fn heard(self) -> Option<Heard> {
+        loop {
+            let line = self
+                .0
+                .events
+                .recv_timeout(self.1.saturating_duration_since(Instant::now()))
+                .ok()?;
+            if line == "recording" {
+                continue;
+            }
+            let text = serde_json::from_str::<String>(&line).ok()?;
+            return (text.chars().any(char::is_alphanumeric)
+                && !text.contains(['\0', char::REPLACEMENT_CHARACTER]))
+            .then(|| Heard::new(text, Some("km".into())));
+        }
+    }
+}
+// The CLI opens a separate microphone. A valid draft can still be missing
+// the opening. Check on the inference worker, never on the capture thread.
+// Supply 240 ms of context so a word crossing the connection isn't too short
+// for the detector. Never splice transcripts across a Khmer cluster.
+fn early_speech(audio: &[f32], opening: usize) -> bool {
+    use crate::transcription::speech_detector::{SpeechDetection, detect_speech};
+    if opening >= audio.len() {
+        return true;
+    }
+    let end = opening.saturating_add(3840).min(audio.len());
+    match detect_speech(&audio[..end]) {
+        SpeechDetection::Speech(range) => range.start < opening,
+        SpeechDetection::Silent => false,
+        SpeechDetection::Unavailable => {
+            // Without VAD require sustained energy, ignoring isolated clicks.
+            audio[..opening]
+                .chunks_exact(320)
+                .map(|frame| {
+                    let mean = frame.iter().sum::<f32>() / 320.;
+                    frame.iter().map(|v| (v - mean).powi(2)).sum::<f32>() > 320. * 0.00001
+                })
+                .scan(0, |run, loud| {
+                    *run = if loud { *run + 1 } else { 0 };
+                    Some(*run)
+                })
+                .any(|run| run >= 3)
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn protects_words_crossing_the_connection_and_respects_silence() {
+        use crate::transcription::speech_detector::override_bounds_for_test;
+        let audio = vec![0.; 16000];
+        assert!(early_speech(&audio, audio.len()));
+        for (start, early) in [(0, true), (7900, true), (9000, false)] {
+            let _guard = override_bounds_for_test(Some(start..11000));
+            assert_eq!(early_speech(&audio, 8000), early);
+        }
+        assert!(!early_speech(&audio, 8000));
+        let mut audio = audio;
+        audio[100] = 1.;
+        assert!(!early_speech(&audio, 8000));
+        for pair in audio[2000..5000].chunks_mut(2) {
+            pair[0] = 0.03;
+        }
+        assert!(early_speech(&audio, 8000));
+    }
+
+    #[test]
+    fn antigravity_bundled_widget_returns_one_unsubmitted_draft() {
+        let helper = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target/app/SOOR Draft.app/Contents/MacOS/SoorDraft");
+        // The companion is built only by the local Mac packaging script.
+        if !helper.is_file() {
+            return;
+        }
+        let session = Session::spawn(helper, "--check-widget").unwrap();
+        let wait = Duration::from_secs(6);
+        assert_eq!(session.events.recv_timeout(wait).unwrap(), "ready");
+        session.commands.send("start").unwrap();
+        assert_eq!(session.events.recv_timeout(wait).unwrap(), "recording");
+        session.commands.send("stop").unwrap();
+        let result = Draft(session, Instant::now() + HANDOFF).heard().unwrap();
+        assert_eq!(result.text, "ខ្មែរ SOOR ស្ត្រី");
+        assert_eq!(result.language.as_deref(), Some("km"));
+    }
+
+    #[test]
+    fn antigravity_falls_back_on_empty_invalid_or_late_reply() {
+        for value in [
+            None,
+            Some(""),
+            Some("bad"),
+            Some("\" \""),
+            Some("\"...\""),
+            Some("\"ខ្មែរ�\""),
+            Some("\"\\u200b\""),
+            Some("\"ខ្មែរ SOOR\""),
+        ] {
+            let (commands, _) = mpsc::sync_channel(2);
+            let (tx, events) = mpsc::sync_channel(3);
+            tx.send("recording".into()).unwrap();
+            if let Some(s) = value {
+                tx.send(s.to_string()).unwrap();
+            }
+            let draft = Draft(
+                Session {
+                    commands,
+                    events,
+                    ready: true,
+                    active: true,
+                    press: CaptureInstant::ZERO,
+                    connected: Some(Duration::ZERO),
+                },
+                Instant::now() + Duration::from_millis(5),
+            );
+            assert_eq!(
+                draft.heard().map(|h| h.text),
+                value
+                    .filter(|s| s.contains("SOOR"))
+                    .map(|_| "ខ្មែរ SOOR".to_string())
+            );
+            assert!(tx.send("\"old\"".to_string()).is_err());
+        }
+    }
+}

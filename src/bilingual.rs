@@ -5,6 +5,16 @@ static ENGLISH: AtomicBool = AtomicBool::new(false);
 pub(crate) fn select(english: bool) {
     ENGLISH.store(english, Ordering::Release);
 }
+pub(crate) fn hud_language() -> f32 {
+    if language() == "en" {
+        return 1.0;
+    }
+    #[cfg(target_os = "macos")]
+    if crate::antigravity::recording() {
+        return 2.0;
+    }
+    0.0
+}
 pub(crate) fn language() -> &'static str {
     if ENGLISH.load(Ordering::Acquire) {
         "en"
@@ -110,6 +120,7 @@ mod soor {
         #[cfg(target_os = "macos")]
         {
             use crate::app_settings::*;
+            assert!(settings.double_tap_lock && !settings.double_tap_only);
             let keys = settings.runtime_hotkeys();
             assert!(keys.dictation.exact_modifiers(OPTION_KEY_MASK));
             assert!(

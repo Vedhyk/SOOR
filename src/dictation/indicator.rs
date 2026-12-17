@@ -188,6 +188,7 @@ impl HudState {
 /// One Dot scope frame: the plate's pose and every dot's light.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DotFrame {
+    pub hands_free: bool,
     pub pose: Pose,
     pub tuning: Tuning,
     pub columns: usize,
@@ -331,6 +332,7 @@ impl IndicatorModel {
     /// The frame as it stands, without advancing.
     pub fn frame(&self) -> DotFrame {
         DotFrame {
+            hands_free: false,
             pose: self.scope.pose(),
             tuning: self.scope.tuning(),
             columns: self.scope.columns(),

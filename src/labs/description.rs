@@ -95,6 +95,9 @@ impl Feature {
             Self::TapOrHold => {
                 "In Toggle mode, hold the shortcut to dictate until you let go. A short tap still starts and stops."
             }
+            Self::AntigravityDictation => {
+                "SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device."
+            }
             Self::DoubleTapModifiers => {
                 "Double-tap mode also accepts a shortcut made only of Option, Command, Shift, Control, or Globe, with no letter or number key: tap it twice to dictate"
             }
@@ -269,6 +272,9 @@ impl Feature {
             }
             Self::IndicatorFollowsMouse => {
                 "While a dictation records and processes, the recording indicator follows the mouse pointer: just below it, above it near the screen's bottom, kept inside the screen's visible area, with live text beside it; Hidden still hides it, and turning it off restores the Top or Bottom position (macOS)"
+            }
+            Self::VoiceEnhancement => {
+                "Reduce steady background noise for local Khmer and English dictation."
             }
             Self::VoiceIsolation => {
                 "Open dictation's microphone through Apple's voice processing, so Control Center's Mic Mode can offer Voice Isolation and background noise is reduced (macOS; falls back to normal capture when voice processing won't start, and may lower other audio)"

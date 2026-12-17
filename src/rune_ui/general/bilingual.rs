@@ -16,11 +16,19 @@ fn save(ui: &mut Ui) {
     let value = ui.bilingual.draft.text.trim();
     let valid = match ui.bilingual.editing {
         Some("base") => {
-            if settings.cloud {settings.cloud_base_url=value.into()} else {settings.base_url=value.into()}
+            if settings.cloud {
+                settings.cloud_base_url = value.into()
+            } else {
+                settings.base_url = value.into()
+            }
             settings.endpoint().is_some()
         }
         Some("model") => {
-            if settings.cloud {settings.cloud_model=value.into()} else {settings.model=value.into()}
+            if settings.cloud {
+                settings.cloud_model = value.into()
+            } else {
+                settings.model = value.into()
+            }
             !value.is_empty()
         }
         Some("timeout") => {
@@ -130,11 +138,49 @@ fn key_row(p: Paint, key: Key, id: &str, label: &str, endpoint: String) -> CardR
 
 pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
     let s = &ui.settings.smart_cleanup;
-    let mut rows=Vec::new();
+    let mut rows = Vec::new();
+    #[cfg(target_os = "macos")]
+    rows.push(icon_toggle_row(p, "soor-antigravity", &WAVE, tr("SOOR Signature"),
+        tr("SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device."), ui.settings.labs.antigravity_dictation, |ui| {
+            ui.update(|s| crate::labs::Feature::AntigravityDictation.set(s, !s.labs.antigravity_dictation));
+        }).into());
+    #[cfg(target_os = "macos")]
+    if ui.settings.labs.antigravity_dictation
+        && let Some(action) = crate::antigravity::setup_action()
+    {
+        rows.push(
+            icon_row(
+                p,
+                "signature-setup",
+                &WAVE,
+                tr("Finish setting up SOOR Signature"),
+                Some(tr("Local dictation is available in the meantime.")),
+                button(
+                    p,
+                    "signature-connect",
+                    tr(action),
+                    ButtonKind::Secondary,
+                    |ui, _| {
+                        ui.bilingual.notice = (!crate::rune_ui::soor_draft::open())
+                            .then_some("Could not open setup. Local dictation is still available.");
+                    },
+                ),
+            )
+            .into(),
+        );
+    }
     rows.push(
-        icon_toggle_row(p,"bilingual-scribe",&WAVE,tr("Cloud bilingual speech"),
-          tr("Send Khmer shortcut audio to ElevenLabs Scribe. If unavailable, use the local model."),ui.settings.cloud_mode,
-          |ui|{ui.update(|s|s.cloud_mode=!s.cloud_mode);}).into()
+        icon_toggle_row(
+            p,
+            "bilingual-scribe",
+            &WAVE,
+            tr("Cloud bilingual speech"),
+            tr("Send Khmer shortcut audio to ElevenLabs Scribe. If unavailable, use the local model."),
+            ui.settings.cloud_mode,
+            |ui| {
+                ui.update(|s| { s.cloud_mode = !s.cloud_mode; if s.cloud_mode {s.labs.antigravity_dictation=false;} });
+            },
+        ).into(),
     );
     if ui.settings.cloud_mode {
         rows.push(key_row(
@@ -184,7 +230,13 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
             .into(),
         );
         rows.push(field(ui, p, "base", "Base URL", s.base().into()));
-        rows.push(field(ui, p, "model", "Cleanup model", s.model_name().into()));
+        rows.push(field(
+            ui,
+            p,
+            "model",
+            "Cleanup model",
+            s.model_name().into(),
+        ));
         rows.push(field(
             ui,
             p,

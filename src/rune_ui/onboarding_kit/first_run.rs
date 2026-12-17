@@ -58,7 +58,7 @@ const KNOCK: f32 = 8.0;
 const BURST: f64 = 0.06;
 
 pub(super) fn view(p: Paint, s: &Onboard) -> Vec<El> {
-    let sketch = super::sketches::playing(s);
+    let sketch = s.live.is_none() && super::sketches::playing(s);
     let top = row()
         .key("top-bar")
         .w_full()
@@ -232,8 +232,12 @@ fn models_page(p: Paint, s: &Onboard, live: &Live) -> El {
 }
 
 fn model_row(p: Paint, index: usize, model: &ChoiceRow) -> El {
-    let radio = RadioItem::new(&model.name, model.selected)
-        .description(&model.line)
+    let line = model
+        .line
+        .replace(" MB", " មេកាបៃ")
+        .replace(" GB", " ជីកាបៃ");
+    let radio = RadioItem::new(tr(&model.name), model.selected)
+        .description(&line)
         .on_select_tx(move |ui: &mut super::super::Ui, tx: &mut rune::Tx| {
             tx.instant();
             live::pick_model(index)(ui);
@@ -419,7 +423,12 @@ fn heading(p: Paint, s: &Onboard, key: &str, title: &str, under: El) -> El {
             .key(key.to_string())
             .gap(8.0)
             .items_center()
-            .child(text(title).key("title").font(title_font(p)).color(p.text()))
+            .child(
+                p.branded(title)
+                    .key("title")
+                    .font(title_font(p))
+                    .color(p.text()),
+            )
             .child(row().key("lead-row").h(28.0).center().child(under)),
     )
 }
@@ -491,7 +500,7 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
         text(format!("{pct}%"))
             .key("status")
             .font(TextStyle::new(13.0, 520.0).lh(18.0).features("'tnum' 1"))
-            .color(p.text())
+            .color(p.accent())
     };
     let progress_capsule = row()
         .key("download-progress-pill")
@@ -512,7 +521,7 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
     // "Almost ready" receives the download back from the top bar as a
     // quiet bar, by that flight rather than a staggered entrance, with
     // "Watch another one" beside it.
-    let progress_capsule = if waiting {
+    let progress_capsule = if waiting && s.live.is_none() {
         super::sketches::progress(p, s, d)
     } else {
         s.motion.staggered(progress_capsule, 2.0, 6.0)
@@ -521,10 +530,7 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
     // A network that blocks the download: why, then retry or use a model
     // file brought some other way (#894).
     let retry = s.live.as_ref().filter(|live| live.failed).map(|live| {
-        let why = live
-            .failure
-            .clone()
-            .unwrap_or_else(|| tr("The download stopped.").to_owned());
+        let why = tr("The download stopped.");
         col()
             .key("download-failed")
             .gap(12.0)
@@ -576,11 +582,14 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
                 } else {
                     "download-hud"
                 },
-                1.24,
+                if s.live.is_some() { 1.68 } else { 1.24 },
                 s,
             ),
             s,
         ))
+        .children(
+            (!waiting && s.live.is_some()).then(|| after_flight(super::hex_meter::wordmark(p), s)),
+        )
         .child(after_flight(head, s))
         .child(progress_capsule)
         .children(retry)
@@ -638,6 +647,58 @@ fn without_model(p: Paint, s: &Onboard) -> Option<El> {
 }
 
 fn demo_page(p: Paint, s: &Onboard) -> El {
+    if s.live.is_some() {
+        return col()
+            .key("demo")
+            .gap(15.0)
+            .items_center()
+            .child(flow_box("onboard-dot-hud", 1.48, s))
+            .child(super::hex_meter::wordmark(p))
+            .child(heading(
+                p,
+                s,
+                "welcome-soor",
+                "សូមស្វាគមន៍មកកាន់ សូរ",
+                lead(p, "និយាយជាភាសាខ្មែរ សូរនឹងសរសេរជូនអ្នកនៅត្រង់ទស្សន៍ទ្រនិច។"),
+            ))
+            .child(
+                permissions::card(p)
+                    .key("example")
+                    .px(24.0)
+                    .py(20.0)
+                    .gap(12.0)
+                    .child(
+                        text("សាកនិយាយឃ្លានេះ")
+                            .key("prompt")
+                            .font(p.k.ty.small)
+                            .color(p.muted()),
+                    )
+                    .child(
+                        text("សួស្ដី! ថ្ងៃនេះយើងជួបគ្នាម៉ោងប៉ុន្មាន?")
+                            .key("sentence")
+                            .font(LEAD)
+                            .color(p.text()),
+                    ),
+            )
+            .child(hold(
+                p,
+                s,
+                if s.toggle {
+                    tr("Tap {keys} and say anything.")
+                } else {
+                    tr("Hold {keys} and say anything.")
+                },
+                false,
+            ))
+            .child(
+                Button::new(tr("Continue"))
+                    .variant(ButtonVariant::Contrast)
+                    .on_press(live::on_ui(Onboard::resume_setup))
+                    .build_push(p.k)
+                    .key("continue")
+                    .default_button(),
+            );
+    }
     let layout = Layout::chosen();
     if layout.split() {
         return row()
@@ -851,7 +912,14 @@ fn interactive_try_stage(p: Paint, s: &Onboard) -> El {
         } else if warming {
             live::warming_copy().to_owned()
         } else {
-            tr_fill("Hold {} and say a sentence…", &shortcut)
+            tr_fill(
+                if s.toggle {
+                    "Tap {} and say a sentence…"
+                } else {
+                    "Hold {} and say a sentence…"
+                },
+                &shortcut,
+            )
         })
         .width(Some(TRY_FIELD_W))
         .auto_grow(3, PRACTICE_ROWS)

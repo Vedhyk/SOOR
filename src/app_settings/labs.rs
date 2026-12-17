@@ -252,6 +252,8 @@ pub struct LabsSettings {
     /// In Toggle mode, the press that stops a capture keeps audio only
     /// through itself instead of listening a little longer (macOS, issue 4023).
     pub toggle_stop_immediately: bool,
+    pub voice_enhancement: bool,
+    pub antigravity_dictation: bool,
     /// Double-tap-only accepts a dictation shortcut without a key: one or
     /// more modifiers, such as Option, Globe, or ⌃⌥ (macOS).
     pub double_tap_modifiers: bool,
@@ -766,6 +768,8 @@ impl Default for LabsSettings {
             sided_modifier_chords: false,
             tap_or_hold: false,
             toggle_stop_immediately: false,
+            voice_enhancement: false,
+            antigravity_dictation: false,
             double_tap_modifiers: false,
             benchmark_details: false,
             parakeet_ultra: false,

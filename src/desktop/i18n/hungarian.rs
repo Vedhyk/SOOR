@@ -1452,6 +1452,8 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Show your words next to the small recording indicator (Dictation HUD) as you speak, before the text is pasted", "A szavait a kis felvételjelző (diktálás-kijelző) mellett mutatja beszéd közben, még a szöveg beillesztése előtt"),
     ("On Wayland, show your words in the text box as you speak, then SOOR types the text there", "Waylanden a szavait a szövegmezőben mutatja beszéd közben, majd a SOOR oda gépeli a szöveget"),
     ("§ key alone", "§ billentyű önmagában"),
+    ("SOOR Signature", "SOOR Signature"),
+    ("SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device.", "Khmer hang küldése a Google-nek az Antigravity CLI segítségével. Hiba esetén helyi diktálás."),
     ("Double-tap Option, Command, or Globe", "Option, Command vagy Globe dupla koppintása"),
     ("In Double-tap mode, tap a shortcut made only of Option, Command, Shift, Control, or Globe, with no letter or number key, twice to dictate", "Dupla koppintás módban kétszer koppintson egy csak Option, Command, Shift, Control vagy Globe billentyűkből álló, betű vagy szám nélküli billentyűparancsra a diktáláshoz"),
     ("If a shortcut is made only of Option, Command, Shift, Control, or Globe, with no letter or number key, pressing another key or clicking after the first second no longer ends the dictation. Let go to finish.", "Ha egy billentyűparancs csak Option, Command, Shift, Control vagy Globe billentyűkből áll, betű vagy szám nélkül, akkor az első másodperc után egy másik billentyű megnyomása vagy egy kattintás már nem fejezi be a diktálást. Engedje el a befejezéshez."),

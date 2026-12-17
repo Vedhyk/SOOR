@@ -69,7 +69,7 @@ pub use typing_speed::{
 };
 
 const DEFAULT_RECORDING_DUCK_VOLUME: f32 = 0.2;
-const DEFAULT_DOUBLE_TAP_LOCK: bool = false;
+const DEFAULT_DOUBLE_TAP_LOCK: bool = true;
 /// The languages Labs › Translate offers as targets, in settings order.
 pub const TRANSLATE_TARGETS: &[&str] = &[
     "ja", "en", "es", "fr", "de", "pl", "it", "pt", "ko", "zh-Hans",

@@ -703,6 +703,28 @@ mod tests {
     }
 
     #[test]
+    fn antigravity_option_double_tap_locks_until_the_next_press() {
+        let mut keys = hotkeys();
+        let at = |ms| CaptureInstant::ZERO + Duration::from_millis(ms);
+        keys.configure_with(
+            crate::app_settings::AppSettings::default().runtime_hotkeys(),
+            at(0),
+        );
+        let press = InputEvent::Flags(crate::app_settings::OPTION_KEY_MASK);
+        let up = InputEvent::Flags(0);
+        let start = vec![(Shortcut::Dictation, HotkeyAction::Start)];
+        let stop = vec![(Shortcut::Dictation, HotkeyAction::Finish)];
+        assert_eq!(keys.process(press, at(100)), start);
+        assert_eq!(keys.process(up, at(170)), stop);
+        assert_eq!(keys.process(press, at(250)), start);
+        assert!(keys.process(up, at(330)).is_empty());
+        assert!(keys.dictation.is_locked());
+        assert_eq!(keys.process(press, at(2300)), stop);
+        assert!(keys.process(up, at(2400)).is_empty());
+        assert!(!keys.any_recording());
+    }
+
+    #[test]
     fn khmer_and_english_have_one_owner_in_hold_and_toggle() {
         use crate::app_settings::{AppSettings, COMMAND_KEY_MASK, OPTION_KEY_MASK};
         let at = |ms| CaptureInstant::ZERO + Duration::from_millis(ms);

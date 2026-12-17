@@ -694,7 +694,9 @@ fn view(s: &Onboard, cx: &mut Cx<Onboard>) -> El {
 /// `"Without SOOR"`, waiting for the Launch Room's row.
 fn park(s: &mut Onboard, now: f64) {
     s.beat = Beat::Demo(DemoBeat::parked(now));
-    s.sfx.on_parked(now, s.had_model);
+    if s.live.is_none() {
+        s.sfx.on_parked(now, s.had_model);
+    }
 }
 
 /// Starts the first run at `now`; the story's next beat is due after the
@@ -827,6 +829,8 @@ pub(super) fn first_run_next(s: &mut Onboard, now: f64) -> Option<f64> {
             park(s, now);
             first_run_next(s, now)
         }
+        // A live setup pauses on the Khmer introduction until Continue.
+        Step::Parked if s.live.is_some() => None,
         // The conversation is there as the download flies up.
         Step::Parked if s.beat.demo().is_none_or(|d| d.typing.is_none()) => {
             s.open_scene();

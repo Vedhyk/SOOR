@@ -1,7 +1,82 @@
 //! Khmer interface copy. Untranslated advanced controls keep their English labels.
 pub(super) fn tr(source: &str) -> &str {
     match source {
-        "Built for Khmer" => "Built for Khmer",
+        "Built for Khmer" => "បង្កើតឡើងសម្រាប់ភាសាខ្មែរ",
+        "On this computer" => "មានក្នុងម៉ាស៊ីននេះ",
+        "On this computer · not tested by SOOR" => "មានក្នុងម៉ាស៊ីននេះ · សូរ មិនទាន់បានសាកល្បង",
+        "Couldn't prepare this model" => "មិនអាចរៀបចំម៉ូដែលនេះបានទេ",
+        "Checking…" => "កំពុងពិនិត្យ…",
+        "Downloading… {}%" => "កំពុងទាញយក… {}%",
+        "{} download" => "ទំហំទាញយក {}",
+        "Parakeet Unified English" => "ប៉ារ៉ាគីត សម្រាប់ភាសាអង់គ្លេស",
+        "Parakeet v3" => "ប៉ារ៉ាគីត ជំនាន់ទី៣",
+        "Whisper Small" => "វីស្ពើរ ទំហំតូច",
+        "SOOR Khmer" | "Soor Khmer" => "សូរ ភាសាខ្មែរ",
+        "SOOR Voice Enhancement" => "បង្កើនភាពច្បាស់នៃសំឡេង",
+        "Reduce steady background noise for local Khmer and English dictation." => {
+            "កាត់បន្ថយសំឡេងរំខានជាប្រចាំ ពេលបម្លែងសម្ដីខ្មែរ និងអង់គ្លេសជាអក្សរលើម៉ាស៊ីន។"
+        }
+        "SOOR Signature" => "SOOR Signature",
+        "SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device." => {
+            "សូរផ្ញើសំឡេងខ្មែរទៅ Google ដើម្បីបម្លែងជាអក្សរ។ បើភ្ជាប់មិនបាន សូរនឹងបម្លែងលើម៉ាស៊ីនរបស់អ្នក។"
+        }
+        "Sign in" => "ចូលគណនី",
+        "Review access" => "ពិនិត្យសិទ្ធិ",
+        "Finish setting up SOOR Signature" => "បញ្ចប់ការដំឡើង SOOR Signature",
+        "Local dictation is available in the meantime." => "អ្នកនៅតែអាចនិយាយដើម្បីបញ្ចូលអត្ថបទលើម៉ាស៊ីនបាន។",
+        "Could not open setup. Local dictation is still available." => {
+            "មិនអាចបើកការដំឡើងបានទេ។ អ្នកនៅតែអាចនិយាយដើម្បីបញ្ចូលអត្ថបទលើម៉ាស៊ីនបាន។"
+        }
+        "English" => "អង់គ្លេស",
+        "Japanese" => "ជប៉ុន",
+        "French" => "បារាំង",
+        "The download stopped." => "ការទាញយកបានផ្អាក។ សូមពិនិត្យការតភ្ជាប់អ៊ីនធឺណិត រួចសាកម្ដងទៀត។",
+        "Dictation won't work until you add a model with Add model file… in Settings." => {
+            "សូមបន្ថែមឯកសារម៉ូដែលក្នុងការកំណត់ មុននឹងចាប់ផ្ដើមនិយាយ។"
+        }
+        "Hold {} and say a sentence…" => "ចុច {} ឱ្យជាប់ រួចនិយាយមួយឃ្លា…",
+        "Tap {} and say a sentence…" => "ចុច {} ម្ដង រួចនិយាយមួយឃ្លា…",
+        "Make it work everywhere" => "ប្រើ សូរ ក្នុងគ្រប់កម្មវិធី",
+        "Turn on “Let desktop apps access your microphone” in Windows Settings." => {
+            "អនុញ្ញាតឱ្យកម្មវិធីប្រើមីក្រូហ្វូនក្នុងការកំណត់ប្រព័ន្ធ។"
+        }
+        "An older SOOR entry can keep this off" => "សូមលុប សូរ ជំនាន់ចាស់ចេញពីបញ្ជីនេះ។",
+        "Click the Privacy & Security notification, or add SOOR with +" => {
+            "ចុចលើការជូនដំណឹង ឬចុច + ដើម្បីបន្ថែម សូរ។"
+        }
+        "Windows has the microphone turned off for desktop apps." => "ប្រព័ន្ធបានបិទមីក្រូហ្វូនសម្រាប់កម្មវិធី។",
+        "Quit and reopen SOOR to finish setup. macOS applies some permissions only after a restart." => {
+            "សូមបិទនិងបើក សូរ ឡើងវិញ ដើម្បីឱ្យការអនុញ្ញាតមានប្រសិទ្ធភាព។"
+        }
+        "Without it, SOOR copies your words and you press Ctrl+V." => {
+            "បើមិនអនុញ្ញាតទេ អ្នកត្រូវបិទភ្ជាប់អត្ថបទដោយខ្លួនឯង។"
+        }
+        "SOOR only sends the paste keystroke. It never sees your screen." => {
+            "សូរ ប្រើតែផ្លូវកាត់សម្រាប់បិទភ្ជាប់ ដោយមិនមើលអេក្រង់របស់អ្នកឡើយ។"
+        }
+        "SOOR needs this to type your words into your apps. Your desktop asks once, and may call it remote desktop." => {
+            "សូមអនុញ្ញាតឱ្យ សូរ បញ្ចូលអត្ថបទទៅក្នុងកម្មវិធីរបស់អ្នក។"
+        }
+        "Still grey? Fix it" => "ដោះស្រាយបញ្ហា",
+        "Needs a restart" => "ត្រូវបើកឡើងវិញ",
+        "SOOR's shortcut didn't start." => "ផ្លូវកាត់មិនដំណើរការទេ។",
+        "That didn't work. Try again." => "សូមសាកល្បងម្ដងទៀត។",
+        "It'll be there before your coffee is." => "សូរ នឹងបើកដោយស្វ័យប្រវត្តិ។",
+        "Open it again from your app launcher" => "បើកម្ដងទៀតពីបញ្ជីកម្មវិធី",
+        "SOOR opens when your Mac starts." | "SOOR opens when your computer starts." => {
+            "សូរ បើកពេលចាប់ផ្ដើមម៉ាស៊ីន។"
+        }
+        "It's tiny. It naps in the background until you tap the key." => {
+            "ចុចគ្រាប់ចុចម្ដង ដើម្បីចាប់ផ្ដើមនិយាយ។"
+        }
+        "It's tiny. It naps in the background until you hold the key." => {
+            "ចុចគ្រាប់ចុចឱ្យជាប់ ដើម្បីចាប់ផ្ដើមនិយាយ។"
+        }
+        "Allow in Login Items" => "អនុញ្ញាតឱ្យបើកស្វ័យប្រវត្តិ",
+        "macOS wants your OK first. It's very protective."
+        | "Windows wants your OK in Startup Apps first." => "សូមអនុញ្ញាតក្នុងការកំណត់ប្រព័ន្ធជាមុន។",
+        "System & App Protection Override" => "សិទ្ធិគ្រប់គ្រងប្រព័ន្ធនិងកម្មវិធី",
+        "Device Control and Data Access" => "ការគ្រប់គ្រងឧបករណ៍និងទិន្នន័យ",
         "Settings" => "ការកំណត់",
         "Settings…" => "ការកំណត់…",
         "General" => "ទូទៅ",
@@ -222,7 +297,7 @@ pub(super) fn tr(source: &str) -> &str {
             "ចុចគ្រាប់ចុចម្ដង ដើម្បីចាប់ផ្ដើមនិយាយ។"
         }
         "macOS shows the mic as on because SOOR keeps it warm, so dictation starts instantly." => {
-            "macOS បង្ហាញថាមីក្រូហ្វូនបើក ព្រោះ សូរ ត្រៀមទទួលសំឡេងភ្លាមៗ។"
+            "ប្រព័ន្ធបង្ហាញថាមីក្រូហ្វូនបើក ព្រោះ សូរ ត្រៀមទទួលសំឡេងភ្លាមៗ។"
         }
         "It only records while you hold {}." => "សូរ ថតតែពេលអ្នកចុច {} ជាប់ប៉ុណ្ណោះ។",
         "Use the Mac's microphone instead of Bluetooth" => "ប្រើមីក្រូហ្វូនរបស់ Mac ជំនួស Bluetooth",
@@ -234,7 +309,7 @@ pub(super) fn tr(source: &str) -> &str {
         }
         "It only records after you tap {}." => "សូរ ថតតែបន្ទាប់ពីអ្នកចុច {} ប៉ុណ្ណោះ។",
         "Retention" => "រយៈពេលរក្សាទុក",
-        "{done} of {total} MB" => "{done} ក្នុងចំណោម {total} MB",
+        "{done} of {total} MB" => "{done} នៃ {total} មេកាបៃ",
         "Ready the moment you press the shortcut. macOS shows the mic in use while SOOR runs; you can change that in Settings" => {
             "មីក្រូហ្វូនត្រៀមជានិច្ច។ អ្នកអាចប្ដូរវានៅក្នុងការកំណត់។"
         }
@@ -250,5 +325,30 @@ pub(super) fn tr(source: &str) -> &str {
         "With SOOR" => "ពេលប្រើ សូរ",
         "That's SOOR" => "នេះគឺ សូរ",
         _ => source,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::desktop::i18n::{apply, khmer_setup, tr};
+    #[test]
+    fn khmer_setup_preserves_the_users_interface_language() {
+        apply(Some("en"));
+        khmer_setup(|| {
+            for key in [
+                "Setting up SOOR",
+                "Continue",
+                "Microphone",
+                "Your turn",
+                "Start using SOOR",
+                "On this computer",
+                "Make it work everywhere",
+            ] {
+                assert!(tr(key).chars().any(|c| ('ក'..='៿').contains(&c)), "{key}");
+            }
+            khmer_setup(|| assert_eq!(tr("English"), "អង់គ្លេស"));
+            assert_eq!(tr("Khmer"), "ខ្មែរ");
+        });
+        assert_eq!(tr("Continue"), "Continue");
     }
 }

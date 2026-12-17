@@ -291,7 +291,11 @@ fn language_badge(p: vec2f, english: bool) -> vec3f {
     let ink = cell.x >= 0 && cell.x < 32 && cell.y == row &&
         (bits & (1u << u32(clamp(cell.x, 0, 31)))) != 0u;
     let diamond = abs(abs(p.x - 21.0) + abs(p.y) - 3.0) < 1.0;
-    return select(indigo, gold, ink || diamond);
+    // A small cloud replaces the divider only after the CLI confirms recording.
+    let q = p - vec2f(20.0, 0.0);
+    let cloud = min(length(q + vec2f(0.0, 1.0)) - 3.2,
+                    length(vec2f(max(abs(q.x) - 2.4, 0.0), q.y - 1.3)) - 2.5) <= 0.0;
+    return select(indigo, gold, ink || select(diamond, cloud, u.ears.w > 1.5));
 }
 
 @fragment
@@ -400,23 +404,38 @@ fn dot_scope_fragment(in: Varyings) -> @location(0) vec4f {
                 continue;
             }
             let value = dot_value(j * columns + i);
-            // The five lotus towers keep their outline in silence. The live
-            // microphone field lights the galleries and the dots around them.
+            // Anchor the five spires to whole columns beside the language
+            // badge. Sample the old wave only for highlights inside the stone.
             let working = clamp(u.cool, 0.0, 1.0);
-            let x = abs(center.x - mix(15.0, 0.0, working)) / max(1.0, dot_half_size.x - mix(21.0, 5.0, working));
+            let lock_room = u.wing.z * 7.0;
+            let origin = round((dot_plate.x + (16.0 - lock_room) * (1.0 - working) - shift.x) / pitch + center_offset.x);
+            let col = abs(f32(i) - origin);
+            let span = max(5.0, floor((dot_half_size.x - mix(21.0 + lock_room, 5.0, working)) / pitch));
+            let x = col / span;
             let y = center.y / half_size.y;
-            let central = 0.82 - 3.6 * x;
-            let inner = 0.57 - 3.7 * abs(x - 0.34);
-            let outer = 0.32 - 3.9 * abs(x - 0.68);
-            let roof = max(max(central, inner), max(outer, -0.14));
-            let gallery = select(0.0, 1.0, x < 0.9 && y >= -roof && y <= 0.43);
-            let steps = select(0.0, 0.62, x < 0.73 && y > 0.43 && y < 0.60);
-            let temple = max(gallery, steps) * (0.58 + 0.42 * value.x);
-            let recording = mix(value.x, max(temple, value.x * 0.72), clamp(u.live * 5.0, 0.0, 1.0));
-            // The existing pulse envelope also clears the silhouette on Done.
-            let ripple = value.x * mix(0.38, 1.0, max(gallery, steps));
+            let voice = smoothstep(0.03, 0.64, u.field.z);
+            let lift = mix(0.43 + 0.57 * voice, 0.95, working);
+            let pulse = 0.5 + 0.5 * cos(x * 7.0 - u.wing.w * 4.0);
+            let bay = round(span * 0.33);
+            let inner = abs(col - bay);
+            let outer = abs(col - 2.0 * bay);
+            // Tiered lotus buds, lower galleries and a stepped plinth.
+            let crown = max(0.93 * lift - 0.24 * col, max(
+                0.70 * lift + 0.10 * value.x - 0.25 * inner, 0.46 * lift + 0.09 * value.x - 0.25 * outer));
+            let roof = max(crown, select(-0.28, -0.04, x < 0.76));
+            let gallery = select(0.0, 1.0, x <= 1.0 && y >= -roof && y <= 0.39);
+            let steps = select(0.0, 0.76, x < 0.68 + 0.23 * y && y > 0.39 && y <= 0.67);
+            let arch = select(1.0, 0.18, min(col, inner) < 0.6 && y > 0.06 && y <= 0.39);
+            let temple = max(gallery * arch, steps);
+            let light = clamp(0.51 + 0.42 * voice + 0.33 * value.x, 0.0, 1.0);
+            let live = clamp(u.live * 5.0, 0.0, 1.0);
+            let recording = mix(value.x, temple * light, live);
+            // Keep the architecture visible between ripples and let the original
+            // centre-out wipe take over on completion or failure.
+            let glow = (1.0 - max(u.ears.x, u.ears.y)) * (0.38 + 0.31 * pulse);
+            let ripple = max(value.x * mix(0.18, 1.0, temple), glow * temple);
             let power = max(mix(recording, ripple, working), 1e-5);
-            let fresh = value.y;
+            let fresh = max(value.y, live * temple * (1.0 - working));
             let row = abs(center.y) / half_size.y;
             var floor_alpha = unlit * (1.0 - 0.7 * sstep(0.35, 0.95, row)) * presence * u.grid;
             // A quiet centreline, not a plate-shaped bed of inactive dots.
@@ -430,21 +449,28 @@ fn dot_scope_fragment(in: Varyings) -> @location(0) vec4f {
             if (!dots_only && power > 0.05) {
                 // Glass keeps its body's colour, so a lit dot's halo is a
                 // third of the stock one.
-                let halo = select(0.132, 0.044, glass_hud);
+                let halo = select(0.15, 0.06, glass_hud);
                 composite(
                     &result,
                     color,
-                    halo * power * power * mask * shape * coverage(from_center - dot_radius * 2.0, aa));
+                    halo * power * power * mask * shape * coverage(from_center - dot_radius * 2.25, aa));
             }
             composite(&result, color, alpha * mask * shape * coverage(from_center - dot_radius, aa));
         }
     }
 
     if (!dots_only && u.width > 54.0 && u.live > 0.01) {
+        if (u.wing.z > 0.5) {
+            let key = point - vec2f(dot_plate.x + dot_half_size.x - 12.0, 0.0);
+            let body = rounded_box(key - vec2f(0.0, 1.75), vec2f(4.1, 3.3), 1.2);
+            let loop_d = abs(length(vec2f(key.x, min(0.0, key.y + 2.5))) - 2.65) - 0.72;
+            let lock_d = max(min(body, max(loop_d, key.y)), 1.0 - length(key - vec2f(0.0, 1.5)));
+            composite(&result, vec3f(1.0, 0.82, 0.4), coverage(lock_d, aa) * shape * u.live);
+        }
         let badge_scale = min(0.68, u.height / 29.0);
         let label = (point + vec2f(half_size.x - 18.0, 0.0)) / badge_scale;
         let mask = 1.0 - smoothstep(25.0, 27.0, label.x);
-        composite(&result, language_badge(label, u.ears.w > 0.5), mask * shape * clamp(6.0 * u.live, 0.0, 1.0));
+        composite(&result, language_badge(label, u.ears.w == 1.0), mask * shape * clamp(6.0 * u.live, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.42, u.cool)));
     }
     result *= u.opacity;
     // The Liquid Glass capsule never reaches the window's edge: whatever its shadow

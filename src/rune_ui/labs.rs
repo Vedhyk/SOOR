@@ -766,6 +766,7 @@ fn rows(ui: &Ui) -> Vec<Row> {
     }
     // macOS's shortcut machine takes a shortcut without a key.
     if caps.os == super::platform::Os::Macos {
+        rows.push(row(Feature::AntigravityDictation, Some(&KEYBOARD)));
         rows.push(row(Feature::DoubleTapModifiers, Some(&KEYBOARD)));
         // A held Option long enough keeps recording through a joining key.
         rows.push(row(Feature::HoldThroughKeys, Some(&KEYBOARD)));
@@ -976,6 +977,7 @@ fn rows(ui: &Ui) -> Vec<Row> {
     rows.push(row(Feature::ApiProcessing, None));
     rows.push(row(Feature::ApiTimestamps, None));
     rows.push(row(Feature::SpeakersOnly, None));
+    rows.push(row(Feature::VoiceEnhancement, Some(&MIC)));
     rows.push(row(Feature::KeepMicrophoneOpen, Some(&TIMER)));
     // macOS opens dictation's microphone through Apple's voice processing, so
     // Control Center's Mic Mode can offer Voice Isolation, and can keep a

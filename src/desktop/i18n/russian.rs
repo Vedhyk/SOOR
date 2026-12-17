@@ -2,8 +2,7 @@
 //! Terms: dictation is "диктовка", shortcut "сочетание клавиш", Settings
 //! "Настройки", meetings "встречи", and vocabulary "словарь".
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::{collections::HashMap, sync::OnceLock};
 
 use super::screenshots::{Language, merged};
 
@@ -1463,6 +1462,8 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Show your words next to the small recording indicator (Dictation HUD) as you speak, before the text is pasted", "Показывайте свои слова рядом с маленьким индикатором записи (HUD диктовки), пока говорите, ещё до вставки текста"),
     ("On Wayland, show your words in the text box as you speak, then SOOR types the text there", "В Wayland показывайте свои слова в поле ввода, пока говорите, а затем SOOR вписывает туда текст"),
     ("§ key alone", "Клавиша § отдельно"),
+    ("SOOR Signature", "SOOR Signature"),
+    ("SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device.", "Отправлять кхмерскую речь в Google через Antigravity CLI. При сбое использовать локальную диктовку."),
     ("Double-tap Option, Command, or Globe", "Двойное нажатие на Option, Command или Globe"),
     ("In Double-tap mode, tap a shortcut made only of Option, Command, Shift, Control, or Globe, with no letter or number key, twice to dictate", "В режиме «Нажать дважды» нажмите дважды на сочетание только из Option, Command, Shift, Control или Globe, без буквенной или цифровой клавиши, чтобы диктовать"),
     ("If a shortcut is made only of Option, Command, Shift, Control, or Globe, with no letter or number key, pressing another key or clicking after the first second no longer ends the dictation. Let go to finish.", "Если сочетание состоит только из Option, Command, Shift, Control или Globe, без буквенной или цифровой клавиши, нажатие другой клавиши или клик после первой секунды больше не завершает диктовку. Отпустите, чтобы закончить."),

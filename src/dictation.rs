@@ -296,7 +296,7 @@ pub struct DictationClip {
     /// tone sounds during them, so the silence gate ignores them.
     tail_samples: usize,
     /// How many leading samples were captured before the press.
-    press_samples: usize,
+    pub(crate) press_samples: usize,
     timeline: ClipTimeline,
     source: Option<Box<ClipSource>>,
     /// The live stream fed with this clip's audio during capture, if any.

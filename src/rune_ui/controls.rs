@@ -29,7 +29,10 @@ use rune_kit::{
 use super::Ui;
 
 /// Row descriptions and secondary copy.
-pub(super) const DESCRIPTION: TextStyle = TextStyle::new(12.0, 440.0).lh(16.0);
+pub(super) const DESCRIPTION: TextStyle = TextStyle {
+    family: rune::Family::Named("Noto Sans Khmer"),
+    ..TextStyle::new(12.0, 420.0).lh(19.0)
+};
 /// Pane, setup and sheet titles, and headline stat numbers.
 pub(super) const DISPLAY: TextStyle = TextStyle::new(18.0, 600.0).lh(24.0);
 /// A document's title where it leads its own column at full width: a
@@ -793,14 +796,18 @@ pub(super) fn copy_row_tagged(
     // The row is named by its title, so the title's text stays out of the
     // accessibility tree.
     let title_text = || {
-        text(title)
-            .key("label")
-            .font(tune!(p, row_font, row_type, p.row_title()))
-            .color(tune!(p, row_ink, heading_color, p.text()))
-            .shrink()
-            .min_w(0.0)
-            .wrap()
-            .a11y_hidden()
+        (if key == "soor-antigravity" {
+            p.branded(title)
+        } else {
+            text(title)
+        })
+        .key("label")
+        .font(tune!(p, row_font, row_type, p.row_title()))
+        .color(tune!(p, row_ink, heading_color, p.text()))
+        .shrink()
+        .min_w(0.0)
+        .wrap()
+        .a11y_hidden()
     };
     let copy = col()
         .key("copy")

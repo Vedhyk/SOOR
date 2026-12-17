@@ -40,6 +40,7 @@ impl Feature {
             Self::PickerSortFilter => "Sort and filter models",
             Self::SidedChords => "Left and right keys",
             Self::TapOrHold => "Tap or hold",
+            Self::AntigravityDictation => "SOOR Signature",
             Self::DoubleTapModifiers => "Double-tap Option, Command, or Globe",
             Self::BenchmarkDetails => "Model test details",
             Self::ParakeetUltra => "Parakeet Ultra",
@@ -98,6 +99,7 @@ impl Feature {
             Self::DictationStyle => "Dictation style",
             Self::HudHeight => "HUD height",
             Self::IndicatorFollowsMouse => "Indicator follows mouse",
+            Self::VoiceEnhancement => "SOOR Voice Enhancement",
             Self::VoiceIsolation => "Voice isolation",
             Self::StopAnyCallRecording => "Stop every call recording when the call ends",
             Self::MeetingApiStatus => "Meeting status in the API",
@@ -226,6 +228,9 @@ impl Feature {
             }
             Self::TapOrHold => {
                 "In Toggle mode, hold the shortcut to dictate until you let go. A short tap still starts and stops."
+            }
+            Self::AntigravityDictation => {
+                "SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device."
             }
             Self::DoubleTapModifiers => {
                 "In Double-tap mode, tap a shortcut made only of Option, Command, Shift, Control, or Globe, with no letter or number key, twice to dictate"
@@ -404,6 +409,9 @@ impl Feature {
             }
             Self::IndicatorFollowsMouse => {
                 "Show the dictation indicator next to your mouse pointer instead of at the top or bottom of the screen"
+            }
+            Self::VoiceEnhancement => {
+                "Reduce steady background noise for local Khmer and English dictation."
             }
             Self::VoiceIsolation => {
                 "Record dictation through Apple's voice processing so Mic Mode can turn on Voice Isolation and cut background noise."

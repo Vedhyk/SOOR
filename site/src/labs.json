@@ -351,6 +351,17 @@
       "title": "Tap or hold"
     },
     {
+      "added": "2026-12-16",
+      "group": "shortcuts",
+      "groupTitle": "Shortcuts",
+      "id": "antigravity-dictation",
+      "oses": [
+        "macos"
+      ],
+      "summary": "SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device.",
+      "title": "SOOR Signature"
+    },
+    {
       "added": "2026-11-09",
       "group": "shortcuts",
       "groupTitle": "Shortcuts",
@@ -927,6 +938,19 @@
       ],
       "summary": "Show the dictation indicator next to your mouse pointer instead of at the top or bottom of the screen",
       "title": "Indicator follows mouse"
+    },
+    {
+      "added": "2026-12-17",
+      "group": "dictation",
+      "groupTitle": "Dictation",
+      "id": "voice-enhancement",
+      "oses": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "summary": "Reduce steady background noise for local Khmer and English dictation.",
+      "title": "SOOR Voice Enhancement"
     },
     {
       "added": "2026-11-22",

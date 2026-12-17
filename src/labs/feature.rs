@@ -174,6 +174,7 @@ define_features! {
     PickerSortFilter => labs(picker_sort_filter), "picker-sort-filter", Models, Everyone, EVERY, 20261031;
     SidedChords => labs(sided_modifier_chords), "sided-modifier-chords", Shortcuts, Everyone, MACOS, 20261031;
     TapOrHold => labs(tap_or_hold), "tap-or-hold", Shortcuts, Everyone, MACOS_LINUX, 20261031;
+    AntigravityDictation => labs(antigravity_dictation), "antigravity-dictation", Shortcuts, Everyone, MACOS, 20261216;
     DoubleTapModifiers => labs(double_tap_modifiers), "double-tap-modifiers", Shortcuts, Everyone, MACOS, 20261109;
     BenchmarkDetails => labs(benchmark_details), "benchmark-details", Models, Everyone, EVERY, 20261031;
     ParakeetUltra => labs(parakeet_ultra), "parakeet-ultra", Models, Everyone, EVERY, 20261101;
@@ -256,6 +257,7 @@ define_features! {
     DictationStyle => labs(dictation_style), "dictation-style", Output, Everyone, EVERY, 20261122, extra: ["labs.dictation_style_choice"];
     HudHeight => labs(hud_height), "hud-height", Dictation, Everyone, MACOS, 20261122, extra: ["labs.hud_bottom_gap"];
     IndicatorFollowsMouse => labs(indicator_follows_mouse), "indicator-follows-mouse", Dictation, Everyone, MACOS, 20261125;
+    VoiceEnhancement => labs(voice_enhancement), "voice-enhancement", Dictation, Everyone, EVERY, 20261217;
     VoiceIsolation => labs(voice_isolation), "voice-isolation", Dictation, Everyone, MACOS, 20261122;
     StopAnyCallRecording => labs(stop_any_call_recording), "stop-any-call-recording", Meetings, Everyone, EVERY, 20261123;
     ClipboardPhrase => labs(clipboard_phrase), "clipboard-phrase", Output, Everyone, EVERY, 20261124, extra: ["labs.clipboard_phrase_text"];
@@ -401,6 +403,9 @@ impl Feature {
     /// `hex settings set`.
     pub(crate) fn apply_side_effects(self, settings: &mut AppSettings) {
         match self {
+            Self::AntigravityDictation if settings.labs.antigravity_dictation => {
+                settings.cloud_mode = false
+            }
             Self::DoubleTapModifiers => {
                 // Off, a modifier-only shortcut can't be double-tap-only, so
                 // it falls back as a fresh load would.

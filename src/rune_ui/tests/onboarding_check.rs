@@ -183,15 +183,12 @@ fn the_mic_note_follows_the_shortcut() {
         }
         texts(&runtime_for(ui, true, PANE_SIZE))
             .into_iter()
-            .find(|t| t.starts_with("It only records"))
+            .find(|t| t.starts_with("សូរ ថតតែ"))
     };
     let hold = note(false, false).expect("the note shows");
-    assert!(
-        hold.starts_with("It only records while you hold "),
-        "{hold}"
-    );
+    assert!(hold.starts_with("សូរ ថតតែពេលអ្នកចុច "), "{hold}");
     let tap = note(true, false).expect("the note shows");
-    assert!(tap.starts_with("It only records after you tap "), "{tap}");
+    assert!(tap.starts_with("សូរ ថតតែបន្ទាប់ពីអ្នកចុច "), "{tap}");
     assert_eq!(note(false, true), None, "no note once the mic is released");
 }
 
@@ -258,9 +255,9 @@ fn the_language_capsule_switches_only_between_different_languages() {
         "ja",
     );
     let shown = texts(&rt);
-    assert!(shown.contains(&"Japanese".to_owned()), "{shown:?}");
+    assert!(shown.contains(&"ជប៉ុន".to_owned()), "{shown:?}");
     assert!(
-        !shown.contains(&"French".to_owned()),
+        !shown.contains(&"បារាំង".to_owned()),
         "the previous setup's label is gone: {shown:?}"
     );
 }
@@ -326,9 +323,9 @@ fn onboarding_walkthrough() {
     let mut rt = runtime_for(ui, true, PANE_SIZE);
     let step = |rt: &Runtime<Ui>| rt.state.tour.as_ref().map(|tour| tour.flow.step());
     let shown = texts(&rt);
-    assert!(shown.contains(&"Setting up SOOR".to_owned()), "{shown:?}");
+    assert!(shown.contains(&"កំពុងរៀបចំ សូរ".to_owned()), "{shown:?}");
     assert!(
-        !shown.contains(&"Choose a speech model".to_owned()),
+        !shown.contains(&"ជ្រើសម៉ូដែលសម្គាល់សំឡេង".to_owned()),
         "nothing found, so no model step"
     );
 
@@ -369,10 +366,10 @@ fn onboarding_walkthrough() {
     rt.update(|ui, _| super::super::onboarding_kit::live::fixture_resume(ui, Page::Try));
     settle(&mut rt);
     assert_eq!(step(&rt), Some(Step::TryIt));
-    assert!(texts(&rt).contains(&"With SOOR".to_owned()));
+    assert!(texts(&rt).contains(&"ដល់វេនអ្នកហើយ".to_owned()));
     assert!(rt.find("skip").is_some(), "Skip shows on the practice too");
-    tap(&mut rt, "done");
-    assert!(texts(&rt).contains(&"SOOR is ready".to_owned()));
+    tap(&mut rt, "skip");
+    assert!(texts(&rt).contains(&"សូរ រួចរាល់ហើយ".to_owned()));
     tap(&mut rt, "start-using-hex");
     assert!(
         rt.state.tour.is_none(),
@@ -386,50 +383,40 @@ fn onboarding_walkthrough() {
     );
 }
 
-/// The practice and SOOR is ready speak the interface language, the
-/// shortcut's keycaps sitting where the translation puts `{keys}`.
+/// Setup stays in Khmer even when replayed from another interface language.
 #[test]
-fn the_practice_and_ready_pages_are_translated() {
-    let shown = |scene: &str| {
-        let mut rt = runtime(scene, true, PANE_SIZE);
-        crate::desktop::i18n::apply(Some("zh"));
-        settle(&mut rt);
-        texts(&rt)
-    };
-    let english = [
-        "Hold",
-        "Tap",
-        "Not recording",
-        "and answer the one that's lit.",
-        "anywhere, then talk.",
-        "to answer",
-        "Keyboard mode",
-        "SOOR is ready",
-    ];
-    for (scene, expected) in [
-        (
-            "mac-onboarding-try",
-            &["按住", "，回复亮起的那条。", "未在录音", "回复"][..],
-        ),
-        (
-            "mac-onboarding-ready",
-            &["在任何地方按住", "，然后开口说。"][..],
-        ),
+fn khmer_setup_demo_practice_and_ready() {
+    for (scene, title) in [
+        ("onboarding-demo", "សូមស្វាគមន៍មកកាន់ សូរ"),
+        ("mac-onboarding-try", "ដល់វេនអ្នកហើយ"),
+        ("mac-onboarding-ready", "សូរ រួចរាល់ហើយ"),
     ] {
-        let shown = shown(scene);
-        for text in expected {
-            assert!(
-                shown.iter().any(|t| t == text),
-                "{scene}: {text}: {shown:?}"
-            );
-        }
-        for text in english {
-            assert!(
-                !shown.iter().any(|t| t == text),
-                "{scene}: {text}: {shown:?}"
-            );
-        }
+        let mut rt = runtime(scene, true, PANE_SIZE);
+        crate::desktop::i18n::apply(Some("en"));
+        settle(&mut rt);
+        let shown = texts(&rt);
+        assert!(shown.iter().any(|t| t == title), "{scene}: {shown:?}");
+        assert!(
+            !shown
+                .iter()
+                .any(|t| matches!(t.as_str(), "Launch Room" | "Your turn" | "SOOR is ready"))
+        );
+        assert_eq!(crate::desktop::i18n::tr("Continue"), "Continue");
     }
+
+    let mut rt = runtime("mac-onboarding-try", true, PANE_SIZE);
+    rt.update(|ui, tx| {
+        let s = ui.first_run.as_mut().unwrap();
+        s.practice.text = "សួស្ដី".into();
+        s.on_practice_change(tx);
+    });
+    settle(&mut rt);
+    tap(&mut rt, "continue");
+    settle(&mut rt);
+    assert_eq!(
+        super::super::onboarding_kit::live::page(&rt.state),
+        Some(Page::Ready)
+    );
 }
 
 /// A shortcut that didn't start leaves only the way out: no hold prompt or
@@ -453,10 +440,7 @@ fn a_shortcut_that_did_not_start_shows_only_reopen() {
         1,
         "one Reopen SOOR"
     );
-    assert!(
-        shown.iter().any(|t| t == "SOOR's shortcut didn't start."),
-        "{shown:?}"
-    );
+    assert!(shown.iter().any(|t| t == "ផ្លូវកាត់មិនដំណើរការទេ។"), "{shown:?}");
 }
 
 /// A ready page on `caps` with its login item as `login`, so the ask shows,
@@ -493,32 +477,37 @@ fn the_login_ask_speaks_each_platforms_wording() {
 
     let mac = texts(&runtime("mac-onboarding-ready", true, PANE_SIZE));
     assert!(
-        mac.contains(&"Open SOOR when your Mac starts?".to_owned()),
+        mac.contains(&"បើក សូរ ពេលចាប់ផ្ដើមម៉ាស៊ីនឬ?".to_owned()),
         "{mac:?}"
     );
     assert!(
-        mac.contains(&"It's tiny. It naps in your menu bar until you hold the key.".to_owned()),
+        mac.contains(&"ចុចគ្រាប់ចុចឱ្យជាប់ ដើម្បីចាប់ផ្ដើមនិយាយ។".to_owned()),
         "{mac:?}"
     );
 
-    for (caps, place) in [
+    for (caps, _place) in [
         (platform::Capabilities::WINDOWS, "your system tray"),
         (platform::Capabilities::LINUX, "the background"),
     ] {
-        for (tap, start) in [(false, "hold"), (true, "tap")] {
+        for (tap, _start) in [(false, "hold"), (true, "tap")] {
             let off = texts(&runtime_for(
                 ready_with_login(caps, LoginItemStatus::Disabled, tap),
                 true,
                 PANE_SIZE,
             ));
             assert!(
-                off.contains(&"Open SOOR when your computer starts?".to_owned()),
+                off.contains(&"បើក សូរ ពេលចាប់ផ្ដើមម៉ាស៊ីនឬ?".to_owned()),
                 "{caps:?}: {off:?}"
             );
             assert!(
-                off.contains(&format!(
-                    "It's tiny. It naps in {place} until you {start} the key."
-                )),
+                off.contains(
+                    &if tap {
+                        "ចុចគ្រាប់ចុចម្ដង ដើម្បីចាប់ផ្ដើមនិយាយ។"
+                    } else {
+                        "ចុចគ្រាប់ចុចឱ្យជាប់ ដើម្បីចាប់ផ្ដើមនិយាយ។"
+                    }
+                    .to_owned()
+                ),
                 "{caps:?}: {off:?}"
             );
             assert!(
@@ -534,7 +523,7 @@ fn the_login_ask_speaks_each_platforms_wording() {
             PANE_SIZE,
         ));
         assert!(
-            on.contains(&"SOOR opens when your computer starts.".to_owned()),
+            on.contains(&"សូរ បើកពេលចាប់ផ្ដើមម៉ាស៊ីន។".to_owned()),
             "{caps:?}: {on:?}"
         );
         assert!(
@@ -554,11 +543,11 @@ fn the_login_ask_speaks_each_platforms_wording() {
         PANE_SIZE,
     ));
     assert!(
-        mac_approve.contains(&"Allow in Login Items".to_owned()),
+        mac_approve.contains(&"អនុញ្ញាតឱ្យបើកស្វ័យប្រវត្តិ".to_owned()),
         "{mac_approve:?}"
     );
     assert!(
-        mac_approve.contains(&"macOS wants your OK first. It's very protective.".to_owned()),
+        mac_approve.contains(&"សូមអនុញ្ញាតក្នុងការកំណត់ប្រព័ន្ធជាមុន។".to_owned()),
         "{mac_approve:?}"
     );
 
@@ -572,11 +561,11 @@ fn the_login_ask_speaks_each_platforms_wording() {
         PANE_SIZE,
     ));
     assert!(
-        win_approve.contains(&"Open settings".to_owned()),
+        win_approve.contains(&"បើកការកំណត់".to_owned()),
         "{win_approve:?}"
     );
     assert!(
-        win_approve.contains(&"Windows wants your OK in Startup Apps first.".to_owned()),
+        win_approve.contains(&"សូមអនុញ្ញាតក្នុងការកំណត់ប្រព័ន្ធជាមុន។".to_owned()),
         "{win_approve:?}"
     );
     assert!(

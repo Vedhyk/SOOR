@@ -481,18 +481,11 @@ impl DictationWorker {
             print: Mutex::new(print),
         });
         let (_, selection) = crate::app_settings::transcription_selection();
-        // Use an immutable per-job hint. The warm model's identity stays
-        // unchanged, including when an imported Khmer Whisper is selected.
-        let hint = state.shortcut_language.filter(|_| {
-            selection.language == "km"
-                && matches!(
-                    target,
-                    TranscriptionTarget::Paste | TranscriptionTarget::RawPaste
-                )
-        });
+        let hint = bilingual::hint(state.shortcut_language, &selection, target);
         let language = hint.unwrap_or(&selection.language).to_owned();
-        let cloud = crate::cloud::requested(hint);
-        let reroute = language != selection.language || cloud;
+        let processing = bilingual::Processing::capture(hint);
+        let draft = bilingual::draft(hint, state.started_by_shortcut, clip.press_samples, target);
+        let reroute = language != selection.language || processing.needs_clip() || draft.is_some();
         let submitted_at = Instant::now();
         let audio_ms = clip.duration_ms();
         let send_gate = (matches!(target, TranscriptionTarget::Paste) && state.started_by_shortcut)
@@ -542,7 +535,10 @@ impl DictationWorker {
         let prepare_ms = submitted_at.elapsed().as_millis();
         let offline = Box::new(move |model: &mut WarmTranscriber, samples: Vec<f32>| {
             let _busy = DictationInference::begin();
-            bilingual::decode(model, &selection, samples, &screen_terms, hint, cloud)
+            if let Some(heard) = draft.and_then(|read| read(&samples)) {
+                return Ok(heard);
+            }
+            bilingual::decode(model, &selection, samples, &screen_terms, hint, processing)
         });
         let transcript = engine
             .finish_with_chunks(stream, pause_chunks, samples, offline)

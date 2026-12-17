@@ -250,7 +250,12 @@ fn rune_hud_frames() {
     let backdrop = backdrop(&screen, &placed);
     let mut model = IndicatorModel::new(tuning, start);
     model.set_island(layout.island);
-    let frames = schedule(&mut model, start);
+    let mut frames = schedule(&mut model, start);
+    if std::env::var_os("SOOR_HUD_LOCKED").is_some() {
+        for frame in frames.iter_mut().take(180) {
+            frame.hands_free = true;
+        }
+    }
 
     let instance =
         wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
@@ -1226,7 +1231,11 @@ fn default_off_uniforms_wake_and_hover_gate_match_stock_hud() {
     assert_eq!(bytes(&stock), bytes(&off));
     assert_eq!(off.field[3], 0.0);
     assert_eq!(off.glass, [0.0; 4]);
-    assert_eq!(off.wing, [0.0; 4]);
+    assert_eq!(off.wing, [0.0, 0.0, 0.0, frame.pose.clock]);
+    let mut locked = frame;
+    locked.hands_free = true;
+    let locked = DotUniforms::new(&locked, Layout::default(), target);
+    assert_eq!(locked.wing, [0.0, 0.0, 1.0, off.wing[3]]);
 }
 
 #[test]

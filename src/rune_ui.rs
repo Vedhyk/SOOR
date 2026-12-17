@@ -74,6 +74,8 @@ mod lists;
 pub(crate) mod live_text;
 pub(crate) mod meeting_capsules;
 mod meetings;
+#[cfg(target_os = "macos")]
+mod soor_draft;
 pub(crate) use self::meetings::meeting_import_failed;
 #[cfg(hex_capture)]
 mod captures;
@@ -1157,7 +1159,7 @@ impl Ui {
             Modal::SoundSets => sound_sets::on_close(self),
             Modal::Vocabulary => vocabulary::on_close(self),
             Modal::Calls => calls::on_close(self),
-            Modal::HistoryStats | Modal::AgentSetup => {}
+            Modal::About | Modal::HistoryStats | Modal::AgentSetup => {}
             #[cfg(hex_capture)]
             Modal::RoutingRules => scrawl::routing_rules::on_close(self),
         }
@@ -1616,6 +1618,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         .child(panel);
     explainer::sync_reduced_motion(ui, cx);
     match ui.modal {
+        Some(Modal::About) => layer.extend(sidebar::about(p)),
         Some(Modal::Picker) => layer.extend(picker::modal(ui, p)),
         Some(Modal::Explainer) => layer.extend(explainer::modal(ui, cx, p)),
         Some(Modal::SoundSets) => layer.extend(sound_sets::modal(ui, p)),

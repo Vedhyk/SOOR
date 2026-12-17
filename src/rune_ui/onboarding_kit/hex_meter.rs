@@ -1,6 +1,4 @@
-//! The Hex mark: a thin single-hexagon outline matching Round 3 of the icon
-//! (`t573`, Hairline), built from one swappable [`HexGlyphSpec`], and the
-//! full three-hexagon logo `"Hex is ready"` builds.
+//! Download meter, Kbach divider and five-tower SOOR mark.
 
 use rune::{El, LineCap, Shape, canvas};
 
@@ -261,6 +259,74 @@ fn meter_shape(p: Paint, size: f32, progress: f32, closed: f32) -> Shape {
         }
     }
     shape
+}
+
+/// Paired curling leaves around a central lotus bud, below the bilingual name.
+pub(in crate::rune_ui) fn wordmark(p: Paint) -> El {
+    use rune::{Family, TextStyle, col, row, text};
+    let mut ornament = Shape::new();
+    let ink = p.accent().alpha(0.68);
+    for sign in [-1.0, 1.0] {
+        let points = |path: &[Point]| {
+            path.iter()
+                .map(|[x, y]| [80.0 + sign * x, *y])
+                .collect::<Vec<_>>()
+        };
+        for path in [
+            &[[0., 1.], [3., 6.], [2., 10.], [0., 13.]][..],
+            &[
+                [0., 13.],
+                [6., 12.],
+                [11., 8.],
+                [12., 4.],
+                [7., 6.],
+                [5., 9.],
+                [0., 13.],
+            ],
+            &[
+                [9., 12.],
+                [16., 11.],
+                [21., 6.],
+                [21., 4.],
+                [18., 3.],
+                [16., 5.],
+                [17., 7.],
+                [19., 6.],
+            ],
+            &[[15., 12.], [23., 10.], [28., 7.], [78., 7.]],
+        ] {
+            ornament = ornament.stroke_with(points(path), false, 1.0, LineCap::Round, ink);
+        }
+    }
+    col()
+        .key("welcome-brand")
+        .items_center()
+        .gap(6.0)
+        .child(
+            row()
+                .key("name")
+                .center_y()
+                .gap(10.0)
+                .child(
+                    text("សូរ")
+                        .key("km")
+                        .font(TextStyle {
+                            family: Family::Named("Suwannaphum"),
+                            ..TextStyle::new(28., 400.).lh(44.)
+                        })
+                        .color(p.accent()),
+                )
+                .child(
+                    text("SOOR")
+                        .key("en")
+                        .font(TextStyle {
+                            family: Family::Named("Kantumruy Pro"),
+                            ..TextStyle::new(24., 650.).lh(34.).tracking(1.2)
+                        })
+                        .color(p.accent()),
+                ),
+        )
+        .child(canvas(ornament).key("kbach").size(160., 14.).a11y_hidden())
 }
 
 #[cfg(test)]

@@ -258,11 +258,27 @@ fn primary_subtag(tag: &str) -> Option<String> {
     (!subtag.is_empty()).then_some(subtag)
 }
 
+thread_local! {
+    static KHMER_SETUP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// A setup replay in an English window must not switch the tray or workers.
+pub(crate) fn khmer_setup<T>(render: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            KHMER_SETUP.set(self.0);
+        }
+    }
+    let _guard = Restore(KHMER_SETUP.replace(true));
+    render()
+}
+
 /// Translate one UI string. Returns the input unchanged for English or for
 /// strings missing from the table, so dynamic values pass through safely.
 pub(crate) fn tr(english: &str) -> &str {
     let column = current();
-    if column == KHMER {
+    if column == KHMER || KHMER_SETUP.get() {
         return khmer::tr(english);
     }
     if column == ENGLISH {

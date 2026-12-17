@@ -805,3 +805,28 @@ fn a_spellings_only_model_corrects_without_a_vocabulary_slot() {
         true
     ));
 }
+
+#[test]
+fn khmer_prompt_echo_keeps_real_mixed_speech() {
+    let example = crate::dictation::vocabulary::MIXED_EXAMPLE;
+    let prompt = format!("Slack, Zoom\n{example}");
+    let mut echo = transcript(&[example]);
+    drop_prompt_echo(&mut echo, &prompt);
+    assert!(echo.text.is_empty());
+    let mut spoken = transcript(&["សូមបើក microphone។"]);
+    drop_prompt_echo(&mut spoken, &prompt);
+    assert_eq!(spoken.text, "សូមបើក microphone។");
+    let mut list = transcript(&["Slack, Zoom"]);
+    drop_prompt_echo(&mut list, &prompt);
+    assert!(list.text.is_empty());
+}
+
+#[test]
+fn khmer_sentence_never_accepts_a_partial_as_complete() {
+    let partial = transcribe_cpp::Error::OutputTruncated {
+        message: "cap".into(),
+        partial: Some(Box::new(transcript(&["សួស្តី"]))),
+    };
+    assert!(salvage_recoverable_outcome(Err(partial), RunKind::KhmerSentence).is_err());
+    assert!(RunKind::KhmerSentence.takes_vocabulary());
+}

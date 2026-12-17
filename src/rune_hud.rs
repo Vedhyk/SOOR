@@ -959,6 +959,7 @@ pub(crate) struct DotUniforms {
     glass: [f32; 4],
     /// A plate widened by hover Lock -> Submit: where the dots' own plate
     /// sits from the pill's middle (pt) and its half width; zero otherwise.
+    /// The last two values are the hands-free badge flag and stage clock.
     wing: [f32; 4],
 }
 
@@ -1048,17 +1049,13 @@ impl DotUniforms {
             field: match layout.island {
                 Some(island) if island.ears => [island.notch[0] / 2.0, 1.0, pose.level, pose.clock],
                 _ if glass_hud => [field_radius(layout, pose), 0.0, pose.level, 1.0],
-                _ => [field_radius(layout, pose), 0.0, 0.0, 0.0],
+                _ => [field_radius(layout, pose), 0.0, pose.level, 0.0],
             },
             ears: [
                 pose.done,
                 pose.fail,
                 pose.shift - pill_dx,
-                if crate::bilingual::language() == "en" {
-                    1.0
-                } else {
-                    0.0
-                },
+                crate::bilingual::hud_language(),
             ],
             glass: if glass_hud {
                 [
@@ -1071,9 +1068,14 @@ impl DotUniforms {
                 [0.0; 4]
             },
             wing: if widened {
-                [-pill_dx, pose.width * 0.5, 0.0, 0.0]
+                [
+                    -pill_dx,
+                    pose.width * 0.5,
+                    f32::from(frame.hands_free),
+                    pose.clock,
+                ]
             } else {
-                [0.0; 4]
+                [0.0, 0.0, f32::from(frame.hands_free), pose.clock]
             },
         }
     }
@@ -1322,7 +1324,9 @@ impl Compositor<Hud> for HudCompositor {
                 hud.reduce = reduce;
                 let now = Instant::now();
                 if hud.model.active() {
-                    hud.drawn = Some(hud.model.step(now, f.dt as f32, reduce));
+                    let mut frame = hud.model.step(now, f.dt as f32, reduce);
+                    frame.hands_free = hud.model.is_hands_free() && !hud.model.is_demo();
+                    hud.drawn = Some(frame);
                 }
                 let active = hud.model.active();
                 hud.animating.store(active, Ordering::Release);
@@ -1345,7 +1349,9 @@ impl Compositor<Hud> for HudCompositor {
             let now = Instant::now();
             let dt = f.dt as f32;
             if hud.model.active() {
-                hud.drawn = Some(hud.model.step_with_start(now, dt, reduce, glass_hud));
+                let mut frame = hud.model.step_with_start(now, dt, reduce, glass_hud);
+                frame.hands_free = hud.model.is_hands_free() && !hud.model.is_demo();
+                hud.drawn = Some(frame);
             }
             let can_hover = hud.can_hover_lock();
             let was_hovered = hud.hover.hovered;

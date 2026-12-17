@@ -31,7 +31,17 @@ pub(crate) fn normalize_spoken(text: &str) -> String {
                 c.is_ascii_punctuation()
                     || matches!(
                         c,
-                        '，' | '。' | '？' | '！' | '；' | '：' | '、' | '[' | ']' | '【' | '】'
+                        '។' | '，'
+                            | '。'
+                            | '？'
+                            | '！'
+                            | '；'
+                            | '：'
+                            | '、'
+                            | '['
+                            | ']'
+                            | '【'
+                            | '】'
                     )
             });
             if word.is_empty() {
@@ -185,12 +195,12 @@ fn trim_edge_words(words: &mut Vec<transcribe_cpp::Word>, mut lead: usize, mut t
 fn split_sentence_clauses(text: &str) -> Vec<&str> {
     let (mut out, mut start) = (Vec::new(), 0);
     for (index, ch) in text.char_indices() {
-        if matches!(ch, '.' | '!' | '?' | '。' | '！' | '？' | '\n') {
+        if matches!(ch, '.' | '!' | '?' | '។' | '。' | '！' | '？' | '\n') {
             let end = index + ch.len_utf8();
             if text[end..]
                 .chars()
                 .next()
-                .is_none_or(|n| n.is_whitespace() || matches!(ch, '。' | '！' | '？' | '\n'))
+                .is_none_or(|n| n.is_whitespace() || matches!(ch, '។' | '。' | '！' | '？' | '\n'))
             {
                 let slice = text[start..end].trim();
                 if !slice.is_empty() {
@@ -208,6 +218,18 @@ fn split_sentence_clauses(text: &str) -> Vec<&str> {
 }
 
 pub(crate) fn drop_prompt_echo(transcript: &mut transcribe_cpp::Transcript, prompt: &str) {
+    // Match the whole example independently from the user's list. A
+    // single spoken word from the example is always legitimate.
+    let prompt =
+        if let Some(words) = prompt.strip_suffix(crate::dictation::vocabulary::MIXED_EXAMPLE) {
+            let example = crate::dictation::vocabulary::MIXED_EXAMPLE;
+            if let Some((first, rest)) = example.split_once(' ') {
+                drop_terms_echo(transcript, &[normalize_chunk(first), normalize_chunk(rest)]);
+            }
+            words
+        } else {
+            prompt
+        };
     let terms: Vec<String> = prompt
         .split(is_separator)
         .map(normalize_chunk)

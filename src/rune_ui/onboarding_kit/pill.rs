@@ -97,13 +97,13 @@ fn other_label() -> String {
 
 pub(crate) fn language_label(language: Language) -> String {
     match language {
-        Language::English => "English".into(),
+        Language::English => tr("English").into(),
         Language::Other => {
             let label = other_label();
             if label.is_empty() {
                 OTHER_FALLBACK.into()
             } else {
-                label
+                tr(&label).to_owned()
             }
         }
     }

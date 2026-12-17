@@ -3895,7 +3895,7 @@ fn onboarding_downloads_the_model_through_the_service() {
             ..
         }]
     ));
-    assert!(texts(&rt).contains(&"Setting up SOOR".to_owned()));
+    assert!(texts(&rt).contains(&"កំពុងរៀបចំ សូរ".to_owned()));
     // The service finishes: the model is installed and the practice opens.
     rt.state.picker.installed = Some(vec![TranscriptionModelId::ParakeetUnifiedEnglish]);
     settle(&mut rt);
@@ -3903,8 +3903,8 @@ fn onboarding_downloads_the_model_through_the_service() {
     settle(&mut rt);
     let step = |rt: &Runtime<Ui>| rt.state.tour.as_ref().unwrap().flow.step();
     assert_eq!(step(&rt), crate::desktop::onboarding::Step::TryIt);
-    // The practice can be left with Done; Start using Hex closes onboarding.
-    tap(&mut rt, "done");
+    // The practice can be left with Skip; Start using Hex closes onboarding.
+    tap(&mut rt, "skip");
     tap(&mut rt, "start-using-hex");
     assert!(rt.state.tour.is_none(), "Start using SOOR closes setup");
     assert!(rt.state.first_run.is_none());
@@ -3924,13 +3924,10 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
     rt.state.picker.installed = Some(vec![TranscriptionModelId::ParakeetV3]);
     settle(&mut rt);
     let shown = texts(&rt);
+    assert!(shown.contains(&"ជ្រើសម៉ូដែលសម្គាល់សំឡេង".to_owned()), "{shown:?}");
+    assert!(!shown.contains(&"កំពុងរៀបចំ សូរ".to_owned()), "{shown:?}");
     assert!(
-        shown.contains(&"Choose a speech model".to_owned()),
-        "{shown:?}"
-    );
-    assert!(!shown.contains(&"Setting up SOOR".to_owned()), "{shown:?}");
-    assert!(
-        shown.contains(&"Parakeet Unified English".to_owned()),
+        shown.contains(&"ប៉ារ៉ាគីត សម្រាប់ភាសាអង់គ្លេស".to_owned()),
         "the rows stay"
     );
     tap(&mut rt, "continue");
@@ -3938,7 +3935,7 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
     settle(&mut rt);
     let s = rt.state.first_run.as_ref().unwrap();
     assert!(s.had_model, "a model here needs no download pill");
-    assert!(!texts(&rt).contains(&"Setting up SOOR".to_owned()));
+    assert!(!texts(&rt).contains(&"កំពុងរៀបចំ សូរ".to_owned()));
     // Back returns to the list to change the pick.
     tap(&mut rt, "back");
     assert!(rt.find("model-list").is_some());
@@ -4001,13 +3998,13 @@ fn a_found_model_this_build_cannot_run_is_not_offered() {
 
     // What the scan finds on its own still lists it, and holds ours back.
     let rt = open(vec![unavailable()]);
-    assert!(texts(&rt).contains(&"Choose a speech model".to_owned()));
+    assert!(texts(&rt).contains(&"ជ្រើសម៉ូដែលសម្គាល់សំឡេង".to_owned()));
     assert!(sent(&rt).is_empty(), "the download waits for the list");
 
     // The window keeps only what this build can run: no list, and the
     // recommended model downloads by itself.
     let rt = open(super::found::keep_usable(vec![unavailable()]));
-    assert!(!texts(&rt).contains(&"Choose a speech model".to_owned()));
+    assert!(!texts(&rt).contains(&"ជ្រើសម៉ូដែលសម្គាល់សំឡេង".to_owned()));
     assert!(
         matches!(
             sent(&rt),
@@ -4258,11 +4255,11 @@ fn with_no_model_found_onboarding_downloads_the_recommended_model_with_no_list()
         let shown = texts(&rt);
         assert!(rt.find("model-list").is_none(), "{scene}: no model list");
         assert!(
-            shown.contains(&"Setting up SOOR".to_owned()),
+            shown.contains(&"កំពុងរៀបចំ សូរ".to_owned()),
             "{scene}: {shown:?}"
         );
         assert!(
-            !shown.contains(&"Choose a speech model".to_owned()),
+            !shown.contains(&"ជ្រើសម៉ូដែលសម្គាល់សំឡេង".to_owned()),
             "{scene}: {shown:?}"
         );
     }
@@ -4916,4 +4913,16 @@ fn fluid_speech_pros_details_list_only_the_fleurs_rows_its_card_publishes() {
             .any(|text| text.contains("publishes no FLEURS English figure"))
     );
     assert!(rt.find("published-toggle").is_some());
+}
+
+#[test]
+fn soor_wordmark_opens_and_closes_about_without_changing_settings() {
+    let mut rt = runtime("soor-settings", true, PANE_SIZE);
+    tap(&mut rt, "soor-brand");
+    settle(&mut rt);
+    assert!(rt.state.is_modal(Modal::About));
+    assert!(rt.find("about-panel").is_some());
+    tap(&mut rt, "about-done");
+    assert!(!rt.state.is_modal(Modal::About));
+    assert_eq!(saved(&rt), 0);
 }

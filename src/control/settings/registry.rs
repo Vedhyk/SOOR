@@ -755,6 +755,16 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: in Toggle mode, the press that stops dictation keeps audio only up to that press, so text appears sooner but a press made too early can cut off the last word (macOS)",
     ),
     key(
+        "labs.voice_enhancement",
+        Kind::Bool,
+        "Reduce steady background noise for local Khmer and English dictation.",
+    ),
+    key(
+        "labs.antigravity_dictation",
+        Kind::Bool,
+        "Labs: use signed-in Antigravity CLI for Khmer dictation with local fallback (macOS)",
+    ),
+    key(
         "labs.double_tap_modifiers",
         Kind::Bool,
         "Labs: Double-tap shortcut mode accepts a shortcut without a key, one or more \
@@ -1396,8 +1406,16 @@ pub(super) const KEYS: &[Key] = &[
         Kind::Text,
         "OpenAI-compatible base URL",
     ),
-    key("smart_cleanup.cloud_base_url", Kind::Text, "HTTPS cleanup base URL"),
-    key("smart_cleanup.cloud_model", Kind::Text, "Cloud bilingual cleanup model"),
+    key(
+        "smart_cleanup.cloud_base_url",
+        Kind::Text,
+        "HTTPS cleanup base URL",
+    ),
+    key(
+        "smart_cleanup.cloud_model",
+        Kind::Text,
+        "Cloud bilingual cleanup model",
+    ),
     key("smart_cleanup.model", Kind::Text, "Bilingual cleanup model"),
     key(
         "smart_cleanup.timeout_ms",

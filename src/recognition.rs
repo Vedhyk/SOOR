@@ -307,7 +307,7 @@ pub fn listen(
 
     #[cfg(hex_capture)]
     let mut capture_was_recording = false;
-    let mut was_holding = crate::labs::liquid_glass_hud() && hotkeys.any_holding();
+    let mut was_holding = hotkeys.any_holding();
     if was_holding {
         indicator.send(DictationIndicatorEvent::Holding(true));
     }
@@ -315,6 +315,10 @@ pub fn listen(
     let mut prefix = crate::bilingual::Prefix::new();
     let mut ready = VecDeque::new();
     while !shutdown.load(Ordering::Relaxed) {
+        crate::antigravity::tick(
+            hotkeys.dictation.is_recording() && input.is_recording(),
+            hotkeys.dictation.is_locked(),
+        );
         release = warm_release.reconcile(&input, release);
         #[cfg(hex_capture)]
         crate::capture_host::CaptureHost::reconcile(
@@ -1038,6 +1042,7 @@ pub fn listen(
                     emit_engine_state(&mut events, false, &dictation_worker, &input.device_name())?;
                     continue;
                 }
+                let primary = shortcut == Shortcut::Dictation && !raw && print.is_none();
                 let accepted = handle_hotkey_action(
                     action,
                     raw,
@@ -1060,6 +1065,9 @@ pub fn listen(
                     indicator,
                     &mut release,
                 )?;
+                if accepted && action == HotkeyAction::Start {
+                    crate::antigravity::arm(primary, capture_at);
+                }
                 if !accepted {
                     hotkeys.suspend(shortcut);
                 }
@@ -1090,7 +1098,7 @@ pub fn listen(
         if !hotkey_capture_suspended && input_monitor.pending_events().oldest().is_none() {
             hotkeys.break_chords(CaptureInstant::now());
         }
-        let now_holding = crate::labs::liquid_glass_hud() && hotkeys.any_holding();
+        let now_holding = hotkeys.any_holding();
         if now_holding != was_holding {
             was_holding = now_holding;
             indicator.send(DictationIndicatorEvent::Holding(now_holding));
