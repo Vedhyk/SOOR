@@ -17,10 +17,10 @@ use std::time::{Duration, Instant};
 
 use objc2_app_kit::{NSEvent, NSWorkspace};
 use rune::{
-    Cx, El, Icon, OverlayHandle, OverlayInput, OverlayLevel, OverlayOptions, OverlayPlacement,
-    OverlaySpec, col, row, text,
+    Cx, El, Icon, KeyPolicy, OverlayHandle, OverlayInput, OverlayLevel, OverlayOptions,
+    OverlayPlacement, OverlaySpec, ScrollSpec, TextEdit, col, row, text,
 };
-use rune_kit::{Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant};
+use rune_kit::{Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, Loader, TextInput};
 
 use super::controls::PushSize;
 use super::glass;
@@ -28,13 +28,14 @@ use crate::continuation::InputActivity;
 use crate::quick_actions::QuickAction;
 
 const TRIGGER_SIZE: f32 = 20.0;
-const MENU_W: f32 = 216.0;
-const MENU_H: f32 = 252.0;
-const LOADING_W: f32 = 200.0;
-const LOADING_H: f32 = 42.0;
-const CARD_W: f32 = 440.0;
-const CARD_H: f32 = 270.0;
-const ERROR_H: f32 = 150.0;
+const MENU_W: f32 = 184.0;
+const MENU_H: f32 = 224.0;
+const LOADING_W: f32 = 168.0;
+const LOADING_H: f32 = 34.0;
+const CARD_W: f32 = 348.0;
+const CARD_MIN_H: f32 = 190.0;
+const CARD_MAX_H: f32 = 380.0;
+const ERROR_H: f32 = 140.0;
 const SCREEN_PAD: f32 = 12.0;
 const CURSOR_GAP: f32 = 14.0;
 const MIN_SELECTION_CHARS: usize = 3;
@@ -44,6 +45,54 @@ static SOOR_ICON: Icon = Icon {
     name: "soor-selection-mark",
     view: 36.0,
     body: "<path d=\"M2 25v-6l2-5 2 5v3h2V14l2-6 2 6v5h3V10l3-7 3 7v9h3v-5l2-6 2 6v8h2v-3l2-5 2 5v6H21v-3a3 3 0 0 0-6 0v3zM3 27h30v2H3zM7 31h22v2H7z\" fill=\"currentColor\"/>",
+};
+
+static ICON_RETRY: Icon = Icon {
+    name: "soor-pill-retry",
+    view: 16.0,
+    body: "<path d=\"M13.5 8a5.5 5.5 0 1 1-1.4-3.65M13.5 2.5v2.5H11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+};
+
+static ICON_COPY: Icon = Icon {
+    name: "soor-pill-copy",
+    view: 16.0,
+    body: "<rect x=\"5.5\" y=\"5.5\" width=\"7.5\" height=\"7.5\" rx=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/>",
+};
+
+static ICON_BACK: Icon = Icon {
+    name: "soor-pill-back",
+    view: 16.0,
+    body: "<path d=\"M10 3.5 5.5 8 10 12.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+};
+
+static ICON_SPARKLE: Icon = Icon {
+    name: "soor-pill-sparkle",
+    view: 16.0,
+    body: "<path d=\"M8 2l1.2 3.8L13 7l-3.8 1.2L8 12l-1.2-3.8L3 7l3.8-1.2Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/>",
+};
+
+static ICON_MAIL: Icon = Icon {
+    name: "soor-pill-mail",
+    view: 16.0,
+    body: "<rect x=\"2.2\" y=\"3.5\" width=\"11.6\" height=\"9\" rx=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"m2.8 4.5 5.2 4 5.2-4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\"/>",
+};
+
+static ICON_SUMMARIZE: Icon = Icon {
+    name: "soor-pill-summarize",
+    view: 16.0,
+    body: "<path d=\"M2.5 4h11M2.5 8h8.5M2.5 12h6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/>",
+};
+
+static ICON_TRANSLATE: Icon = Icon {
+    name: "soor-pill-translate",
+    view: 16.0,
+    body: "<path d=\"M2.5 4.5h6.5M5.75 2.5v2M3.5 4.5c.4 2.3 1.7 4.2 3.5 5.5M7.5 4.5c-.5 2-1.8 4-3.8 5.5M9.5 13.5l2.2-6 2.3 6M10.2 11.5h3.1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+};
+
+static ICON_HIDE: Icon = Icon {
+    name: "soor-pill-hide",
+    view: 16.0,
+    body: "<path d=\"M2 8s2.3-4 6-4 6 4 6 4-2.3 4-6 4-6-4-6-4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M3 13 13 3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\"/>",
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -65,6 +114,11 @@ struct PillState {
     origin: (f32, f32),
     screen_bounds: (f32, f32, f32, f32),
     revision: u64,
+    ask_draft: TextEdit,
+    followup_draft: TextEdit,
+    followup_open: bool,
+    last_action: Option<QuickAction>,
+    copied: bool,
 }
 
 impl Default for PillState {
@@ -76,6 +130,11 @@ impl Default for PillState {
             origin: (200.0, 200.0),
             screen_bounds: (0.0, 0.0, 1440.0, 900.0),
             revision: 0,
+            ask_draft: TextEdit::default(),
+            followup_draft: TextEdit::default(),
+            followup_open: false,
+            last_action: None,
+            copied: false,
         }
     }
 }
@@ -122,12 +181,22 @@ fn point_inside_pill(global_x: f32, global_y_top: f32) -> bool {
         && global_y_top <= y + h + 6.0
 }
 
-fn stage_size(stage: &Stage) -> (f32, f32) {
+fn result_card_height(body: &str, followup_open: bool) -> f32 {
+    let lines = body
+        .lines()
+        .map(|l| (l.chars().count() / 40).max(1))
+        .sum::<usize>()
+        .max(3);
+    let extra = if followup_open { 38.0 } else { 0.0 };
+    (112.0 + lines as f32 * 18.0 + extra).clamp(CARD_MIN_H, CARD_MAX_H)
+}
+
+fn stage_size(stage: &Stage, followup_open: bool) -> (f32, f32) {
     match stage {
         Stage::Trigger => (TRIGGER_SIZE, TRIGGER_SIZE),
         Stage::Menu => (MENU_W, MENU_H),
         Stage::Loading { .. } => (LOADING_W, LOADING_H),
-        Stage::Result { .. } => (CARD_W, CARD_H),
+        Stage::Result { text, .. } => (CARD_W, result_card_height(text, followup_open)),
         Stage::Error { .. } => (CARD_W, ERROR_H),
         Stage::Hidden => (TRIGGER_SIZE, TRIGGER_SIZE),
     }
@@ -168,7 +237,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
                 height: TRIGGER_SIZE,
             }),
             input: OverlayInput::All,
-            keys: rune::KeyPolicy::None,
+            keys: KeyPolicy::OnDemand,
             display: rune::DisplayTarget::UnderPointer,
             level: OverlayLevel::AboveOverlays,
             ..Default::default()
@@ -196,11 +265,15 @@ fn show_trigger(
         state.source_pid = source_pid;
         state.origin = origin;
         state.screen_bounds = screen_bounds;
+        state.ask_draft = TextEdit::default();
+        state.followup_draft = TextEdit::default();
+        state.followup_open = false;
+        state.copied = false;
     });
 }
 
 fn set_stage(state: &mut PillState, next: Stage) {
-    let size = stage_size(&next);
+    let size = stage_size(&next, state.followup_open);
     state.stage = next;
     sync_placement(state.origin, size, state.screen_bounds);
 }
@@ -222,6 +295,9 @@ fn run_action(state: &mut PillState, action: QuickAction) {
     let selection = state.selection.clone();
     let rev = state.revision;
     let label = action.label();
+    state.last_action = Some(action.clone());
+    state.copied = false;
+    state.followup_open = false;
     set_stage(state, Stage::Loading { action: label });
     let _ = std::thread::Builder::new()
         .name("soor-quick-action".into())
@@ -254,10 +330,11 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
         })
     };
 
-    let menu_item = |label: &'static str, action: QuickAction| {
+    let menu_item = |icon: &'static Icon, label: &'static str, action: QuickAction| {
         Button::new(label)
+            .leading(rune::icon(icon, 14.0))
             .variant(ButtonVariant::Ghost)
-            .control_size(ControlSize::Regular)
+            .control_size(ControlSize::Small)
             .on_press(move |s: &mut PillState| run_action(s, action.clone()))
             .build_push(p.k)
             .w_full()
@@ -279,95 +356,154 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
         }
         Stage::Menu => {
             let pid = state.source_pid;
-            let header = row()
-                .center_y()
-                .px(6.0)
-                .child(text("SOOR").font(p.k.ty.ui).color(p.accent()))
-                .child(row().grow(1.0))
-                .child(
-                    Button::new("✕")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
-                        .on_press(|_: &mut PillState| hide_pill())
-                        .build_push(p.k),
-                );
+            let ask_input = TextInput::new(&state.ask_draft)
+                .placeholder("Edit or ask…")
+                .label("Edit or ask")
+                .width(None)
+                .height(28.0)
+                .on_edit(|s: &mut PillState| &mut s.ask_draft)
+                .on_submit(|s: &mut PillState, _| {
+                    let q = s.ask_draft.text.trim().to_owned();
+                    if !q.is_empty() {
+                        s.ask_draft = TextEdit::default();
+                        run_action(s, QuickAction::Ask(q));
+                    }
+                })
+                .build(p.k)
+                .key("pill-ask-input");
             let divider = row().w_full().h(1.0).fill(p.k.c.border_base);
             let content = col()
                 .gap(2.0)
-                .px(8.0)
-                .py(8.0)
+                .px(6.0)
+                .py(6.0)
                 .w(MENU_W)
-                .child(header)
-                .child(menu_item("Improve Prompt", QuickAction::ImprovePrompt))
-                .child(menu_item("Write / Reply Email", QuickAction::WriteEmail))
-                .child(menu_item("Summarize", QuickAction::Summarize))
-                .child(menu_item("Rewrite", QuickAction::Rewrite))
-                .child(menu_item("Translate", QuickAction::Translate))
+                .child(ask_input)
+                .child(menu_item(&ICON_SPARKLE, "Improve Prompt", QuickAction::ImprovePrompt))
+                .child(menu_item(&ICON_MAIL, "Write Email", QuickAction::WriteEmail))
+                .child(menu_item(&ICON_SUMMARIZE, "Summarize", QuickAction::Summarize))
+                .child(menu_item(&ICON_RETRY, "Rewrite", QuickAction::Rewrite))
+                .child(menu_item(&ICON_TRANSLATE, "Translate", QuickAction::Translate))
                 .child(divider)
                 .child(
                     Button::new("Hide in this app")
+                        .leading(rune::icon(&ICON_HIDE, 14.0))
                         .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
+                        .control_size(ControlSize::Small)
                         .on_press(move |_: &mut PillState| hide_for_app(pid))
                         .build_push(p.k)
                         .w_full(),
                 );
-            dress_card(content, 14.0, MENU_H)
+            dress_card(content, 12.0, MENU_H)
         }
         Stage::Loading { action } => {
             let content = row()
                 .w(LOADING_W)
                 .h(LOADING_H)
-                .px(14.0)
+                .px(12.0)
+                .gap(8.0)
                 .center_y()
+                .child(Loader::new().build(p.k))
                 .child(text(format!("{action}…")).font(p.k.ty.ui).color(p.text()));
-            dress_card(content, 14.0, LOADING_H)
+            dress_card(content, 17.0, LOADING_H)
         }
         Stage::Result { title, text: body } => {
-            let preview: String = body.chars().take(1200).collect();
+            let card_h = result_card_height(body, state.followup_open);
             let header = row()
+                .gap(6.0)
                 .center_y()
+                .child(rune::icon(&SOOR_ICON, 14.0).color(p.accent()))
                 .child(text(*title).font(p.k.ty.ui).color(p.text()))
                 .child(row().grow(1.0))
                 .child(
-                    Button::new("Back")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
-                        .on_press(|s: &mut PillState| set_stage(s, Stage::Menu))
-                        .build_push(p.k),
+                    IconButton::new(&ICON_BACK)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Back")
+                        .on_press(|s: &mut PillState| {
+                            s.followup_open = false;
+                            set_stage(s, Stage::Menu);
+                        })
+                        .build(p.k),
                 )
                 .child(
-                    Button::new("✕")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
+                    IconButton::new(p.k.glyph.close)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Close")
                         .on_press(|_: &mut PillState| hide_pill())
-                        .build_push(p.k),
+                        .build(p.k),
                 );
+            let body_scroll = col()
+                .grow(1.0)
+                .w_full()
+                .scroll(ScrollSpec { stick_bottom: false })
+                .child(text(body.clone()).font(p.k.ty.ui).color(p.text()));
+            let followup_row = if state.followup_open {
+                row()
+                    .w_full()
+                    .child(
+                        TextInput::new(&state.followup_draft)
+                            .placeholder("Ask a follow-up…")
+                            .label("Ask a follow-up")
+                            .width(None)
+                            .height(28.0)
+                            .on_edit(|s: &mut PillState| &mut s.followup_draft)
+                            .on_submit(|s: &mut PillState, _| {
+                                let q = s.followup_draft.text.trim().to_owned();
+                                if !q.is_empty() {
+                                    s.followup_draft = TextEdit::default();
+                                    run_action(s, QuickAction::Ask(q));
+                                }
+                            })
+                            .build(p.k)
+                            .key("pill-followup-input"),
+                    )
+            } else {
+                row()
+                    .w_full()
+                    .child(row().grow(1.0))
+                    .child(
+                        Button::new("Ask a follow-up")
+                            .variant(ButtonVariant::Neutral)
+                            .control_size(ControlSize::Small)
+                            .on_press(|s: &mut PillState| {
+                                s.followup_open = true;
+                                let size = stage_size(&s.stage, true);
+                                sync_placement(s.origin, size, s.screen_bounds);
+                            })
+                            .build_push(p.k),
+                    )
+            };
+            let copied_badge = if state.copied {
+                row()
+                    .gap(4.0)
+                    .center_y()
+                    .child(rune::icon(p.k.glyph.check_small, 14.0).color(p.accent()))
+                    .child(text("Copied").font(p.k.ty.ui).color(p.muted()))
+            } else {
+                row()
+            };
             let footer = row()
-                .gap(6.0)
+                .gap(4.0)
                 .center_y()
-                .child(row().grow(1.0))
                 .child(
-                    Button::new("Copy")
-                        .variant(ButtonVariant::Neutral)
-                        .control_size(ControlSize::Regular)
+                    IconButton::new(&ICON_RETRY)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Regenerate")
                         .on_press(|s: &mut PillState| {
-                            if let Stage::Result { text, .. } = &s.stage {
-                                let text = text.clone();
-                                std::thread::spawn(move || {
-                                    if let Ok(mut cb) = arboard::Clipboard::new() {
-                                        let _ = cb.set_text(text);
-                                    }
-                                });
-                                hide_pill();
+                            if let Some(action) = s.last_action.clone() {
+                                run_action(s, action);
                             }
                         })
-                        .build_push(p.k),
+                        .build(p.k),
                 )
+                .child(copied_badge)
+                .child(row().grow(1.0))
                 .child(
-                    Button::new("Replace")
-                        .variant(ButtonVariant::Contrast)
-                        .control_size(ControlSize::Regular)
+                    Button::new("Insert")
+                        .variant(ButtonVariant::Neutral)
+                        .control_size(ControlSize::Small)
                         .on_press(|s: &mut PillState| {
                             if let Stage::Result { text, .. } = &s.stage {
                                 let text = text.clone();
@@ -380,46 +516,74 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                             }
                         })
                         .build_push(p.k),
+                )
+                .child(
+                    IconButton::new(&ICON_COPY)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Copy")
+                        .on_press(|s: &mut PillState| {
+                            if let Stage::Result { text, .. } = &s.stage {
+                                let text = text.clone();
+                                std::thread::spawn(move || {
+                                    if let Ok(mut cb) = arboard::Clipboard::new() {
+                                        let _ = cb.set_text(text);
+                                    }
+                                });
+                                s.copied = true;
+                            }
+                        })
+                        .build(p.k),
                 );
             let content = col()
                 .gap(8.0)
-                .px(14.0)
-                .py(12.0)
+                .px(12.0)
+                .py(10.0)
                 .w(CARD_W)
-                .h(CARD_H)
+                .h(card_h)
                 .child(header)
-                .child(text(preview).font(p.k.ty.ui).color(p.text()).grow(1.0))
+                .child(body_scroll)
+                .child(followup_row)
                 .child(footer);
-            dress_card(content, 16.0, CARD_H)
+            dress_card(content, 14.0, card_h)
         }
         Stage::Error { message } => {
             let header = row()
+                .gap(6.0)
                 .center_y()
+                .child(rune::icon(&SOOR_ICON, 14.0).color(p.accent()))
                 .child(text("SOOR Quick Action").font(p.k.ty.ui).color(p.text()))
                 .child(row().grow(1.0))
                 .child(
-                    Button::new("Back")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
+                    IconButton::new(&ICON_BACK)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Back")
                         .on_press(|s: &mut PillState| set_stage(s, Stage::Menu))
-                        .build_push(p.k),
+                        .build(p.k),
                 )
                 .child(
-                    Button::new("✕")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Regular)
+                    IconButton::new(p.k.glyph.close)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Close")
                         .on_press(|_: &mut PillState| hide_pill())
-                        .build_push(p.k),
+                        .build(p.k),
                 );
             let content = col()
                 .gap(8.0)
-                .px(14.0)
-                .py(12.0)
+                .px(12.0)
+                .py(10.0)
                 .w(CARD_W)
                 .h(ERROR_H)
                 .child(header)
-                .child(text(message.clone()).font(p.k.ty.ui).color(p.text()).grow(1.0));
-            dress_card(content, 16.0, ERROR_H)
+                .child(
+                    col()
+                        .grow(1.0)
+                        .scroll(ScrollSpec { stick_bottom: false })
+                        .child(text(message.clone()).font(p.k.ty.ui).color(p.text())),
+                );
+            dress_card(content, 14.0, ERROR_H)
         }
     }
 }
