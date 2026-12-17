@@ -55,10 +55,23 @@ final class Draft: NSObject, NSApplicationDelegate, LocalProcessTerminalViewDele
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let paths = [home + "/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]
         let bin = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources").path
-        // Keep the signed-in CLI's normal home, without passing SOOR's
-        // environment, service keys or editor overrides through to the CLI.
-        let inherited = ["HOME", "USER", "LOGNAME", "TMPDIR", "__CF_USER_TEXT_ENCODING"]
+        // Isolate SOOR's CLI home from the user's global Antigravity login,
+        // without passing SOOR's service keys or editor overrides through.
+        let inherited = ["USER", "LOGNAME", "TMPDIR", "__CF_USER_TEXT_ENCODING"]
         var env = ProcessInfo.processInfo.environment.filter { inherited.contains($0.key) }
+        if let isolatedHome = ProcessInfo.processInfo.environment["SOOR_AGY_HOME"], !isolatedHome.isEmpty {
+            try? FileManager.default.createDirectory(atPath: isolatedHome, withIntermediateDirectories: true,
+                                                     attributes: [.posixPermissions: 0o700])
+            env["HOME"] = isolatedHome
+        } else if let support = try? FileManager.default.url(for: .applicationSupportDirectory,
+                                                             in: .userDomainMask, appropriateFor: nil, create: true) {
+            let fallbackHome = support.appendingPathComponent("soor/agy-home").path
+            try? FileManager.default.createDirectory(atPath: fallbackHome, withIntermediateDirectories: true,
+                                                     attributes: [.posixPermissions: 0o700])
+            env["HOME"] = fallbackHome
+        } else {
+            env["HOME"] = home
+        }
         env["PATH"] = ([bin] + paths).joined(separator: ":")
         env["TERM"] = "xterm-256color"
         env["LANG"] = "en_US.UTF-8"
