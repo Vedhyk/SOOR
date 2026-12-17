@@ -57,7 +57,7 @@ final class Widget {
             app.toggle()
         case (.recording, "stop"):
             phase = .finishing
-            deadline = Date().addingTimeInterval(3.5)
+            deadline = Date().addingTimeInterval(12.0)
             app.toggle()
         default:
             // Includes a release before Google connected. Never start it late.

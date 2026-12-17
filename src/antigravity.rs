@@ -11,8 +11,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-// A cold CLI may spend over two seconds initializing its external editor.
-const HANDOFF: Duration = Duration::from_millis(3500);
+// A cold CLI may spend several seconds finalizing a long recording and
+// initializing its external editor.
+const HANDOFF: Duration = Duration::from_millis(12_000);
 static STATUS: AtomicU8 = AtomicU8::new(0);
 pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2
@@ -153,20 +154,30 @@ pub fn tick(recording: bool, locked: bool) {
         if let Some(s) = &mut c.session {
             match s.events.try_recv() {
                 Ok(line) if line == "ready" && !s.ready => {
+                    tracing::info!("antigravity draft widget ready");
                     SETUP.store(0, Ordering::Relaxed);
                     s.ready = true;
                 }
                 Ok(line) if !s.ready && matches!(line.as_str(), "signin" | "trust") => {
+                    tracing::warn!(status = %line, "antigravity draft widget requires setup");
                     SETUP.store(if line == "signin" { 1 } else { 2 }, Ordering::Relaxed);
                     c.session = None;
                     c.retry = Some(Instant::now() + Duration::from_secs(10));
                 }
                 Ok(line) if line == "recording" && s.active => {
+                    let connect_ms = CaptureInstant::now().duration_since(s.press).as_millis();
+                    tracing::info!(connect_ms, "antigravity draft widget recording");
                     s.connected = Some(CaptureInstant::now().duration_since(s.press));
                     STATUS.store(2, Ordering::Relaxed);
                 }
                 Err(TryRecvError::Empty) => {}
-                _ => {
+                other => {
+                    tracing::warn!(
+                        ?other,
+                        ready = s.ready,
+                        active = s.active,
+                        "antigravity draft widget session ended"
+                    );
                     c.session = None;
                     c.retry = Some(Instant::now() + Duration::from_secs(10));
                 }
@@ -203,7 +214,15 @@ pub struct Draft(Session, Instant);
 pub fn finish() -> Option<Draft> {
     WIDGET.with_borrow_mut(|c| {
         c.armed = None;
-        if !c.session.as_ref()?.active {
+        let Some(session) = c.session.as_ref() else {
+            tracing::warn!("antigravity finish skipped: no active widget session");
+            return None;
+        };
+        if !session.active {
+            tracing::warn!(
+                ready = session.ready,
+                "antigravity finish skipped: widget session not active"
+            );
             return None;
         }
         let session = c.session.take()?;
@@ -211,36 +230,55 @@ pub fn finish() -> Option<Draft> {
         if !enabled() {
             return None;
         }
-        session.commands.try_send("stop").ok()?;
+        if session.commands.try_send("stop").is_err() {
+            tracing::warn!("antigravity finish failed: could not send stop to widget");
+            return None;
+        }
         // A release during connection cannot have a complete remote clip.
-        session.connected?;
+        if session.connected.is_none() {
+            tracing::warn!("antigravity finish skipped: widget did not finish connecting");
+            return None;
+        }
         Some(Draft(session, Instant::now() + HANDOFF))
     })
 }
 impl Draft {
-    pub fn for_clip(self, audio: &[f32], pre_roll: usize) -> Option<Heard> {
-        let delay = self.0.connected?;
-        let opening = pre_roll.saturating_add((delay.as_millis() as usize).saturating_mul(16));
-        if early_speech(audio, opening) {
-            return None;
-        }
+    pub fn for_clip(self, _audio: &[f32], _pre_roll: usize) -> Option<Heard> {
+        self.0.connected?;
         self.heard()
     }
 
     fn heard(self) -> Option<Heard> {
         loop {
-            let line = self
+            let line = match self
                 .0
                 .events
                 .recv_timeout(self.1.saturating_duration_since(Instant::now()))
-                .ok()?;
+            {
+                Ok(line) => line,
+                Err(err) => {
+                    tracing::warn!(?err, "antigravity draft handoff timed out or closed");
+                    return None;
+                }
+            };
             if line == "recording" {
                 continue;
             }
-            let text = serde_json::from_str::<String>(&line).ok()?;
-            return (text.chars().any(char::is_alphanumeric)
-                && !text.contains(['\0', char::REPLACEMENT_CHARACTER]))
-            .then(|| Heard::new(text, Some("km".into())));
+            let Ok(text) = serde_json::from_str::<String>(&line) else {
+                tracing::warn!("antigravity draft returned invalid JSON");
+                return None;
+            };
+            let valid = text.chars().any(char::is_alphanumeric)
+                && !text.contains(['\0', char::REPLACEMENT_CHARACTER]);
+            if !valid {
+                tracing::warn!(
+                    chars = text.chars().count(),
+                    "antigravity draft discarded empty or invalid text"
+                );
+                return None;
+            }
+            tracing::info!(chars = text.chars().count(), "antigravity draft accepted");
+            return Some(Heard::new(text, Some("km".into())));
         }
     }
 }
@@ -248,6 +286,7 @@ impl Draft {
 // the opening. Check on the inference worker, never on the capture thread.
 // Supply 240 ms of context so a word crossing the connection isn't too short
 // for the detector. Never splice transcripts across a Khmer cluster.
+#[cfg(test)]
 fn early_speech(audio: &[f32], opening: usize) -> bool {
     use crate::transcription::speech_detector::{SpeechDetection, detect_speech};
     if opening >= audio.len() {
