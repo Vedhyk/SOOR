@@ -291,6 +291,51 @@ fn continue_model_button(p: Paint) -> El {
         .transition(arrives())
 }
 
+fn google_ask(p: Paint) -> Option<El> {
+    #[cfg(target_os = "macos")]
+    if crate::antigravity::enabled() && crate::antigravity::setup_action() == Some("Sign in") {
+        return Some(
+            row()
+                .key("google-ask")
+                .gap(10.0)
+                .center_y()
+                .px(14.0)
+                .py(8.0)
+                .radius(p.k.radius.md)
+                .color(p.k.c.surface_base)
+                .border(p.hair, p.k.c.border_weak)
+                .child(
+                    text("Sign in with Google for Khmer + English")
+                        .font(p.k.ty.caption())
+                        .color(p.muted()),
+                )
+                .child(
+                    Button::new("Sign in with Google")
+                        .variant(ButtonVariant::Contrast)
+                        .on_press(|_: &mut super::super::Ui| {
+                            let _ = crate::antigravity::sign_in();
+                        })
+                        .build_push(p.k)
+                        .key("google-signin"),
+                )
+                .child(
+                    Button::new("Use on-device")
+                        .variant(ButtonVariant::Neutral)
+                        .on_press(|ui: &mut super::super::Ui| {
+                            ui.update(|s| {
+                                crate::labs::Feature::AntigravityDictation.set(s, false);
+                            });
+                        })
+                        .build_push(p.k)
+                        .key("google-skip"),
+                ),
+        );
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = p;
+    None
+}
+
 fn ready_page(p: Paint, s: &Onboard) -> El {
     let core = ready(
         p,
@@ -309,6 +354,7 @@ fn ready_page(p: Paint, s: &Onboard) -> El {
             .gap(20.0)
             .items_center()
             .child(core)
+            .children(google_ask(p))
             .children(
                 login_ask(
                     p,
@@ -816,6 +862,7 @@ fn try_page(p: Paint, s: &Onboard) -> El {
         .gap(22.0)
         .items_center()
         .child(head)
+        .children(s.live.is_some().then(|| google_ask(p)).flatten())
         .child(s.motion.staggered(stage, 1.0, 8.0))
         .child(
             s.motion.staggered(
