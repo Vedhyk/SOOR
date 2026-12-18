@@ -258,6 +258,8 @@ pub(crate) struct Paint {
     pub(super) icon_rows: Option<fn(&str) -> bool>,
     /// The row settings search just opened, shaded while it lands.
     pub(super) landing: Option<&'static str>,
+    /// The zoomed window viewport in view points, or `(0.0, 0.0)` off-window.
+    pub(super) viewport: (f32, f32),
 }
 
 impl Paint {
@@ -271,6 +273,7 @@ impl Paint {
             icons: true,
             icon_rows: None,
             landing: None,
+            viewport: (0.0, 0.0),
         }
     }
     /// The window gives each segment a groove, so a 6 pt track encloses a
@@ -304,6 +307,7 @@ impl Paint {
             icons: true,
             icon_rows: None,
             landing: None,
+            viewport: (0.0, 0.0),
         }
     }
 
@@ -716,7 +720,7 @@ pub(super) fn managed_row(
     glyph: Option<&'static rune::Icon>,
     title: &str,
 ) -> El {
-    let switch = managed_switch(p).a11y_hidden();
+    let switch = disabled_row_switch(p);
     let row = match glyph {
         Some(glyph) => icon_row(p, key, glyph, title, Some(super::managed_note()), switch),
         None => setting_row(p, key, title, Some(super::managed_note()), switch),
@@ -724,13 +728,18 @@ pub(super) fn managed_row(
     row.role("switch").checked(false).disabled(true)
 }
 
-/// An off switch that can't be turned on.
-pub(super) fn managed_switch(p: Paint) -> El {
-    rune_kit::Switch::new(false)
+/// OpenCode Desktop's compact switch, shared by rows and standalone controls.
+pub(super) fn switch(on: bool) -> Switch {
+    Switch::new(on).web()
+}
+
+pub(super) fn disabled_row_switch(p: Paint) -> El {
+    switch(false)
         .disabled(true)
         .build(p.k)
         .key("switch")
         .focusable(false)
+        .a11y_hidden()
 }
 
 /// A whole-row switch led by an icon.
@@ -873,7 +882,7 @@ pub(super) fn copy_row_tagged(
 /// assistive technology reads ([`pressable_row`]), so this one stays out of
 /// the tree.
 pub(super) fn row_switch(p: Paint, on: bool) -> El {
-    Switch::new(on)
+    switch(on)
         .build(p.k)
         .key("switch")
         .focusable(false)

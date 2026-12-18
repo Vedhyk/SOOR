@@ -177,12 +177,14 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                     p,
                     "signature-account",
                     &WAVE,
-                    "Google account",
-                    Some("Signed in with Google. Password recovery is handled by Google."),
+                    tr("Google account"),
+                    Some(tr(
+                        "Signed in with Google. Password recovery is handled by Google.",
+                    )),
                     button(
                         p,
                         "signature-signout",
-                        "Sign out",
+                        tr("Sign out"),
                         ButtonKind::Secondary,
                         |ui, _| {
                             ui.bilingual.notice = Some(if crate::antigravity::sign_out() {

@@ -858,7 +858,12 @@ fn run_processor_worker(
             &AtomicBool::new(false),
             crate::dictation::processor::Source::Dictation,
         );
-        processed.text = crate::smart_cleanup::finish(processed.text, &job.language, processing);
+        processed.text = crate::smart_cleanup::finish_with_context(
+            processed.text,
+            &job.language,
+            job.context.application.as_deref(),
+            processing,
+        );
         if let Some(observation) = &processed.observation
             && let Some(error) = &observation.fallback
         {

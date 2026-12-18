@@ -12,8 +12,9 @@
 // name anoma.ly, so dev.anoma.ly is never the indexed copy.
 import { ANDROID_DOWNLOAD_PATH, ANDROID_PREVIEW_URL, ANNOTATE_PATH, BASE_PATH, DEV_DOWNLOAD_PATH, DEV_NOTES_PATH, DEV_NOTES_URL, DOWNLOAD_PATH, FILES_PATH, IOS_PATH, MEETINGS_PATH, PRODUCTION_HOST, RELEASE_SERVICE, stripBase, withBase } from "./src/base"
 import { parseDevNotes, renderDevNotes } from "./src/dev-notes"
+import { handleLicenseApi, type LicenseEnv } from "./src/license"
 
-type Env = {
+type Env = LicenseEnv & {
   ASSETS: { fetch(request: Request): Promise<Response> }
   FILES: R2Bucket
   CANONICAL_HOST: string
@@ -67,6 +68,8 @@ async function respond(request: Request, env: Env): Promise<Response> {
   // The route also matches paths like /hexagon, which are not ours.
   const path = stripBase(url.pathname)
   if (path === undefined) return new Response("Not found", { status: 404 })
+  const licenseRes = await handleLicenseApi(request, path, env)
+  if (licenseRes) return licenseRes
   const assetUrl = new URL(url)
   // Docs are Markdown files served at clean paths, for agents to fetch.
   const doc = DOCS.get(path)

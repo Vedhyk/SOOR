@@ -17,6 +17,12 @@ pub(super) fn deliver_completed(
     history: Option<&History>,
     pending: &mut PendingSend,
 ) -> Result<String, String> {
+    if matches!(target, TranscriptionTarget::Paste)
+        && !completed.nothing
+        && crate::rune_ui::selection_pill::consume_voice_command(&completed.text)
+    {
+        return Ok(completed.text);
+    }
     let paste_started = Instant::now();
     let timings = completed.timings;
     let return_to = completed.return_to;

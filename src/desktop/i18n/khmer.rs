@@ -2,6 +2,7 @@
 pub(super) fn tr(source: &str) -> &str {
     match source {
         "Built for Khmer" => "បង្កើតឡើងសម្រាប់ភាសាខ្មែរ",
+        "Reset to {}" => "កំណត់ឡើងវិញទៅ {}",
         "On this computer" => "មានក្នុងម៉ាស៊ីននេះ",
         "On this computer · not tested by SOOR" => "មានក្នុងម៉ាស៊ីននេះ · សូរ មិនទាន់បានសាកល្បង",
         "Couldn't prepare this model" => "មិនអាចរៀបចំម៉ូដែលនេះបានទេ",
@@ -324,6 +325,31 @@ pub(super) fn tr(source: &str) -> &str {
         "Without SOOR" => "ពេលវាយអត្ថបទ",
         "With SOOR" => "ពេលប្រើ សូរ",
         "That's SOOR" => "នេះគឺ សូរ",
+        "Skills" => "ជំនាញ",
+        "Permissions needed" => "ត្រូវការសិទ្ធិអនុញ្ញាត",
+        "SOOR cannot record dictation until microphone access is restored." => {
+            "សូរ មិនអាចថតសំឡេងបានទេ រហូតដល់មានសិទ្ធិប្រើមីក្រូហ្វូន។"
+        }
+        "SOOR cannot recognize the dictation shortcut or paste into other apps." => {
+            "សូរ មិនអាចស្គាល់ផ្លូវកាត់ ឬបិទភ្ជាប់អត្ថបទទៅកម្មវិធីផ្សេងបានទេ។"
+        }
+        "Google account" => "គណនី Google",
+        "Signed in with Google. Password recovery is handled by Google." => {
+            "បានភ្ជាប់ជាមួយគណនី Google រួចហើយ។"
+        }
+        "Sign out" => "ចាកចេញ",
+        "Sign in with Google" => "ចូលជាមួយ Google",
+        "SOOR · Ready" => "សូរ · ត្រៀមខ្លួនរួចរាល់",
+        "SOOR · Action needed" => "សូរ · ត្រូវការការអនុញ្ញាត",
+        "Active engine: SOOR Signature · Selection Pill on" => {
+            "ម៉ាស៊ីនសកម្ម៖ SOOR Signature · ជំនួយការ Selection Pill បើក"
+        }
+        "Active engine: Cloud Scribe · Selection Pill on" => {
+            "ម៉ាស៊ីនសកម្ម៖ Cloud Scribe · ជំនួយការ Selection Pill បើក"
+        }
+        "Active engine: Local Khmer · Selection Pill on" => {
+            "ម៉ាស៊ីនសកម្ម៖ ម៉ូដែលលើម៉ាស៊ីន · ជំនួយការ Selection Pill បើក"
+        }
         _ => source,
     }
 }

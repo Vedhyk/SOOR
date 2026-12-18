@@ -94,8 +94,6 @@ mod overlays;
 mod paste_access;
 #[cfg(all(hex_capture, target_os = "macos"))]
 pub(crate) mod paste_picker;
-#[cfg(target_os = "macos")]
-pub(crate) mod selection_pill;
 mod picker;
 mod platform;
 mod platform_settings;
@@ -105,6 +103,8 @@ mod scenes;
 mod scrawl;
 #[cfg(hex_capture)]
 pub(crate) mod screenshot_thumbnail;
+#[cfg(target_os = "macos")]
+pub(crate) mod selection_pill;
 mod settings;
 mod shortcut_mode;
 mod shortcut_rule;
@@ -594,6 +594,7 @@ pub(crate) struct Ui {
     capture_folder: Option<crate::desktop::file_dialog::Pending>,
     modes: modes::ModesPane,
     bilingual: general::BilingualPane,
+    license: general::LicensePane,
     skills: general::SkillsPane,
     output: output::OutputPane,
     picker: picker::Picker,
@@ -607,6 +608,7 @@ pub(crate) struct Ui {
     meeting_audio: meetings::audio_source::Listing,
     #[cfg(hex_capture)]
     routing: scrawl::routing_rules::Routing,
+    window_scale: window_lifecycle::WindowScale,
     tour: Option<onboarding::Tour>,
     /// The new first run over the tour (Labs).
     first_run: Option<onboarding_kit::Onboard>,
@@ -752,6 +754,7 @@ impl Ui {
             capture_folder: None,
             modes,
             bilingual: Default::default(),
+            license: Default::default(),
             skills: Default::default(),
             output: output::OutputPane::default(),
             picker: picker::Picker::default(),
@@ -762,6 +765,7 @@ impl Ui {
             meeting_audio: meetings::audio_source::Listing::default(),
             #[cfg(hex_capture)]
             routing: scrawl::routing_rules::Routing::default(),
+            window_scale: window_lifecycle::WindowScale::default(),
             tour: None,
             first_run: None,
             platform: platform::PlatformState::new(platform::Capabilities::current()),
@@ -1512,6 +1516,7 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     {
         changed |= scrawl::routing_rules::poll(ui, clock, on_screen);
     }
+    window_lifecycle::sync_window_scale(ui, tx);
     changed | settings::advance_capture(ui, clock, tx)
 }
 
@@ -1519,9 +1524,15 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
 // View
 
 fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
+    let text_scale = cx.system_text_scale();
+    cx.zoom(text_scale);
+    ui.window_scale.observe(text_scale, cx.window_size());
     let dark = crate::labs::window_dark(&ui.settings.labs, cx.system_dark());
-    let p = controls::settings_paint(Paint::window(dark, cx.env().scale), ui)
-        .landing(find_popover::landing(ui));
+    let p = controls::settings_paint(
+        Paint::window(dark, cx.env().scale).viewport(cx.window_size()),
+        ui,
+    )
+    .landing(find_popover::landing(ui));
     #[cfg(hex_live_knobs)]
     let p = knobs::paint(p, ui);
     // The native title bar takes the window's background and light/dark mode,
@@ -1612,6 +1623,22 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
     } else {
         body
     };
+    let pane_key = if ui.labs_open {
+        "pane-labs"
+    } else {
+        ui.pane.key()
+    };
+    let pane_transition = rune::Transition::opacity().springs(rune::SpringPair::new(
+        rune::Spring::new(0.16, 0.0),
+        rune::Spring::new(0.10, 0.0),
+    ));
+    let body = col()
+        .key(pane_key)
+        .grow(1.0)
+        .shrink()
+        .min_h(0.0)
+        .transition(pane_transition)
+        .child(body);
     let panel = panel.child(body);
     // The OS window is the accessibility tree's root; this box adds nothing
     // to it.
@@ -1644,7 +1671,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
     if let Some(first_run) = onboarding_kit::live::overlay(ui, p, cx.is_reduced_motion()) {
         layer.push(first_run);
     }
-    find_popover::layer(ui, p, cx.layout_size("window"), &mut layer);
+    find_popover::layer(ui, p, window_lifecycle::viewport_size(cx), &mut layer);
     // A file drag shows over everything else in the window, the first run
     // included.
     layer.extend(drop_transcribe::overlay(ui, p));

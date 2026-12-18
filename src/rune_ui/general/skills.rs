@@ -112,9 +112,11 @@ pub(super) fn pane(ui: &Ui, p: Paint) -> El {
         .on_edit(edit_access(|ui: &mut Ui| &mut ui.skills.search))
         .build(p.k)
         .key("skills-search");
-    content = content
-        .child(search_bar)
-        .child(controls::card(p, "skills-library", filtered_rows(ui, p, &query)));
+    content = content.child(search_bar).child(controls::card(
+        p,
+        "skills-library",
+        filtered_rows(ui, p, &query),
+    ));
     settings_body(p, "skills-scroll", content)
 }
 
@@ -140,6 +142,34 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
         .gap(8.0)
         .child(button(
             p,
+            "skills-paste",
+            "Paste skill",
+            ButtonKind::Secondary,
+            |ui, _| {
+                if ui.skills.worker.is_some() {
+                    return;
+                }
+                let clip = arboard::Clipboard::new()
+                    .ok()
+                    .and_then(|mut cb| cb.get_text().ok())
+                    .unwrap_or_default();
+                if clip.trim().is_empty() {
+                    ui.skills.notice =
+                        Some("Copy a shared SOOR skill first, then click Paste skill.".into());
+                    return;
+                }
+                let (tx, rx) = mpsc::sync_channel(1);
+                ui.skills.worker = Some(rx);
+                ui.skills.notice = Some("Importing skill from clipboard…".into());
+                let _ = std::thread::Builder::new()
+                    .name("soor-skill-paste".into())
+                    .spawn(move || {
+                        let _ = tx.send(skills::import_from_markdown_text(&clip));
+                    });
+            },
+        ))
+        .child(button(
+            p,
             "skills-upload",
             "Upload .md…",
             ButtonKind::Secondary,
@@ -148,7 +178,11 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
         .child(button(
             p,
             "skills-new",
-            if ui.skills.creating { "Close" } else { "+ New skill" },
+            if ui.skills.creating {
+                "Close"
+            } else {
+                "+ New skill"
+            },
             ButtonKind::Secondary,
             |ui, _| {
                 ui.skills.creating = !ui.skills.creating;
@@ -248,7 +282,10 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
     for skill in items {
         let id_pin = skill.id.clone();
         let id_del = skill.id.clone();
+        let skill_md = skills::format_skill_markdown(&skill);
+        let skill_name_copy = skill.name.clone();
         let key = format!("skill-row-{}", skill.id);
+        let copy_key = format!("skill-copy-{}", skill.id);
         let pin_key = format!("skill-pin-{}", skill.id);
         let del_key = format!("skill-del-{}", skill.id);
         let desc = if !skill.description.is_empty() {
@@ -259,6 +296,23 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
         };
         let controls = row()
             .gap(6.0)
+            .child(button(
+                p,
+                &copy_key,
+                "Copy",
+                ButtonKind::Secondary,
+                move |ui, _| {
+                    let md = skill_md.clone();
+                    std::thread::spawn(move || {
+                        if let Ok(mut cb) = arboard::Clipboard::new() {
+                            let _ = cb.set_text(md);
+                        }
+                    });
+                    ui.skills.notice = Some(format!(
+                        "Copied \"{skill_name_copy}\" — share in Telegram or Paste skill in SOOR."
+                    ));
+                },
+            ))
             .child(button(
                 p,
                 &pin_key,
@@ -280,7 +334,43 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
                 },
             ));
         rows.push(
-            icon_row(p, &key, &LANGUAGES, &skill.name, Some(desc.as_str()), controls).into(),
+            icon_row(
+                p,
+                &key,
+                &LANGUAGES,
+                &skill.name,
+                Some(desc.as_str()),
+                controls,
+            )
+            .into(),
+        );
+    }
+
+    if query.is_empty() && ui.skills.items.len() < 8 {
+        rows.push(
+            icon_row(
+                p,
+                "skills-restore-defaults",
+                &LANGUAGES,
+                "Khmer starter pack",
+                Some("Restore any removed built-in Khmer & bilingual skills."),
+                button(
+                    p,
+                    "skills-restore-btn",
+                    "Restore defaults",
+                    ButtonKind::Secondary,
+                    |ui, _| {
+                        let count = skills::restore_starter_pack();
+                        refresh(ui);
+                        ui.skills.notice = Some(if count > 0 {
+                            format!("Restored {count} built-in skill(s).")
+                        } else {
+                            "All built-in Khmer skills are already installed.".into()
+                        });
+                    },
+                ),
+            )
+            .into(),
         );
     }
 

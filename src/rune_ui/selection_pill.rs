@@ -17,13 +17,11 @@ use std::time::{Duration, Instant};
 
 use objc2_app_kit::{NSEvent, NSWorkspace};
 use rune::{
-    Anim, Cursor, Cx, El, Icon, Key, KeyEvent, KeyPolicy, OverlayHandle, OverlayInput,
+    Anim, Cursor, Cx, El, Icon, Key, KeyEvent, KeyPolicy, LoopSpec, OverlayHandle, OverlayInput,
     OverlayLevel, OverlayOptions, OverlayPlacement, OverlaySpec, ScrollSpec, Spring, SpringPair,
-    TextEdit, Transition, Tx, col, row, text,
+    TextEdit, Transition, Tx, col, el, row, text,
 };
-use rune_kit::{
-    Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, Loader, TextInput,
-};
+use rune_kit::{Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, TextInput};
 
 use super::controls::{CAPSULE, METRICS, PushSize, soor::ANGKOR_MARK};
 use super::glass;
@@ -31,7 +29,7 @@ use crate::continuation::InputActivity;
 use crate::quick_actions::QuickAction;
 
 const TRIGGER_SIZE: f32 = 24.0;
-const MENU_W: f32 = 192.0;
+const MENU_W: f32 = 228.0;
 const LOADING_W: f32 = 176.0;
 const LOADING_H: f32 = CAPSULE.header_h;
 const CARD_W: f32 = 356.0;
@@ -94,15 +92,93 @@ static ICON_HIDE: Icon = Icon {
     body: "<path d=\"M2 8s2.3-4 6-4 6 4 6 4-2.3 4-6 4-6-4-6-4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M3 13 13 3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\"/>",
 };
 
+static ICON_MIC: Icon = Icon {
+    name: "soor-pill-mic",
+    view: 16.0,
+    body: "<rect x=\"5.75\" y=\"2.25\" width=\"4.5\" height=\"7.5\" rx=\"2.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M3.5 7.75a4.5 4.5 0 0 0 9 0M8 12.25v1.75M5.75 14h4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\"/>",
+};
+
 #[derive(Clone, Debug, PartialEq)]
 enum Stage {
     Hidden,
     Trigger,
     Menu,
     Skills,
+    Listening,
     Loading { action: String },
     Result { title: String, text: String },
     Error { message: String },
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum AppContext {
+    #[default]
+    General,
+    Mail,
+    Chat,
+    CodeOrAi,
+    Document,
+}
+
+impl AppContext {
+    fn from_bundle_id(bundle: Option<&str>) -> Self {
+        let Some(raw) = bundle else {
+            return Self::General;
+        };
+        let b = raw.to_ascii_lowercase();
+        if b.contains("mail")
+            || b.contains("outlook")
+            || b.contains("superhuman")
+            || b.contains("mimestream")
+            || b.contains("thunderbird")
+        {
+            Self::Mail
+        } else if b.contains("telegram")
+            || b.contains("slack")
+            || b.contains("discord")
+            || b.contains("whatsapp")
+            || b.contains("messenger")
+            || b.contains("facebook.archon")
+            || b.contains("mobilesms")
+            || b.contains("wechat")
+        {
+            Self::Chat
+        } else if b.contains("vscode")
+            || b.contains("230313mzl4w4u92") // Cursor
+            || b.contains("zed")
+            || b.contains("terminal")
+            || b.contains("iterm")
+            || b.contains("ghostty")
+            || b.contains("warp")
+            || b.contains("xcode")
+            || b.contains("jetbrains")
+            || b.contains("openai.chat")
+            || b.contains("claude")
+            || b.contains("antigravity")
+        {
+            Self::CodeOrAi
+        } else if b.contains("word")
+            || b.contains("pages")
+            || b.contains("notion")
+            || b.contains("obsidian")
+            || b.contains("apple.notes")
+            || b.contains("craft")
+        {
+            Self::Document
+        } else {
+            Self::General
+        }
+    }
+
+    fn preferred_skill_ids(self) -> &'static [&'static str] {
+        match self {
+            Self::Mail => &["client-email", "formal-khmer"],
+            Self::Chat => &["telegram-reply", "husband-to-wife"],
+            Self::CodeOrAi => &["prompt-polisher", "khmer-proofread"],
+            Self::Document => &["formal-khmer", "khmer-proofread", "summarize-khmer"],
+            Self::General => &[],
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -110,6 +186,7 @@ struct PillState {
     stage: Stage,
     selection: String,
     source_pid: i32,
+    app_context: AppContext,
     /// Global top-left origin (logical points, Y grows downward from primary top).
     origin: (f32, f32),
     screen_bounds: (f32, f32, f32, f32),
@@ -128,6 +205,7 @@ impl Default for PillState {
             stage: Stage::Hidden,
             selection: String::new(),
             source_pid: 0,
+            app_context: AppContext::General,
             origin: (200.0, 200.0),
             screen_bounds: (0.0, 0.0, 1440.0, 900.0),
             revision: 0,
@@ -143,6 +221,7 @@ impl Default for PillState {
 
 static HANDLE: OnceLock<OverlayHandle<PillState>> = OnceLock::new();
 static VISIBLE: AtomicBool = AtomicBool::new(false);
+static VOICE_COMMAND_ARMED: AtomicBool = AtomicBool::new(false);
 static LAST_BOUNDS: OnceLock<Mutex<(f32, f32, f32, f32)>> = OnceLock::new();
 static HIDDEN_PIDS: OnceLock<Mutex<HashSet<i32>>> = OnceLock::new();
 
@@ -184,13 +263,16 @@ fn point_inside_pill(global_x: f32, global_y_top: f32) -> bool {
 }
 
 fn result_card_height(body: &str, followup_open: bool) -> f32 {
+    let has_khmer = body.chars().any(|c| matches!(c, '\u{1780}'..='\u{17ff}'));
+    let per_line = if has_khmer { 23.0 } else { 18.0 };
+    let chars_per_line = if has_khmer { 34 } else { 40 };
     let lines = body
         .lines()
-        .map(|l| (l.chars().count() / 40).max(1))
+        .map(|l| (l.chars().count() / chars_per_line).max(1))
         .sum::<usize>()
         .max(3);
     let extra = if followup_open { 38.0 } else { 0.0 };
-    (112.0 + lines as f32 * 18.0 + extra).clamp(CARD_MIN_H, CARD_MAX_H)
+    (116.0 + lines as f32 * per_line + extra).clamp(CARD_MIN_H, CARD_MAX_H)
 }
 
 fn built_in_menu_entries() -> Vec<(&'static Icon, &'static str, QuickAction)> {
@@ -220,7 +302,12 @@ fn visible_menu_rows(state: &PillState) -> Vec<(Option<&'static Icon>, String, Q
         let mut items: Vec<(Option<&'static Icon>, String, QuickAction)> = state
             .skills
             .iter()
-            .filter(|s| needle.is_empty() || s.name.to_ascii_lowercase().contains(&needle))
+            .filter(|s| {
+                needle.is_empty()
+                    || s.name.to_ascii_lowercase().contains(&needle)
+                    || s.id.to_ascii_lowercase().contains(&needle)
+                    || s.description.to_ascii_lowercase().contains(&needle)
+            })
             .map(|s| (Some(&ICON_SPARKLE), s.name.clone(), custom_action(s)))
             .collect();
         for (icon, label, action) in built_in_menu_entries() {
@@ -231,13 +318,34 @@ fn visible_menu_rows(state: &PillState) -> Vec<(Option<&'static Icon>, String, Q
         return items.into_iter().take(8).collect();
     }
 
-    let mut items: Vec<(Option<&'static Icon>, String, QuickAction)> = state
-        .skills
-        .iter()
-        .filter(|s| s.pinned)
-        .take(3)
-        .map(|s| (Some(&ICON_SPARKLE), s.name.clone(), custom_action(s)))
-        .collect();
+    let mut chosen_ids: Vec<&str> = Vec::with_capacity(3);
+    let mut items: Vec<(Option<&'static Icon>, String, QuickAction)> = Vec::with_capacity(8);
+    for pref_id in state.app_context.preferred_skill_ids() {
+        if items.len() >= 2 {
+            break;
+        }
+        if let Some(skill) = state.skills.iter().find(|s| s.id == *pref_id) {
+            chosen_ids.push(skill.id.as_str());
+            items.push((
+                Some(&ICON_SPARKLE),
+                skill.name.clone(),
+                custom_action(skill),
+            ));
+        }
+    }
+    for skill in state.skills.iter().filter(|s| s.pinned) {
+        if items.len() >= 3 {
+            break;
+        }
+        if !chosen_ids.contains(&skill.id.as_str()) {
+            chosen_ids.push(skill.id.as_str());
+            items.push((
+                Some(&ICON_SPARKLE),
+                skill.name.clone(),
+                custom_action(skill),
+            ));
+        }
+    }
     for (icon, label, action) in [
         (&ICON_SPARKLE, "Improve Prompt", QuickAction::ImprovePrompt),
         (&ICON_RETRY, "Proofread", QuickAction::Proofread),
@@ -263,6 +371,7 @@ fn stage_size(state: &PillState, stage: &Stage) -> (f32, f32) {
             let count = (state.skills.len() + 2).min(10);
             (MENU_W, menu_height(count))
         }
+        Stage::Listening => (228.0, LOADING_H),
         Stage::Loading { .. } => (LOADING_W, LOADING_H),
         Stage::Result { text, .. } => (CARD_W, result_card_height(text, state.followup_open)),
         Stage::Error { .. } => (CARD_W, ERROR_H),
@@ -327,6 +436,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
 fn show_trigger(
     selection: String,
     source_pid: i32,
+    app_context: AppContext,
     origin: (f32, f32),
     screen_bounds: (f32, f32, f32, f32),
 ) {
@@ -339,6 +449,7 @@ fn show_trigger(
         state.stage = Stage::Trigger;
         state.selection = selection;
         state.source_pid = source_pid;
+        state.app_context = app_context;
         state.origin = origin;
         state.screen_bounds = screen_bounds;
         state.ask_draft = TextEdit::default();
@@ -349,13 +460,84 @@ fn show_trigger(
     });
 }
 
+/// Opens the floating SOOR AI quick-action menu directly beside the cursor with
+/// text recognized by Screenshot OCR, enabling instant Translate, Summarize,
+/// Explain, and custom Skill Library actions on non-selectable screen regions.
+pub(crate) fn show_menu_for_ocr(text: String) {
+    if text.trim().chars().count() < MIN_SELECTION_CHARS {
+        return;
+    }
+    let Some(handle) = HANDLE.get() else { return };
+    let pt = NSEvent::mouseLocation();
+    let cocoa_pt = (pt.x, pt.y);
+    let (primary_h, screen_bounds) = screen_bounds_for_point(cocoa_pt);
+    let front = NSWorkspace::sharedWorkspace().frontmostApplication();
+    let source_pid = front
+        .as_ref()
+        .map(|app| app.processIdentifier())
+        .unwrap_or(0);
+    let app_context = AppContext::from_bundle_id(
+        front
+            .as_ref()
+            .and_then(|app| app.bundleIdentifier())
+            .map(|b| b.to_string())
+            .as_deref(),
+    );
+    let skills = crate::skills::load_skills();
+    let origin = place_near_release_point(
+        cocoa_pt,
+        cocoa_pt,
+        (MENU_W, menu_height(skills.len().min(6))),
+        primary_h,
+        screen_bounds,
+    );
+    VISIBLE.store(true, Ordering::Relaxed);
+    handle.show();
+    handle.update(move |state, _| {
+        state.revision = state.revision.wrapping_add(1);
+        state.selection = text;
+        state.source_pid = source_pid;
+        state.app_context = app_context;
+        state.origin = origin;
+        state.screen_bounds = screen_bounds;
+        state.ask_draft = TextEdit::default();
+        state.followup_draft = TextEdit::default();
+        state.followup_open = false;
+        state.copied = false;
+        state.skills = skills;
+        set_stage(state, Stage::Menu);
+    });
+}
+
 fn set_stage(state: &mut PillState, next: Stage) {
+    VOICE_COMMAND_ARMED.store(matches!(next, Stage::Listening), Ordering::Release);
     let size = stage_size(state, &next);
     state.stage = next;
     sync_placement(state.origin, size, state.screen_bounds);
 }
 
+/// If the Selection Pill is armed for a voice command, consumes `spoken` and
+/// executes it as an AI instruction on the currently highlighted `<selection>`,
+/// returning `true` so normal dictation does not overwrite the selection.
+pub(crate) fn consume_voice_command(spoken: &str) -> bool {
+    let command = spoken.trim();
+    if command.is_empty() || !VOICE_COMMAND_ARMED.swap(false, Ordering::AcqRel) {
+        return false;
+    }
+    let Some(handle) = HANDLE.get() else {
+        return false;
+    };
+    let command = command.to_string();
+    handle.update(move |state, _| {
+        if matches!(state.stage, Stage::Listening) && !state.selection.trim().is_empty() {
+            run_action(state, QuickAction::Ask(command));
+        }
+    });
+    true
+}
+
 fn hide_pill() {
+    VOICE_COMMAND_ARMED.store(false, Ordering::Release);
     if !VISIBLE.swap(false, Ordering::Relaxed) {
         return;
     }
@@ -509,6 +691,19 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 })
                 .build(p.k)
                 .key("pill-ask-input");
+            let ask_row = row()
+                .w_full()
+                .gap(4.0)
+                .center_y()
+                .child(row().grow(1.0).min_w(0.0).child(ask_input))
+                .child(
+                    IconButton::new(&ICON_MIC)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Speak command (Option)")
+                        .on_press(|s: &mut PillState| set_stage(s, Stage::Listening))
+                        .build(p.k),
+                );
             let divider = row().w_full().h(p.hair).fill(p.k.c.border_weak);
             let mut content = col()
                 .key("pill-menu")
@@ -516,7 +711,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .px(CAPSULE.row_inset)
                 .py(CAPSULE.row_inset)
                 .w(MENU_W)
-                .child(ask_input);
+                .child(ask_row);
             for (icon, label, action) in rows {
                 content = content.child(menu_item(icon, label, action));
             }
@@ -602,7 +797,54 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .child(list);
             dress_card(content, CAPSULE.radius, h).transition(panel_transition(reduced))
         }
+        Stage::Listening => {
+            let mut dots = row().gap(3.0).center_y();
+            for i in 0..3 {
+                let phase = i as f64 * 0.18;
+                dots = dots.child(
+                    el().w(4.0)
+                        .h(4.0)
+                        .radius(2.0)
+                        .fill(p.accent())
+                        .looping(LoopSpec::opacity(0.95, phase, 1.0, 0.25)),
+                );
+            }
+            let content = row()
+                .key("pill-listening")
+                .w(228.0)
+                .h(LOADING_H)
+                .px(10.0)
+                .gap(6.0)
+                .center_y()
+                .child(dots)
+                .child(
+                    text("Hold Option & speak…")
+                        .font(p.strong())
+                        .color(p.text()),
+                )
+                .child(row().grow(1.0))
+                .child(
+                    IconButton::new(p.k.glyph.close)
+                        .variant(IconButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .label("Cancel voice command")
+                        .on_press(|s: &mut PillState| set_stage(s, Stage::Menu))
+                        .build(p.k),
+                );
+            dress_card(content, LOADING_H * 0.5, LOADING_H).transition(panel_transition(reduced))
+        }
         Stage::Loading { action } => {
+            let mut dots = row().gap(3.0).center_y();
+            for i in 0..5 {
+                let phase = i as f64 * 0.14;
+                dots = dots.child(
+                    el().w(4.0)
+                        .h(4.0)
+                        .radius(2.0)
+                        .fill(p.accent())
+                        .looping(LoopSpec::opacity(1.1, phase, 1.0, 0.22)),
+                );
+            }
             let content = row()
                 .key("pill-loading")
                 .w(LOADING_W)
@@ -610,7 +852,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .px(12.0)
                 .gap(8.0)
                 .center_y()
-                .child(Loader::new().build(p.k))
+                .child(dots)
                 .child(text(format!("{action}…")).font(p.strong()).color(p.text()));
             dress_card(content, LOADING_H * 0.5, LOADING_H).transition(panel_transition(reduced))
         }
@@ -886,7 +1128,7 @@ fn spawn_selection_watcher() {
 
                     if dist > 8.0 || is_double_click {
                         std::thread::sleep(Duration::from_millis(75));
-                        if let Some((pid, primary_h, screen_bounds)) =
+                        if let Some((pid, app_context, primary_h, screen_bounds)) =
                             active_foreign_app_and_screen(own_pid, release_pt)
                             && !is_app_hidden(pid)
                         {
@@ -906,7 +1148,7 @@ fn spawn_selection_watcher() {
                                     primary_h,
                                     screen_bounds,
                                 );
-                                show_trigger(selected, pid, origin, screen_bounds);
+                                show_trigger(selected, pid, app_context, origin, screen_bounds);
                             }
                         }
                     } else if VISIBLE.load(Ordering::Relaxed) {
@@ -934,15 +1176,7 @@ unsafe extern "C" {
     ) -> i32;
 }
 
-fn active_foreign_app_and_screen(
-    own_pid: i32,
-    cocoa_pt: (f64, f64),
-) -> Option<(i32, f64, (f32, f32, f32, f32))> {
-    let front = NSWorkspace::sharedWorkspace().frontmostApplication()?;
-    let pid = front.processIdentifier();
-    if pid == own_pid || pid <= 0 {
-        return None;
-    }
+fn screen_bounds_for_point(cocoa_pt: (f64, f64)) -> (f64, (f32, f32, f32, f32)) {
     // SAFETY: CoreGraphics display queries are thread-safe.
     let main_bounds = unsafe { CGDisplayBounds(CGMainDisplayID()) };
     let primary_h = main_bounds.size.height;
@@ -958,8 +1192,7 @@ fn active_foreign_app_and_screen(
     } else {
         main_bounds
     };
-    Some((
-        pid,
+    (
         primary_h,
         (
             bounds.origin.x as f32,
@@ -967,7 +1200,22 @@ fn active_foreign_app_and_screen(
             bounds.size.width as f32,
             bounds.size.height as f32,
         ),
-    ))
+    )
+}
+
+fn active_foreign_app_and_screen(
+    own_pid: i32,
+    cocoa_pt: (f64, f64),
+) -> Option<(i32, AppContext, f64, (f32, f32, f32, f32))> {
+    let front = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+    let pid = front.processIdentifier();
+    if pid == own_pid || pid <= 0 {
+        return None;
+    }
+    let app_context =
+        AppContext::from_bundle_id(front.bundleIdentifier().map(|b| b.to_string()).as_deref());
+    let (primary_h, screen_bounds) = screen_bounds_for_point(cocoa_pt);
+    Some((pid, app_context, primary_h, screen_bounds))
 }
 
 #[cfg(test)]
@@ -995,6 +1243,71 @@ mod tests {
             screen,
         );
         assert_eq!(y_up, 350.0 - TRIGGER_SIZE - CURSOR_GAP);
+    }
+
+    #[test]
+    fn ocr_menu_ignores_short_text_and_uninstalled_handle() {
+        show_menu_for_ocr("hi".into());
+        show_menu_for_ocr("Screenshot OCR text ready for SOOR AI".into());
+        assert!(!VISIBLE.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn app_context_bubbles_relevant_skill_to_top() {
+        assert_eq!(
+            AppContext::from_bundle_id(Some("ru.keepcoder.Telegram")),
+            AppContext::Chat
+        );
+        assert_eq!(
+            AppContext::from_bundle_id(Some("com.apple.mail")),
+            AppContext::Mail
+        );
+        assert_eq!(
+            AppContext::from_bundle_id(Some("com.microsoft.VSCode")),
+            AppContext::CodeOrAi
+        );
+        assert_eq!(
+            AppContext::from_bundle_id(Some("notion.id")),
+            AppContext::Document
+        );
+
+        let mut state = PillState::default();
+        state.app_context = AppContext::CodeOrAi;
+        state.skills = vec![
+            crate::skills::UserSkill {
+                id: "telegram-reply".into(),
+                name: "Telegram Quick Reply".into(),
+                description: "Warm chat reply".into(),
+                prompt: "Reply warmly".into(),
+                effort: crate::skills::SkillEffort::Low,
+                pinned: true,
+            },
+            crate::skills::UserSkill {
+                id: "prompt-polisher".into(),
+                name: "Prompt Polisher".into(),
+                description: "Structured English prompt".into(),
+                prompt: "Polish prompt".into(),
+                effort: crate::skills::SkillEffort::Medium,
+                pinned: false,
+            },
+        ];
+        let rows = visible_menu_rows(&state);
+        assert_eq!(rows[0].1, "Prompt Polisher");
+        assert_eq!(rows[1].1, "Telegram Quick Reply");
+
+        // Slash filter searches description as well as name
+        state.ask_draft.text = "/structured".into();
+        let filtered = visible_menu_rows(&state);
+        assert_eq!(filtered[0].1, "Prompt Polisher");
+    }
+
+    #[test]
+    fn voice_command_is_inert_when_not_armed_or_empty() {
+        VOICE_COMMAND_ARMED.store(false, Ordering::Release);
+        assert!(!consume_voice_command("translate to English"));
+        VOICE_COMMAND_ARMED.store(true, Ordering::Release);
+        assert!(!consume_voice_command("   "));
+        VOICE_COMMAND_ARMED.store(false, Ordering::Release);
     }
 
     #[test]

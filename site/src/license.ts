@@ -1,0 +1,348 @@
+// SOOR ABA PayWay / Bakong KHQR Licensing Backend (Cloudflare Worker module).
+//
+// Routes under `/hex/api/license/*`:
+// - GET  /hex/api/license/plans          -> Localized Cambodia (KHQR) & Global plans
+// - POST /hex/api/license/khqr/create    -> Creates pending order + EMVCo Bakong KHQR payload
+// - GET  /hex/api/license/khqr/status    -> Polls order status; returns Ed25519 license key once paid
+// - POST /hex/api/license/khqr/webhook   -> Verifies ABA PayWay/Bakong webhook HMAC and mints license
+// - POST /hex/api/license/verify         -> Verifies a SOOR-1 Ed25519 offline license key
+
+export type LicenseEnv = {
+  FILES?: R2Bucket
+  ABA_MERCHANT_ACCOUNT?: string
+  ABA_MERCHANT_NAME?: string
+  ABA_MERCHANT_CITY?: string
+  ABA_PAYWAY_WEBHOOK_SECRET?: string
+  LICENSE_SIGNING_SEED_HEX?: string
+}
+
+export type LicensePlan = {
+  id: "lifetime_kh" | "pro_monthly_kh" | "lifetime_global"
+  name: string
+  region: "KH" | "GLOBAL"
+  amountUsd: number
+  amountKhr: number
+  durationDays: number | null
+  paymentRail: "ABA_KHQR" | "CARD"
+}
+
+export const PLANS: readonly LicensePlan[] = [
+  {
+    id: "lifetime_kh",
+    name: "SOOR Lifetime (Cambodia Early Bird)",
+    region: "KH",
+    amountUsd: 9.99,
+    amountKhr: 40_000,
+    durationDays: null,
+    paymentRail: "ABA_KHQR",
+  },
+  {
+    id: "pro_monthly_kh",
+    name: "SOOR Pro Monthly (Cambodia)",
+    region: "KH",
+    amountUsd: 1.99,
+    amountKhr: 8_000,
+    durationDays: 30,
+    paymentRail: "ABA_KHQR",
+  },
+  {
+    id: "lifetime_global",
+    name: "SOOR Lifetime (International)",
+    region: "GLOBAL",
+    amountUsd: 29.0,
+    amountKhr: 116_000,
+    durationDays: null,
+    paymentRail: "CARD",
+  },
+] as const
+
+export type OrderRecord = {
+  orderId: string
+  planId: LicensePlan["id"]
+  deviceId: string
+  holder: string
+  amountUsd: number
+  amountKhr: number
+  currency: "USD" | "KHR"
+  khqrPayload: string
+  status: "pending" | "paid" | "expired"
+  createdAt: number
+  expiresAt: number
+  licenseKey?: string
+}
+
+export type LicenseClaims = {
+  plan: LicensePlan["id"]
+  order_id: string
+  issued_at: number
+  expires_at: number | null
+  holder: string
+}
+
+const ORDER_TTL_SECS = 15 * 60
+const memoryOrders = new Map<string, OrderRecord>()
+
+// Deterministic dev/test Ed25519 PKCS#8 wrapper prefix for a 32-byte raw seed (RFC 8410).
+const ED25519_PKCS8_PREFIX = new Uint8Array([
+  0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06,
+  0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
+])
+
+// Non-secret fallback test seed used ONLY when LICENSE_SIGNING_SEED_HEX is unset (local dev/tests).
+const DEV_TEST_SEED_HEX = "534f4f522d6465762d6c6963656e73652d736565642d323032362d6b68717221"
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.trim()
+  if (clean.length % 2 !== 0) throw new Error("Invalid hex length")
+  const out = new Uint8Array(clean.length / 2)
+  for (let i = 0; i < out.length; i++) {
+    out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16)
+  }
+  return out
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+}
+
+export function base64UrlEncode(bytes: Uint8Array): string {
+  let bin = ""
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
+}
+
+export function base64UrlDecode(input: string): Uint8Array {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((input.length + 3) % 4)
+  const bin = atob(padded)
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out
+}
+
+function tlv(tag: string, value: string): string {
+  const len = new TextEncoder().encode(value).length.toString().padStart(2, "0")
+  return `${tag}${len}${value}`
+}
+
+/** Standard EMVCo CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) used by NBC Bakong KHQR. */
+export function crc16Ccitt(data: string): string {
+  const bytes = new TextEncoder().encode(data)
+  let crc = 0xffff
+  for (const b of bytes) {
+    crc ^= b << 8
+    for (let i = 0; i < 8; i++) {
+      crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0")
+}
+
+/** Builds a dynamic EMVCo / NBC Bakong KHQR string for ABA / Bakong mobile banking apps. */
+export function buildBakongKhqr(params: {
+  merchantAccount: string
+  merchantName: string
+  merchantCity: string
+  amount: number
+  currency: "USD" | "KHR"
+  billNumber: string
+}): string {
+  const merchantInfo = tlv("00", params.merchantAccount)
+  const currencyCode = params.currency === "KHR" ? "116" : "840"
+  const amountStr = params.currency === "KHR" ? Math.round(params.amount).toString() : params.amount.toFixed(2)
+  const additionalData = tlv("01", params.billNumber) + tlv("07", "SOOR-APP")
+  const body =
+    tlv("00", "01") + // Payload Format Indicator
+    tlv("01", "12") + // Dynamic QR (one-time)
+    tlv("29", merchantInfo) + // Bakong Individual / Merchant Account
+    tlv("52", "5734") + // MCC: Computer Software Stores
+    tlv("53", currencyCode) +
+    tlv("54", amountStr) +
+    tlv("58", "KH") +
+    tlv("59", params.merchantName.slice(0, 25)) +
+    tlv("60", params.merchantCity.slice(0, 15)) +
+    tlv("62", additionalData) +
+    "6304"
+  return `${body}${crc16Ccitt(body)}`
+}
+
+async function importSigningKey(env: LicenseEnv): Promise<CryptoKey> {
+  const seedHex = env.LICENSE_SIGNING_SEED_HEX ?? DEV_TEST_SEED_HEX
+  const seed = hexToBytes(seedHex)
+  if (seed.length !== 32) throw new Error("LICENSE_SIGNING_SEED_HEX must be 32 bytes")
+  const pkcs8 = new Uint8Array(ED25519_PKCS8_PREFIX.length + 32)
+  pkcs8.set(ED25519_PKCS8_PREFIX, 0)
+  pkcs8.set(seed, ED25519_PKCS8_PREFIX.length)
+  return crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, false, ["sign"])
+}
+
+export async function signLicenseKey(claims: LicenseClaims, env: LicenseEnv = {}): Promise<string> {
+  const key = await importSigningKey(env)
+  const payloadBytes = new TextEncoder().encode(JSON.stringify(claims))
+  const payloadB64 = base64UrlEncode(payloadBytes)
+  const sigBuf = await crypto.subtle.sign("Ed25519", key, new TextEncoder().encode(payloadB64))
+  const sigB64 = base64UrlEncode(new Uint8Array(sigBuf))
+  return `SOOR-1.${payloadB64}.${sigB64}`
+}
+
+async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  )
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message))
+  return bytesToHex(new Uint8Array(sig))
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+async function saveOrder(env: LicenseEnv, order: OrderRecord): Promise<void> {
+  memoryOrders.set(order.orderId, order)
+  if (env.FILES) {
+    await env.FILES.put(`licenses/orders/${order.orderId}.json`, JSON.stringify(order), {
+      httpMetadata: { contentType: "application/json" },
+    })
+  }
+}
+
+async function loadOrder(env: LicenseEnv, orderId: string): Promise<OrderRecord | null> {
+  const cached = memoryOrders.get(orderId)
+  if (cached) return cached
+  if (env.FILES) {
+    const obj = await env.FILES.get(`licenses/orders/${orderId}.json`)
+    if (obj) {
+      const parsed = (await obj.json()) as OrderRecord
+      memoryOrders.set(orderId, parsed)
+      return parsed
+    }
+  }
+  return null
+}
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  })
+}
+
+export async function handleLicenseApi(request: Request, path: string, env: LicenseEnv): Promise<Response | null> {
+  if (!path.startsWith("/api/license")) return null
+
+  if (path === "/api/license/plans" && request.method === "GET") {
+    return json({ plans: PLANS })
+  }
+
+  if (path === "/api/license/khqr/create" && request.method === "POST") {
+    let body: { planId?: string; deviceId?: string; holder?: string; currency?: "USD" | "KHR" }
+    try {
+      body = (await request.json()) as typeof body
+    } catch {
+      return json({ error: "Invalid JSON body" }, 400)
+    }
+    const plan = PLANS.find((p) => p.id === (body.planId ?? "lifetime_kh"))
+    if (!plan) return json({ error: "Unknown planId" }, 400)
+
+    const now = Math.floor(Date.now() / 1000)
+    const rand = bytesToHex(crypto.getRandomValues(new Uint8Array(4))).toUpperCase()
+    const orderId = `SOOR-${now.toString(36).toUpperCase()}-${rand}`
+    const currency = body.currency === "KHR" ? "KHR" : "USD"
+    const amount = currency === "KHR" ? plan.amountKhr : plan.amountUsd
+
+    const khqrPayload = buildBakongKhqr({
+      merchantAccount: env.ABA_MERCHANT_ACCOUNT ?? "soor@abaa",
+      merchantName: env.ABA_MERCHANT_NAME ?? "SOOR Khmer Voice",
+      merchantCity: env.ABA_MERCHANT_CITY ?? "Phnom Penh",
+      amount,
+      currency,
+      billNumber: orderId,
+    })
+
+    const order: OrderRecord = {
+      orderId,
+      planId: plan.id,
+      deviceId: (body.deviceId ?? "anonymous").slice(0, 64),
+      holder: (body.holder ?? "SOOR User").slice(0, 64),
+      amountUsd: plan.amountUsd,
+      amountKhr: plan.amountKhr,
+      currency,
+      khqrPayload,
+      status: "pending",
+      createdAt: now,
+      expiresAt: now + ORDER_TTL_SECS,
+    }
+    await saveOrder(env, order)
+    return json(order, 201)
+  }
+
+  if (path === "/api/license/khqr/status" && request.method === "GET") {
+    const orderId = new URL(request.url).searchParams.get("orderId")?.trim()
+    if (!orderId) return json({ error: "Missing orderId" }, 400)
+    const order = await loadOrder(env, orderId)
+    if (!order) return json({ error: "Order not found" }, 404)
+    const now = Math.floor(Date.now() / 1000)
+    if (order.status === "pending" && now > order.expiresAt) {
+      order.status = "expired"
+      await saveOrder(env, order)
+    }
+    return json({
+      orderId: order.orderId,
+      planId: order.planId,
+      status: order.status,
+      expiresAt: order.expiresAt,
+      licenseKey: order.licenseKey ?? null,
+    })
+  }
+
+  if (path === "/api/license/khqr/webhook" && request.method === "POST") {
+    const rawBody = await request.text()
+    const secret = env.ABA_PAYWAY_WEBHOOK_SECRET
+    if (secret) {
+      const provided = request.headers.get("X-SOOR-Signature") ?? request.headers.get("X-PayWay-Signature") ?? ""
+      const expected = await hmacSha256Hex(secret, rawBody)
+      if (!timingSafeEqual(provided.toLowerCase(), expected.toLowerCase())) {
+        return json({ error: "Invalid webhook signature" }, 401)
+      }
+    }
+    let payload: { orderId?: string; status?: string }
+    try {
+      payload = JSON.parse(rawBody) as typeof payload
+    } catch {
+      return json({ error: "Invalid JSON" }, 400)
+    }
+    const orderId = payload.orderId?.trim()
+    if (!orderId) return json({ error: "Missing orderId" }, 400)
+    const order = await loadOrder(env, orderId)
+    if (!order) return json({ error: "Order not found" }, 404)
+
+    if (payload.status === "paid" || payload.status === "APPROVED" || payload.status === "0") {
+      if (!order.licenseKey) {
+        const plan = PLANS.find((p) => p.id === order.planId) ?? PLANS[0]
+        const now = Math.floor(Date.now() / 1000)
+        const claims: LicenseClaims = {
+          plan: plan.id,
+          order_id: order.orderId,
+          issued_at: now,
+          expires_at: plan.durationDays ? now + plan.durationDays * 86_400 : null,
+          holder: order.holder,
+        }
+        order.licenseKey = await signLicenseKey(claims, env)
+      }
+      order.status = "paid"
+      await saveOrder(env, order)
+    }
+    return json({ ok: true, orderId: order.orderId, status: order.status })
+  }
+
+  return json({ error: "Not found" }, 404)
+}

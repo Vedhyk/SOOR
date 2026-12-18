@@ -92,11 +92,9 @@ impl QuickAction {
 
     fn agy_profile(&self) -> (&'static str, &'static str) {
         match self {
-            Self::Proofread
-            | Self::Rewrite
-            | Self::Translate
-            | Self::Summarize
-            | Self::Explain => ("gemini-4-hydrogen-low", "low"),
+            Self::Proofread | Self::Rewrite | Self::Translate | Self::Summarize | Self::Explain => {
+                ("gemini-4-hydrogen-low", "low")
+            }
             Self::WriteEmail | Self::ImprovePrompt | Self::Ask(_) => {
                 ("gemini-4-hydrogen-medium", "medium")
             }
@@ -151,8 +149,10 @@ pub fn run_with_timeout(
         return Ok(post_process(out));
     }
 
-    Err("No free AI backend available. Sign in with Google in Settings or configure an endpoint."
-        .into())
+    Err(
+        "No free AI backend available. Sign in with Google in Settings or configure an endpoint."
+            .into(),
+    )
 }
 
 fn post_process(raw: String) -> String {
@@ -195,7 +195,12 @@ fn run_free_cli(action: &QuickAction, selection: &str, timeout: Duration) -> Opt
     let _ = std::fs::create_dir_all(&scratch);
 
     if let Some(gemini) = find_cli("gemini")
-        && let Some(out) = exec_cli_prompt(&gemini, &["-p", &prompt, "--output-format", "text"], &scratch, timeout)
+        && let Some(out) = exec_cli_prompt(
+            &gemini,
+            &["-p", &prompt, "--output-format", "text"],
+            &scratch,
+            timeout,
+        )
     {
         return Some(out);
     }
@@ -425,11 +430,26 @@ mod tests {
 
     #[test]
     fn selects_fast_low_or_medium_effort_per_action() {
-        assert_eq!(QuickAction::Rewrite.agy_profile(), ("gemini-4-hydrogen-low", "low"));
-        assert_eq!(QuickAction::Translate.agy_profile(), ("gemini-4-hydrogen-low", "low"));
-        assert_eq!(QuickAction::Summarize.agy_profile(), ("gemini-4-hydrogen-low", "low"));
-        assert_eq!(QuickAction::WriteEmail.agy_profile(), ("gemini-4-hydrogen-medium", "medium"));
-        assert_eq!(QuickAction::ImprovePrompt.agy_profile(), ("gemini-4-hydrogen-medium", "medium"));
+        assert_eq!(
+            QuickAction::Rewrite.agy_profile(),
+            ("gemini-4-hydrogen-low", "low")
+        );
+        assert_eq!(
+            QuickAction::Translate.agy_profile(),
+            ("gemini-4-hydrogen-low", "low")
+        );
+        assert_eq!(
+            QuickAction::Summarize.agy_profile(),
+            ("gemini-4-hydrogen-low", "low")
+        );
+        assert_eq!(
+            QuickAction::WriteEmail.agy_profile(),
+            ("gemini-4-hydrogen-medium", "medium")
+        );
+        assert_eq!(
+            QuickAction::ImprovePrompt.agy_profile(),
+            ("gemini-4-hydrogen-medium", "medium")
+        );
         assert_eq!(
             QuickAction::Ask("test".into()).agy_profile(),
             ("gemini-4-hydrogen-medium", "medium")

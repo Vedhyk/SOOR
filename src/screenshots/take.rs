@@ -55,8 +55,9 @@ pub(super) fn copy_text(target: CaptureTarget, frozen: Option<FrozenDisplay>) {
     use crate::rune_ui::live_text::show_notice;
     use objc2_app_kit::NSPasteboard;
     use std::sync::atomic::AtomicU64;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
+    const OCR_TIMEOUT: Duration = Duration::from_secs(10);
     static LATEST: AtomicU64 = AtomicU64::new(0);
     if !crate::dev_build::is_dev_build() || !crate::labs::screenshots() {
         return;
@@ -69,35 +70,46 @@ pub(super) fn copy_text(target: CaptureTarget, frozen: Option<FrozenDisplay>) {
             objc2::rc::autoreleasepool(|_| {
                 let clipboard = NSPasteboard::generalPasteboard();
                 let before = clipboard.changeCount();
+                let deadline = Instant::now() + OCR_TIMEOUT;
+                let mut timed_out = false;
                 let result = (|| -> anyhow::Result<String> {
                     let (image, scale) = pixels(target, &source(target, frozen.as_ref())?, frozen)?;
                     let png = save::encode(image.width, image.height, &image.rgba, scale)?;
                     // The first Vision request can take seconds. Only show progress
                     // after capture, and let a newer clipboard action supersede it.
-                    std::thread::scope(|scope| {
-                        let (send, receive) = std::sync::mpsc::sync_channel(1);
-                        scope.spawn(move || {
+                    let (send, receive) = std::sync::mpsc::sync_channel(1);
+                    let _ = std::thread::Builder::new()
+                        .name("soor-vision-ocr".into())
+                        .spawn(move || {
                             let _ = send.send(crate::screenshot_ocr::recognize(&png));
                         });
-                        let mut wait = Duration::from_millis(500);
-                        loop {
-                            match receive.recv_timeout(wait) {
-                                Ok(result) => return result,
-                                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                                    anyhow::bail!("text recognition stopped")
+                    let mut wait = Duration::from_millis(500);
+                    loop {
+                        let remaining = deadline.saturating_duration_since(Instant::now());
+                        if remaining.is_zero() {
+                            timed_out = true;
+                            anyhow::bail!("text recognition timed out");
+                        }
+                        match receive.recv_timeout(wait.min(remaining)) {
+                            Ok(result) => return result,
+                            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                                anyhow::bail!("text recognition stopped")
+                            }
+                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                                if Instant::now() >= deadline {
+                                    timed_out = true;
+                                    anyhow::bail!("text recognition timed out");
                                 }
-                                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                                    if LATEST.load(Ordering::Acquire) == generation
-                                        && crate::labs::screenshots()
-                                        && clipboard.changeCount() == before
-                                    {
-                                        notice("Reading text…");
-                                    }
-                                    wait = Duration::from_millis(1800);
+                                if LATEST.load(Ordering::Acquire) == generation
+                                    && crate::labs::screenshots()
+                                    && clipboard.changeCount() == before
+                                {
+                                    notice("Reading text…");
                                 }
+                                wait = Duration::from_millis(1800);
                             }
                         }
-                    })
+                    }
                 })();
                 if LATEST.load(Ordering::Acquire) != generation
                     || !crate::labs::screenshots()
@@ -110,8 +122,10 @@ pub(super) fn copy_text(target: CaptureTarget, frozen: Option<FrozenDisplay>) {
                     Ok(text)
                         if scrawl_capture::handoff::copy_string_to_clipboard(&text).is_ok() =>
                     {
-                        notice("Copied")
+                        notice("Copied");
+                        crate::rune_ui::selection_pill::show_menu_for_ocr(text);
                     }
+                    _ if timed_out => notice("Reading text took too long. Try again."),
                     _ => notice("Couldn't copy"),
                 }
             })

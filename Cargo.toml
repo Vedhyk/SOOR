@@ -81,6 +81,7 @@ color-eyre = "0.6.5"
 cpal = "0.18.2"
 ctrlc = "3.5.2"
 dirs = "7.0.0"
+ed25519-dalek = { version = "2.2.0", default-features = false, features = ["std"] }
 ferrous-opencc = "0.4.0"
 # Inflates the cleanup tagger's model archive (`dictation/cleanup/archive.rs`).
 # Already in Cargo.lock through `png`, so it adds no crate.
@@ -143,7 +144,6 @@ screencapturekit = { version = "=11.0.0", features = ["macos_15_0"] }
 # already depends on it, so this adds no crate to Cargo.lock.
 bitflags = "2.13.2"
 ctrlc = { version = "3.5.2", features = ["termination"] }
-ed25519-dalek = { version = "2.2.0", default-features = false, features = ["std"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 transcribe-cpp = { version = "=0.6.0", features = ["vulkan"] }
 # Referenced by `wayland_scanner::generate_interfaces!` in `src/linux/live_typing.rs`.

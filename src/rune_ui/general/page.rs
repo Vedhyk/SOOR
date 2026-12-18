@@ -7,8 +7,11 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     if rows_v2(ui) {
         return super::page_v2::pane(ui, p, layer);
     }
+    let permissions = os::permissions_section(ui, p);
+    let needs_permissions = permissions.is_some();
     let mut content = controls::page(p, "content")
-        .children(os::permissions_section(ui, p))
+        .child(signature_hero(ui, p, needs_permissions))
+        .children(permissions)
         .children(os::error_section(ui, p));
     if ui.platform.caps.listener_control {
         content = content.child(s::listener_card(ui, p).1);
@@ -18,6 +21,7 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     }
     content = content
         .child(basics(ui, p, layer))
+        .child(section(p, "license", tr("License"), license::rows(ui, p)))
         .child(section(
             p,
             "bilingual",
@@ -42,6 +46,89 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         content = content.child(section(p, "application", tr("Application"), application));
     }
     settings_body(p, "general-scroll", content)
+}
+
+/// Architectural Khmer-first status hero anchoring the top of General:
+/// Angkor Wat brass medallion, live pulsing status dot, active speech engine,
+/// and a calm 3-bar brass heartbeat wave.
+fn signature_hero(ui: &Ui, p: Paint, needs_permissions: bool) -> El {
+    let status_title = if needs_permissions {
+        tr("SOOR · Action needed")
+    } else {
+        tr("SOOR · Ready")
+    };
+    let subtitle = if ui.settings.labs.antigravity_dictation {
+        tr("Active engine: SOOR Signature · Selection Pill on")
+    } else if ui.settings.cloud_mode {
+        tr("Active engine: Cloud Scribe · Selection Pill on")
+    } else {
+        tr("Active engine: Local Khmer · Selection Pill on")
+    };
+    let dot_color = if needs_permissions {
+        p.k.c.danger.fg
+    } else {
+        p.accent()
+    };
+    let medallion = row()
+        .key("hero-medallion")
+        .w(36.0)
+        .h(36.0)
+        .radius(18.0)
+        .center()
+        .fill(p.k.c.bg_deep)
+        .border(p.hair, p.k.c.border_muted)
+        .child(rune::icon(&controls::soor::ANGKOR_MARK, 20.0).color(p.accent()));
+    let copy = col()
+        .key("hero-copy")
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .gap(2.0)
+        .child(
+            row()
+                .gap(8.0)
+                .center_y()
+                .child(p.branded(status_title).font(p.title()).color(p.text()))
+                .child(controls::pulsing_dot(dot_color)),
+        )
+        .child(text(subtitle).font(p.description()).color(p.muted()).wrap());
+    let wave = row()
+        .key("hero-wave")
+        .gap(3.0)
+        .center_y()
+        .child(
+            el().w(3.0)
+                .h(8.0)
+                .radius(1.5)
+                .fill(p.accent())
+                .looping(rune::LoopSpec::opacity(1.8, 0.0, 0.9, 0.25)),
+        )
+        .child(
+            el().w(3.0)
+                .h(14.0)
+                .radius(1.5)
+                .fill(p.accent())
+                .looping(rune::LoopSpec::opacity(1.8, 0.3, 1.0, 0.35)),
+        )
+        .child(
+            el().w(3.0)
+                .h(10.0)
+                .radius(1.5)
+                .fill(p.accent())
+                .looping(rune::LoopSpec::opacity(1.8, 0.6, 0.9, 0.25)),
+        );
+    row()
+        .key("soor-signature-hero")
+        .px(controls::METRICS.row_px)
+        .py(12.0)
+        .gap(12.0)
+        .center_y()
+        .radius(p.k.radius.lg)
+        .fill(p.k.c.surface_base)
+        .border_gradient(p.hair, p.accent(), p.k.c.border_muted)
+        .child(medallion)
+        .child(copy)
+        .child(wave)
 }
 
 pub(in crate::rune_ui) fn shows_keep_audio() -> bool {

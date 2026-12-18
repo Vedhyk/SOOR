@@ -954,6 +954,7 @@ fn interactive_try_stage(p: Paint, s: &Onboard) -> El {
     let warming = s.live.as_ref().is_some_and(|live| live.warming);
     let reopen = s.live.as_ref().is_some_and(|live| live.reopen);
     let editor = TextArea::new(&s.practice)
+        .label(tr("Practice dictation"))
         .placeholder(if s.dictated.hearing() || reopen {
             String::new()
         } else if warming {
@@ -983,6 +984,29 @@ fn interactive_try_stage(p: Paint, s: &Onboard) -> El {
     .build(p.k)
     .key("try-live-editor");
 
+    let khmer_try_prompt =
+        (!s.dictated.hearing() && s.practice.text.trim().is_empty()).then(|| {
+            row()
+            .key("try-khmer-sample")
+            .w(TRY_FIELD_W)
+            .px(12.0)
+            .py(8.0)
+            .gap(8.0)
+            .center_y()
+            .radius(p.k.radius.md)
+            .fill(p.k.c.bg_base)
+            .border(p.hair, p.k.c.border_weak)
+            .child(rune::icon(&crate::rune_ui::controls::soor::ANGKOR_MARK, 14.0).color(p.accent()))
+            .child(
+                text("សាកនិយាយ ១៥ វិនាទី៖ «សួស្ដី team, ថ្ងៃនេះយើងមាន meeting ម៉ោង ២ ដើម្បី review design ថ្មី»")
+                    .font(p.k.ty.body.lh(19.0))
+                    .color(p.muted())
+                    .wrap()
+                    .grow(1.0)
+                    .min_w(0.0),
+            )
+        });
+
     col()
         .key("try-stage")
         .w(TRY_W)
@@ -994,6 +1018,7 @@ fn interactive_try_stage(p: Paint, s: &Onboard) -> El {
                 .children(hud_el),
         )
         .child(editor)
+        .children(khmer_try_prompt)
         .children(s.live.as_ref().and_then(|live| live::hint(p, live)))
         .child(s.dictated.overlay(p, "dictated", &stage, s.now, reduced))
 }

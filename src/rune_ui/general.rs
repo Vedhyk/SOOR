@@ -30,15 +30,17 @@ use crate::transcription::models as transcription_models;
 mod bilingual;
 pub(in crate::rune_ui) mod chinese;
 pub(super) use bilingual::BilingualPane;
+mod license;
 mod model_switch;
 pub(in crate::rune_ui) mod my_languages;
 mod page;
 mod page_v2;
 mod shortcuts;
 mod skills;
+pub(super) use license::LicensePane;
 pub(super) use skills::SkillsPane;
 pub(super) fn poll_skills(ui: &mut Ui) -> bool {
-    skills::poll(ui)
+    skills::poll(ui) | license::poll(ui)
 }
 pub(in crate::rune_ui) fn skills_pane(ui: &Ui, p: Paint) -> El {
     skills::pane(ui, p)

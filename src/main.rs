@@ -68,6 +68,7 @@ mod keyboard;
 mod keyboard_input_sources;
 mod khmer_spacing;
 mod labs;
+mod license;
 #[cfg(target_os = "linux")]
 mod linux;
 mod local_api;
@@ -89,7 +90,6 @@ mod personal_commands;
 mod policy;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod quick_actions;
-mod skills;
 #[cfg(target_os = "macos")]
 mod recognition;
 mod rune_hud;
@@ -100,6 +100,7 @@ mod screenshot_ocr;
 mod screenshots;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod shortcut_pause;
+mod skills;
 mod smart_cleanup;
 #[cfg(target_os = "macos")]
 mod suppression;
