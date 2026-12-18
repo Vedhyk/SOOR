@@ -1,5 +1,6 @@
 use super::*;
 use crate::desktop::file_dialog::{self, Dialog, Filter, Pending, Target};
+use crate::rune_ui::settings_body;
 use crate::skills::{self, SkillEffort, UserSkill};
 use controls::button;
 use rune::{TextEdit, edit_access};
@@ -9,6 +10,7 @@ use std::sync::mpsc::{self, Receiver};
 pub(in crate::rune_ui) struct SkillsPane {
     loaded: bool,
     items: Vec<UserSkill>,
+    search: TextEdit,
     creating: bool,
     name_draft: TextEdit,
     prompt_draft: TextEdit,
@@ -23,6 +25,7 @@ impl Default for SkillsPane {
         Self {
             loaded: false,
             items: Vec::new(),
+            search: TextEdit::default(),
             creating: false,
             name_draft: TextEdit::default(),
             prompt_draft: TextEdit::default(),
@@ -99,14 +102,38 @@ fn choose_markdown(ui: &mut Ui) {
     ));
 }
 
-pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
-    let items = if ui.skills.loaded {
+pub(super) fn pane(ui: &Ui, p: Paint) -> El {
+    let mut content = controls::page(p, "skills-content");
+    let query = ui.skills.search.text.trim().to_ascii_lowercase();
+    let search_bar = TextInput::new(&ui.skills.search)
+        .leading_icon(p.k.glyph.search)
+        .width(None)
+        .placeholder("Search skills…")
+        .on_edit(edit_access(|ui: &mut Ui| &mut ui.skills.search))
+        .build(p.k)
+        .key("skills-search");
+    content = content
+        .child(search_bar)
+        .child(controls::card(p, "skills-library", filtered_rows(ui, p, &query)));
+    settings_body(p, "skills-scroll", content)
+}
+
+fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
+    let items: Vec<UserSkill> = if ui.skills.loaded {
         ui.skills.items.clone()
     } else if ui.live() {
         skills::load_skills()
     } else {
         Vec::new()
-    };
+    }
+    .into_iter()
+    .filter(|s| {
+        query.is_empty()
+            || s.name.to_ascii_lowercase().contains(query)
+            || s.description.to_ascii_lowercase().contains(query)
+            || s.prompt.to_ascii_lowercase().contains(query)
+    })
+    .collect();
 
     let mut rows = Vec::new();
     let header_controls = row()

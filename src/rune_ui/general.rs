@@ -40,6 +40,9 @@ pub(super) use skills::SkillsPane;
 pub(super) fn poll_skills(ui: &mut Ui) -> bool {
     skills::poll(ui)
 }
+pub(in crate::rune_ui) fn skills_pane(ui: &Ui, p: Paint) -> El {
+    skills::pane(ui, p)
+}
 
 /// Labs › More dictation shortcuts (macOS): General's extra shortcut rows.
 #[cfg(target_os = "macos")]

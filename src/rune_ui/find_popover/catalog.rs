@@ -92,6 +92,7 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
             match pane {
                 Pane::General => "settings preferences",
                 Pane::Output => "processing cleanup rewrite format",
+                Pane::Skills => "skills library prompt selection",
                 Pane::History => "dictations transcripts past previous",
                 Pane::Meetings => "calls recordings transcripts notes",
                 Pane::Modes => "apps prompts",

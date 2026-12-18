@@ -814,17 +814,25 @@ fn spawn_selection_watcher() {
                         if let Some((pid, primary_h, screen_bounds)) =
                             active_foreign_app_and_screen(own_pid, release_pt)
                             && !is_app_hidden(pid)
-                            && let Some(caret) = crate::accessibility::text_around_caret(pid)
-                            && caret.selected.trim().chars().count() >= MIN_SELECTION_CHARS
                         {
-                            let origin = place_near_release_point(
-                                down_pt,
-                                release_pt,
-                                (TRIGGER_SIZE, TRIGGER_SIZE),
-                                primary_h,
-                                screen_bounds,
-                            );
-                            show_trigger(caret.selected, pid, origin, screen_bounds);
+                            let hit = (release_pt.0 as f32, (primary_h - release_pt.1) as f32);
+                            let picked = crate::accessibility::selected_text(pid, Some(hit))
+                                .or_else(|| {
+                                    std::thread::sleep(Duration::from_millis(70));
+                                    crate::accessibility::selected_text(pid, Some(hit))
+                                });
+                            if let Some(selected) = picked
+                                && selected.trim().chars().count() >= MIN_SELECTION_CHARS
+                            {
+                                let origin = place_near_release_point(
+                                    down_pt,
+                                    release_pt,
+                                    (TRIGGER_SIZE, TRIGGER_SIZE),
+                                    primary_h,
+                                    screen_bounds,
+                                );
+                                show_trigger(selected, pid, origin, screen_bounds);
+                            }
                         }
                     } else if VISIBLE.load(Ordering::Relaxed) {
                         let primary_h = unsafe { CGDisplayBounds(CGMainDisplayID()).size.height };

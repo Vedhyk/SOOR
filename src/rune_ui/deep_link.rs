@@ -76,6 +76,7 @@ impl LabsLink {
 const PANES: &[(&str, Pane)] = &[
     ("general", Pane::General),
     ("output", Pane::Output),
+    ("skills", Pane::Skills),
     // Only while Labs › Modes editor shows it; otherwise `open` logs and
     // leaves the window where it was.
     ("modes", Pane::Modes),

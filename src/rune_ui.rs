@@ -1556,6 +1556,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Pane::VoiceFilter => (Vec::new(), fun::pane(ui, p)),
         Pane::HudLab => hud_lab::pane(ui, p),
         Pane::Activity => activity::pane(ui, p),
+        Pane::Skills => (Vec::new(), general::skills_pane(ui, p)),
         Pane::WhatsNew => (Vec::new(), whats_new::feed(ui, p)),
     };
     // A feature that is off names itself on its setup screen: no pane

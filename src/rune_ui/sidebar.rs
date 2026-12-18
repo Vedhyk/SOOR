@@ -82,6 +82,8 @@ pub(super) enum Pane {
     HudLab,
     /// Legacy event-log inspector scene (scene only).
     Activity,
+    /// User-customizable AI selection skills (`~/.config/soor/skills/*.md`).
+    Skills,
     WhatsNew,
 }
 
@@ -104,6 +106,7 @@ impl Pane {
         let caps = ui.platform.caps;
         match self {
             Pane::HudLab | Pane::Activity => false,
+            Pane::Skills => cfg!(target_os = "macos"),
             // Labs › Modes editor; scenes render the pane without the lab.
             Pane::Modes => ui.settings.labs.modes_editor,
             // An ordinary item on every OS even while off: the pane itself
@@ -153,6 +156,7 @@ impl Pane {
             Pane::VoiceFilter => tr("Voice Filter"),
             Pane::HudLab => "HUD Lab",
             Pane::Activity => tr("Activity"),
+            Pane::Skills => "Skills",
             Pane::WhatsNew => tr("What's new"),
         }
     }
@@ -173,6 +177,7 @@ impl Pane {
             Pane::VoiceFilter => "Voice Filter",
             Pane::HudLab => "HUD Lab",
             Pane::Activity => "Activity",
+            Pane::Skills => "Skills",
             Pane::WhatsNew => "What's new",
         }
     }
@@ -191,6 +196,7 @@ impl Pane {
             Pane::VoiceFilter => "nav-voice-filter",
             Pane::HudLab => "nav-hud-lab",
             Pane::Activity => "nav-activity",
+            Pane::Skills => "nav-skills",
             Pane::WhatsNew => "nav-whats-new",
         }
     }
@@ -209,6 +215,7 @@ impl Pane {
             Pane::VoiceFilter => &VOICE_FILTER_ICON,
             Pane::HudLab => &HUD_LAB_ICON,
             Pane::Activity => &ACTIVITY_ICON,
+            Pane::Skills => &MODES_ICON,
             Pane::WhatsNew => &icons::PLAIN_BOOK,
         }
     }

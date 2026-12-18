@@ -25,6 +25,12 @@ unsafe extern "C" {
         attribute: CfStringRef,
         value: *mut CfTypeRef,
     ) -> i32;
+    fn AXUIElementCopyElementAtPosition(
+        application: AxUiElementRef,
+        x: f32,
+        y: f32,
+        element: *mut AxUiElementRef,
+    ) -> i32;
     fn AXUIElementSetMessagingTimeout(element: AxUiElementRef, timeout_in_seconds: f32) -> i32;
     fn AXUIElementSetAttributeValue(
         element: AxUiElementRef,
@@ -422,6 +428,63 @@ pub fn text_around_caret(pid: i32) -> Option<crate::dictation::caret_text::Caret
         .unwrap_or_default();
     }
     (!caret.is_empty()).then_some(caret)
+}
+
+/// Reads currently selected text from the frontmost app for the floating
+/// selection pill. Unlocks Electron/Chromium accessibility (`AXManualAccessibility`),
+/// tries `AXSelectedText` as well as `AXSelectedTextRange`, and falls back to
+/// `AXUIElementCopyElementAtPosition` + `AXParent` walk when selection is in a
+/// non-focused pane (e.g. Telegram chat messages or Antigravity chat output).
+pub fn selected_text(pid: i32, point: Option<(f32, f32)>) -> Option<String> {
+    let application = foreign_application(pid)?;
+    request_web_accessibility(pid, &application);
+
+    let extract = |el: &CfObject| -> Option<String> {
+        if is_secure_text_field(el) {
+            return None;
+        }
+        if let Some(s) = copy_string_capped(el, c"AXSelectedText", 8_000)
+            && !s.trim().is_empty()
+        {
+            return Some(s);
+        }
+        if let Some(range) = copy_range(el, c"AXSelectedTextRange")
+            && range.location >= 0
+            && range.length > 0
+            && range.length <= 8_000
+            && let Some(s) = copy_text_for_range(el, range, Keep::Head)
+            && !s.trim().is_empty()
+        {
+            return Some(s);
+        }
+        None
+    };
+
+    if let Some(focused) = copy_element(&application, c"AXFocusedUIElement")
+        && let Some(s) = extract(&focused)
+    {
+        return Some(s);
+    }
+
+    if let Some((x, y)) = point {
+        let mut raw: AxUiElementRef = std::ptr::null();
+        let status = unsafe { AXUIElementCopyElementAtPosition(application.0, x, y, &mut raw) };
+        if status == 0
+            && let Some(mut cur) = bounded_element(raw)
+        {
+            for _ in 0..5 {
+                if let Some(s) = extract(&cur) {
+                    return Some(s);
+                }
+                let Some(parent) = copy_element(&cur, c"AXParent") else {
+                    break;
+                };
+                cur = parent;
+            }
+        }
+    }
+
+    None
 }
 
 /// The page address of the web area holding the application's focused

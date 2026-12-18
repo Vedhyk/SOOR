@@ -46,6 +46,9 @@ pub(super) static LABS_ICON: Icon = Icon {
 /// Screenshots shares Annotate's slot in the combined Capture pane.
 pub(super) fn main_panes(ui: &Ui) -> Vec<Pane> {
     let mut panes = vec![Pane::General, Pane::Output];
+    if Pane::Skills.shown(ui) {
+        panes.push(Pane::Skills);
+    }
     if Pane::Modes.shown(ui) {
         panes.push(Pane::Modes);
     }
