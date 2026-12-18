@@ -39,10 +39,10 @@ pub(crate) fn paint(dark: bool, scale: f32) -> Paint {
     if on() {
         Paint {
             k: kit(),
-            ..Paint::new(true, scale)
+            ..Paint::window(true, scale)
         }
     } else {
-        Paint::new(dark, scale)
+        Paint::window(dark, scale)
     }
 }
 
@@ -54,13 +54,16 @@ fn kit() -> &'static Kit {
     KITS[usize::from(rune::theme::blends_srgb())].get_or_init(|| {
         let g = &GLASS;
         let mut kit = rune_theme_opencode::kit(true).clone();
+        // Inherit SOOR's Angkor Basalt, Temple Brass, and Khmer typography tokens
+        // so floating overlays never drift back to stock OpenCode neutrals.
+        super::controls::soor::apply(&mut kit, true);
         kit.c.layer_01 = white(0.05);
         kit.c.layer_02 = white(0.11);
         kit.c.layer_03 = white(g.selected);
         kit.c.hover = white(g.hover);
         kit.c.pressed = white(g.selected);
-        kit.c.border_weak = white(g.divider);
-        kit.c.border_base = white(0.12);
+        kit.c.border_weak = sandstone(g.divider);
+        kit.c.border_base = sandstone(0.16);
         kit.c.bg_deep = black(0.28);
         kit
     })
@@ -97,13 +100,14 @@ pub(crate) struct Glass {
 }
 
 pub(crate) const GLASS: Glass = Glass {
-    tint: [0.098, 0.098, 0.110],
+    // Smoked Angkor Basalt (#131720) matching `rune_hud.rs` plate.
+    tint: [0.075, 0.090, 0.125],
     tint_alpha: 1.0,
-    rim: (0.5, 0.40, 0.045),
-    seal: (0.5, 0.46),
+    rim: (0.5, 0.42, 0.06),
+    seal: (0.5, 0.48),
     hover: 0.09,
     selected: 0.15,
-    divider: 0.08,
+    divider: 0.11,
 };
 
 /// A colour from its sRGB values, as the shader's are written.
@@ -114,6 +118,11 @@ fn srgb(r: f32, g: f32, b: f32, a: f32) -> Color {
         b: srgb_decode(b),
         a,
     }
+}
+
+/// Warm Angkor sandstone light on smoked basalt glass, matching `rune_hud.rs`'s rim.
+fn sandstone(a: f32) -> Color {
+    srgb(0.90, 0.78, 0.56, a)
 }
 
 /// The light on glass: white a touch to the cool side, as the shader's rim.
@@ -173,10 +182,10 @@ pub(crate) fn shadows(lift: Lift) -> Vec<Shadow> {
     ]
 }
 
-/// The hairline of light just inside a shell's edge, nearly all of it on top.
+/// The hairline of warm sandstone light just inside a shell's edge, nearly all of it on top.
 pub(crate) fn rim(shell: El) -> El {
     let (width, top, bottom) = GLASS.rim;
-    shell.border_gradient(width, white(top), white(bottom))
+    shell.border_gradient(width, sandstone(top), sandstone(bottom))
 }
 
 /// Dresses `shell`, which has its size and corner radius, as glass: this

@@ -7,7 +7,7 @@ mod keycaps;
 mod landing;
 mod modal;
 mod rows_v2;
-mod soor;
+pub(in crate::rune_ui) mod soor;
 
 pub(super) use keycaps::*;
 pub(in crate::rune_ui) use landing::SETTING_ROW;

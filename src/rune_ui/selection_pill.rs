@@ -17,34 +17,34 @@ use std::time::{Duration, Instant};
 
 use objc2_app_kit::{NSEvent, NSWorkspace};
 use rune::{
-    Cx, El, Icon, KeyPolicy, OverlayHandle, OverlayInput, OverlayLevel, OverlayOptions,
-    OverlayPlacement, OverlaySpec, ScrollSpec, TextEdit, col, row, text,
+    Anim, Cursor, Cx, El, Icon, Key, KeyEvent, KeyPolicy, OverlayHandle, OverlayInput,
+    OverlayLevel, OverlayOptions, OverlayPlacement, OverlaySpec, ScrollSpec, Spring, SpringPair,
+    TextEdit, Transition, Tx, col, row, text,
 };
-use rune_kit::{Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, Loader, TextInput};
+use rune_kit::{
+    Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, Loader, TextInput,
+};
 
-use super::controls::PushSize;
+use super::controls::{CAPSULE, METRICS, PushSize, soor::ANGKOR_MARK};
 use super::glass;
 use crate::continuation::InputActivity;
 use crate::quick_actions::QuickAction;
 
-const TRIGGER_SIZE: f32 = 20.0;
-const MENU_W: f32 = 184.0;
-const LOADING_W: f32 = 168.0;
-const LOADING_H: f32 = 34.0;
-const CARD_W: f32 = 348.0;
-const CARD_MIN_H: f32 = 190.0;
-const CARD_MAX_H: f32 = 380.0;
-const ERROR_H: f32 = 140.0;
+const TRIGGER_SIZE: f32 = 24.0;
+const MENU_W: f32 = 192.0;
+const LOADING_W: f32 = 176.0;
+const LOADING_H: f32 = CAPSULE.header_h;
+const CARD_W: f32 = 356.0;
+const CARD_MIN_H: f32 = 196.0;
+const CARD_MAX_H: f32 = 384.0;
+const ERROR_H: f32 = 148.0;
 const SCREEN_PAD: f32 = 12.0;
 const CURSOR_GAP: f32 = 14.0;
 const MIN_SELECTION_CHARS: usize = 3;
 
-/// The SOOR rice-grain / temple mark (`resources/linux/tray-symbolic.svg`).
-static SOOR_ICON: Icon = Icon {
-    name: "soor-selection-mark",
-    view: 36.0,
-    body: "<path d=\"M2 25v-6l2-5 2 5v3h2V14l2-6 2 6v5h3V10l3-7 3 7v9h3v-5l2-6 2 6v8h2v-3l2-5 2 5v6H21v-3a3 3 0 0 0-6 0v3zM3 27h30v2H3zM7 31h22v2H7z\" fill=\"currentColor\"/>",
-};
+const PILL_ENTER: Spring = Spring::new(0.24, 0.12);
+const PILL_EXIT: Spring = Spring::new(0.16, 0.0);
+const PILL_REDUCED: Spring = Spring::new(0.15, 0.0);
 
 static ICON_RETRY: Icon = Icon {
     name: "soor-pill-retry",
@@ -251,8 +251,8 @@ fn visible_menu_rows(state: &PillState) -> Vec<(Option<&'static Icon>, String, Q
 }
 
 fn menu_height(row_count: usize) -> f32 {
-    // 6px top + 28px input + rows * 28px + 1px divider + 26px footer + 6px bottom
-    (74.0 + row_count as f32 * 28.0).clamp(130.0, 360.0)
+    // 6px top + 28px input + rows * (28px + 2px gap) + 1px divider + 28px footer + 6px bottom
+    (76.0 + row_count as f32 * (METRICS.row_h_compact + CAPSULE.row_gap)).clamp(136.0, 376.0)
 }
 
 fn stage_size(state: &PillState, stage: &Stage) -> (f32, f32) {
@@ -309,6 +309,14 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
             display: rune::DisplayTarget::UnderPointer,
             level: OverlayLevel::AboveOverlays,
             ..Default::default()
+        })
+        .on_key(|_: &mut PillState, e: &KeyEvent, _: &mut Tx| {
+            if matches!(e.key, Key::Escape) {
+                hide_pill();
+                true
+            } else {
+                false
+            }
         })
         .release_gpu_when_hidden();
     let handle = app.overlay(spec, PillState::default());
@@ -367,7 +375,12 @@ fn run_action(state: &mut PillState, action: QuickAction) {
     state.last_action = Some(action.clone());
     state.copied = false;
     state.followup_open = false;
-    set_stage(state, Stage::Loading { action: label.clone() });
+    set_stage(
+        state,
+        Stage::Loading {
+            action: label.clone(),
+        },
+    );
     let _ = std::thread::Builder::new()
         .name("soor-quick-action".into())
         .spawn(move || {
@@ -389,49 +402,84 @@ fn run_action(state: &mut PillState, action: QuickAction) {
         });
 }
 
+fn trigger_transition(reduced: bool) -> Transition {
+    if reduced {
+        Transition::opacity().springs(SpringPair::new(PILL_REDUCED, PILL_REDUCED))
+    } else {
+        Transition::opacity()
+            .combined(Transition::scale(0.84))
+            .springs(SpringPair::new(PILL_ENTER, PILL_EXIT))
+    }
+}
+
+fn panel_transition(reduced: bool) -> Transition {
+    if reduced {
+        Transition::opacity().springs(SpringPair::new(PILL_REDUCED, PILL_REDUCED))
+    } else {
+        Transition::opacity()
+            .combined(Transition::scale(0.96))
+            .combined(Transition::blur(2.0))
+            .springs(SpringPair::new(PILL_ENTER, PILL_EXIT))
+    }
+}
+
 fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
     if matches!(state.stage, Stage::Hidden) {
         return row();
     }
     let p = glass::paint(cx.system_dark(), cx.env().scale);
+    let reduced = cx.is_reduced_motion();
+    let row_radius = CAPSULE.inner(CAPSULE.row_inset);
 
     let dress_card = |inner: El, radius: f32, height: f32| -> El {
-        let shell = inner.radius(radius);
+        let shell = inner
+            .radius(radius)
+            .hover_motion_within(Anim::INSTANT, Anim::INSTANT);
         glass::dress(shell, glass::lift_for(height), |e| {
-            e.fill(p.k.c.surface_raised).border(p.hair, p.k.c.border_base)
+            e.fill(p.k.c.bg_base).border(p.hair, p.k.c.border_base)
         })
     };
 
     let menu_item = |icon: Option<&'static Icon>, label: String, action: QuickAction| {
+        let is_custom = matches!(action, QuickAction::Custom { .. });
+        let glyph_color = if is_custom {
+            p.accent()
+        } else {
+            p.k.c.icon_muted
+        };
         row()
             .w_full()
-            .h(26.0)
+            .h(METRICS.row_h_compact)
             .px(8.0)
-            .gap(8.0)
-            .radius(6.0)
+            .gap(CAPSULE.icon_gap)
+            .radius(row_radius)
             .center_y()
-            .hover(p.k.c.surface_hover)
+            .cursor(Cursor::Pointer)
+            .hover(p.k.c.hover)
             .on_press(move |s: &mut PillState| run_action(s, action.clone()))
-            .child(rune::icon(icon.unwrap_or(&ICON_SPARKLE), 14.0).color(p.muted()))
+            .child(rune::icon(icon.unwrap_or(&ICON_SPARKLE), 14.0).color(glyph_color))
             .child(text(label).font(p.k.ty.ui).color(p.text()))
     };
 
     match &state.stage {
         Stage::Hidden => row(),
         Stage::Trigger => {
-            let trigger = IconButton::new(&SOOR_ICON)
-                .variant(IconButtonVariant::Ghost)
-                .control_size(ControlSize::Small)
+            let trigger = row()
+                .key("pill-trigger")
+                .role("button")
                 .label("SOOR Quick Actions")
+                .w(TRIGGER_SIZE)
+                .h(TRIGGER_SIZE)
+                .center()
+                .cursor(Cursor::Pointer)
+                .hover(p.k.c.hover)
                 .on_press(|s: &mut PillState| {
                     s.skills = crate::skills::load_skills();
                     set_stage(s, Stage::Menu);
                 })
-                .build(p.k)
-                .w(TRIGGER_SIZE)
-                .h(TRIGGER_SIZE)
-                .radius(TRIGGER_SIZE * 0.5);
+                .child(rune::icon(&ANGKOR_MARK, 14.0).color(p.accent()));
             dress_card(trigger, TRIGGER_SIZE * 0.5, TRIGGER_SIZE)
+                .transition(trigger_transition(reduced))
         }
         Stage::Menu => {
             let pid = state.source_pid;
@@ -441,7 +489,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 .placeholder("Edit or /skill…")
                 .label("Edit or /skill")
                 .width(None)
-                .height(28.0)
+                .height(METRICS.row_h_compact)
                 .on_edit(|s: &mut PillState| &mut s.ask_draft)
                 .on_change(|s: &mut PillState, _| {
                     let size = stage_size(s, &Stage::Menu);
@@ -461,11 +509,12 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 })
                 .build(p.k)
                 .key("pill-ask-input");
-            let divider = row().w_full().h(1.0).fill(p.k.c.border_base);
+            let divider = row().w_full().h(p.hair).fill(p.k.c.border_weak);
             let mut content = col()
-                .gap(2.0)
-                .px(6.0)
-                .py(6.0)
+                .key("pill-menu")
+                .gap(CAPSULE.row_gap)
+                .px(CAPSULE.row_inset)
+                .py(CAPSULE.row_inset)
                 .w(MENU_W)
                 .child(ask_input);
             for (icon, label, action) in rows {
@@ -473,18 +522,19 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
             }
             let footer = row()
                 .w_full()
-                .h(26.0)
-                .gap(2.0)
+                .h(METRICS.row_h_compact)
+                .gap(CAPSULE.row_gap)
                 .center_y()
                 .child(
                     row()
                         .grow(1.0)
-                        .h(26.0)
+                        .h(METRICS.row_h_compact)
                         .px(8.0)
                         .gap(6.0)
-                        .radius(6.0)
+                        .radius(row_radius)
                         .center_y()
-                        .hover(p.k.c.surface_hover)
+                        .cursor(Cursor::Pointer)
+                        .hover(p.k.c.hover)
                         .on_press(|s: &mut PillState| set_stage(s, Stage::Skills))
                         .child(text("All skills ›").font(p.k.ty.ui).color(p.muted())),
                 )
@@ -497,14 +547,14 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .build(p.k),
                 );
             content = content.child(divider).child(footer);
-            dress_card(content, 12.0, h)
+            dress_card(content, CAPSULE.radius, h).transition(panel_transition(reduced))
         }
         Stage::Skills => {
             let count = (state.skills.len() + 2).min(10);
             let h = menu_height(count);
             let header = row()
                 .w_full()
-                .h(28.0)
+                .h(METRICS.row_h_compact)
                 .px(4.0)
                 .gap(4.0)
                 .center_y()
@@ -516,11 +566,17 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .on_press(|s: &mut PillState| set_stage(s, Stage::Menu))
                         .build(p.k),
                 )
-                .child(text("Skills Library").font(p.k.ty.ui).color(p.text()));
-            let divider = row().w_full().h(1.0).fill(p.k.c.border_base);
-            let mut list = col().gap(2.0).w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec {
-                stick_bottom: false,
-            });
+                .child(rune::icon(&ANGKOR_MARK, 13.0).color(p.accent()))
+                .child(text("Skills").font(p.strong()).color(p.text()));
+            let divider = row().w_full().h(p.hair).fill(p.k.c.border_weak);
+            let mut list = col()
+                .gap(CAPSULE.row_gap)
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .scroll(ScrollSpec {
+                    stick_bottom: false,
+                });
             for skill in &state.skills {
                 list = list.child(menu_item(
                     Some(&ICON_SPARKLE),
@@ -535,34 +591,36 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                 list = list.child(menu_item(Some(icon), label.to_string(), action));
             }
             let content = col()
+                .key("pill-skills")
                 .gap(4.0)
-                .px(6.0)
-                .py(6.0)
+                .px(CAPSULE.row_inset)
+                .py(CAPSULE.row_inset)
                 .w(MENU_W)
                 .h(h)
                 .child(header)
                 .child(divider)
                 .child(list);
-            dress_card(content, 12.0, h)
+            dress_card(content, CAPSULE.radius, h).transition(panel_transition(reduced))
         }
         Stage::Loading { action } => {
             let content = row()
+                .key("pill-loading")
                 .w(LOADING_W)
                 .h(LOADING_H)
                 .px(12.0)
                 .gap(8.0)
                 .center_y()
                 .child(Loader::new().build(p.k))
-                .child(text(format!("{action}…")).font(p.k.ty.ui).color(p.text()));
-            dress_card(content, 17.0, LOADING_H)
+                .child(text(format!("{action}…")).font(p.strong()).color(p.text()));
+            dress_card(content, LOADING_H * 0.5, LOADING_H).transition(panel_transition(reduced))
         }
         Stage::Result { title, text: body } => {
             let card_h = result_card_height(body, state.followup_open);
             let header = row()
-                .gap(6.0)
+                .gap(8.0)
                 .center_y()
-                .child(rune::icon(&SOOR_ICON, 14.0).color(p.accent()))
-                .child(text(title.clone()).font(p.k.ty.ui).color(p.text()))
+                .child(rune::icon(&ANGKOR_MARK, 15.0).color(p.accent()))
+                .child(text(title.clone()).font(p.strong()).color(p.text()))
                 .child(row().grow(1.0))
                 .child(
                     IconButton::new(&ICON_BACK)
@@ -583,56 +641,61 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .on_press(|_: &mut PillState| hide_pill())
                         .build(p.k),
                 );
+            let header_rule = row().w_full().h(p.hair).fill(p.k.c.border_weak);
             let body_scroll = col()
                 .grow(1.0)
                 .shrink()
                 .min_w(0.0)
                 .min_h(0.0)
                 .w_full()
-                .scroll(ScrollSpec { stick_bottom: false })
-                .child(text(body.clone()).font(p.k.ty.ui).color(p.text()).wrap().w_full().pb(4.0));
+                .scroll(ScrollSpec {
+                    stick_bottom: false,
+                })
+                .child(
+                    text(body.clone())
+                        .font(p.k.ty.body)
+                        .color(p.text())
+                        .wrap()
+                        .w_full()
+                        .pb(4.0),
+                );
             let followup_row = if state.followup_open {
-                row()
-                    .w_full()
-                    .child(
-                        TextInput::new(&state.followup_draft)
-                            .placeholder("Ask a follow-up…")
-                            .label("Ask a follow-up")
-                            .width(None)
-                            .height(28.0)
-                            .on_edit(|s: &mut PillState| &mut s.followup_draft)
-                            .on_submit(|s: &mut PillState, _| {
-                                let q = s.followup_draft.text.trim().to_owned();
-                                if !q.is_empty() {
-                                    s.followup_draft = TextEdit::default();
-                                    run_action(s, QuickAction::Ask(q));
-                                }
-                            })
-                            .build(p.k)
-                            .key("pill-followup-input"),
-                    )
+                row().w_full().child(
+                    TextInput::new(&state.followup_draft)
+                        .placeholder("Ask a follow-up…")
+                        .label("Ask a follow-up")
+                        .width(None)
+                        .height(28.0)
+                        .on_edit(|s: &mut PillState| &mut s.followup_draft)
+                        .on_submit(|s: &mut PillState, _| {
+                            let q = s.followup_draft.text.trim().to_owned();
+                            if !q.is_empty() {
+                                s.followup_draft = TextEdit::default();
+                                run_action(s, QuickAction::Ask(q));
+                            }
+                        })
+                        .build(p.k)
+                        .key("pill-followup-input"),
+                )
             } else {
-                row()
-                    .w_full()
-                    .child(row().grow(1.0))
-                    .child(
-                        Button::new("Ask a follow-up")
-                            .variant(ButtonVariant::Neutral)
-                            .control_size(ControlSize::Small)
-                            .on_press(|s: &mut PillState| {
-                                s.followup_open = true;
-                                let size = stage_size(s, &s.stage);
-                                sync_placement(s.origin, size, s.screen_bounds);
-                            })
-                            .build_push(p.k),
-                    )
+                row().w_full().child(row().grow(1.0)).child(
+                    Button::new("Ask a follow-up")
+                        .variant(ButtonVariant::Neutral)
+                        .control_size(ControlSize::Small)
+                        .on_press(|s: &mut PillState| {
+                            s.followup_open = true;
+                            let size = stage_size(s, &s.stage);
+                            sync_placement(s.origin, size, s.screen_bounds);
+                        })
+                        .build_push(p.k),
+                )
             };
             let copied_badge = if state.copied {
                 row()
                     .gap(4.0)
                     .center_y()
-                    .child(rune::icon(p.k.glyph.check_small, 14.0).color(p.accent()))
-                    .child(text("Copied").font(p.k.ty.ui).color(p.muted()))
+                    .child(rune::icon(p.k.glyph.check_small, 12.0).color(p.k.c.success.fg))
+                    .child(text("Copied").font(p.meta()).color(p.k.c.success.fg))
             } else {
                 row()
             };
@@ -664,7 +727,8 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                                 std::thread::spawn(move || {
                                     let mut paster =
                                         crate::paste::Paster::new(InputActivity::default());
-                                    let _ = paster.paste(&text, crate::paste::PasteMode::Standalone);
+                                    let _ =
+                                        paster.paste(&text, crate::paste::PasteMode::Standalone);
                                 });
                             }
                         })
@@ -689,23 +753,25 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .build(p.k),
                 );
             let content = col()
+                .key("pill-result")
                 .gap(8.0)
                 .px(12.0)
                 .py(10.0)
                 .w(CARD_W)
                 .h(card_h)
                 .child(header)
+                .child(header_rule)
                 .child(body_scroll)
                 .child(followup_row)
                 .child(footer);
-            dress_card(content, 14.0, card_h)
+            dress_card(content, CAPSULE.radius, card_h).transition(panel_transition(reduced))
         }
         Stage::Error { message } => {
             let header = row()
-                .gap(6.0)
+                .gap(8.0)
                 .center_y()
-                .child(rune::icon(&SOOR_ICON, 14.0).color(p.accent()))
-                .child(text("SOOR Quick Action").font(p.k.ty.ui).color(p.text()))
+                .child(rune::icon(&ANGKOR_MARK, 15.0).color(p.accent()))
+                .child(text("SOOR Quick Action").font(p.strong()).color(p.text()))
                 .child(row().grow(1.0))
                 .child(
                     IconButton::new(&ICON_BACK)
@@ -724,6 +790,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .build(p.k),
                 );
             let content = col()
+                .key("pill-error")
                 .gap(8.0)
                 .px(12.0)
                 .py(10.0)
@@ -737,10 +804,18 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .min_w(0.0)
                         .min_h(0.0)
                         .w_full()
-                        .scroll(ScrollSpec { stick_bottom: false })
-                        .child(text(message.clone()).font(p.k.ty.ui).color(p.text()).wrap().w_full()),
+                        .scroll(ScrollSpec {
+                            stick_bottom: false,
+                        })
+                        .child(
+                            text(message.clone())
+                                .font(p.k.ty.body)
+                                .color(p.text())
+                                .wrap()
+                                .w_full(),
+                        ),
                 );
-            dress_card(content, 14.0, ERROR_H)
+            dress_card(content, CAPSULE.radius, ERROR_H).transition(panel_transition(reduced))
         }
     }
 }
@@ -925,8 +1000,7 @@ mod tests {
     #[test]
     #[ignore = "renders headless pill snapshots to SOOR_PILL_SNAP_DIR"]
     fn render_pill_snapshots() {
-        let out_dir = std::env::var("SOOR_PILL_SNAP_DIR")
-            .unwrap_or_else(|_| "/tmp".into());
+        let out_dir = std::env::var("SOOR_PILL_SNAP_DIR").unwrap_or_else(|_| "/tmp".into());
         static FONTS: std::sync::OnceLock<Vec<&'static [u8]>> = std::sync::OnceLock::new();
         let fonts = FONTS.get_or_init(|| {
             let mut f = rune_theme_opencode::FONTS.to_vec();
@@ -945,7 +1019,10 @@ mod tests {
                 };
             }),
         ];
-        for (name, size) in [("menu", (MENU_W, 270.0)), ("result", (CARD_W, 276.0))] {
+        for (name, size) in [
+            ("menu", (MENU_W, menu_height(5))),
+            ("result", (CARD_W, 276.0)),
+        ] {
             let out = format!("{out_dir}/pill_{name}.png");
             let spec = rune::AppSpec {
                 title: "SOOR Pill Snap",

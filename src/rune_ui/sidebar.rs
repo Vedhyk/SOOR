@@ -346,30 +346,43 @@ pub(super) fn sidebar(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         .pb(edge)
         .px(edge)
         .child(
-            row()
-                .key("soor-brand")
-                .role("button")
-                .label(tr("About SOOR"))
-                .help(tr("About SOOR"))
-                .radius(p.k.radius.md)
-                .focusable(true)
-                .focus_ring(2.0, -2.0, p.k.c.border_focus)
-                .hover(p.k.c.hover)
-                .on_press(|ui: &mut Ui| ui.open_modal(Modal::About))
-                .center_y()
-                .gap(8.0)
-                .px(8.0)
-                .mb(12.0)
+            col()
+                .key("soor-brand-wrap")
+                .gap(6.0)
+                .mb(10.0)
                 .child(
-                    text("សូរ")
-                        .key("khmer")
-                        .font(rune::TextStyle {
-                            family: rune::Family::Named("Suwannaphum"),
-                            ..rune::TextStyle::new(22.0, 400.0).lh(34.0)
-                        })
-                        .color(p.k.c.text_accent),
+                    row()
+                        .key("soor-brand")
+                        .role("button")
+                        .label(tr("About SOOR"))
+                        .help(tr("About SOOR"))
+                        .radius(p.k.radius.md)
+                        .focusable(true)
+                        .focus_ring(2.0, -2.0, p.k.c.border_focus)
+                        .hover(p.k.c.hover)
+                        .on_press(|ui: &mut Ui| ui.open_modal(Modal::About))
+                        .center_y()
+                        .gap(8.0)
+                        .px(8.0)
+                        .child(rune::icon(&controls::soor::ANGKOR_MARK, 18.0).color(p.accent()))
+                        .child(
+                            text("សូរ")
+                                .key("khmer")
+                                .font(rune::TextStyle {
+                                    family: rune::Family::Named("Suwannaphum"),
+                                    ..rune::TextStyle::new(22.0, 400.0).lh(34.0)
+                                })
+                                .color(p.k.c.text_accent),
+                        )
+                        .child(text("SOOR").key("name").font(p.display()).color(p.accent())),
                 )
-                .child(text("SOOR").key("name").font(p.display()).color(p.accent())),
+                .child(
+                    row()
+                        .key("soor-brand-hairline")
+                        .mx(8.0)
+                        .h(p.hair)
+                        .fill(p.k.c.border_muted),
+                ),
         )
         .child(
             find_popover::trigger(ui, p).mb(if find_popover::sidebar::active(ui) {

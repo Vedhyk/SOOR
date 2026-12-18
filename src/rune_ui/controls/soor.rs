@@ -1,5 +1,14 @@
 use super::*;
-pub(super) fn apply(kit: &mut Kit, dark: bool) {
+
+/// Canonical 5-tower Angkor Wat silhouette shared by the Sidebar brand header,
+/// Selection Pill trigger, and Result cards.
+pub(in crate::rune_ui) static ANGKOR_MARK: rune::Icon = rune::Icon {
+    name: "soor-angkor-mark",
+    view: 36.0,
+    body: "<path d=\"M2 25v-6l2-5 2 5v3h2V14l2-6 2 6v5h3V10l3-7 3 7v9h3v-5l2-6 2 6v8h2v-3l2-5 2 5v6H21v-3a3 3 0 0 0-6 0v3zM3 27h30v2H3zM7 31h22v2H7z\" fill=\"currentColor\"/>",
+};
+
+pub(in crate::rune_ui) fn apply(kit: &mut Kit, dark: bool) {
     // Warm brass against basalt. Keep dark ink on a light window.
     let brass = Color::srgb(0xe5a93b);
     let basalt = Color::srgb(0x131720);
