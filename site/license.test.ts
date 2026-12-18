@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { buildBakongKhqr, crc16Ccitt, handleLicenseApi } from "./src/license"
+import { buildBakongKhqr, checkBakongPayment, crc16Ccitt, handleLicenseApi, md5Hex } from "./src/license"
 
 async function hmacHex(secret: string, body: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -92,5 +92,51 @@ describe("SOOR ABA KHQR & Ed25519 Licensing Worker", () => {
     expect(statusJson.status).toBe("paid")
     expect(statusJson.licenseKey.startsWith("SOOR-1.")).toBe(true)
     expect(statusJson.licenseKey.split(".").length).toBe(3)
+  })
+
+  test("verifies NBC Bakong Open API check_transaction_by_md5 and rejects underpayment", async () => {
+    // RFC 1321 standard test vector
+    expect(md5Hex("abc")).toBe("900150983cd24fb0d6963f7d28e17f72")
+
+    const order = {
+      orderId: "SOOR-BAKONG-01",
+      planId: "lifetime_kh" as const,
+      deviceId: "mac-002",
+      holder: "Mengkhy",
+      amountUsd: 9.99,
+      amountKhr: 40_000,
+      currency: "USD" as const,
+      khqrPayload: "000201010212...",
+      khqrMd5: md5Hex("000201010212..."),
+      status: "pending" as const,
+      createdAt: 1_766_000_000,
+      expiresAt: 1_766_000_900,
+    }
+    const env = { BAKONG_API_TOKEN: "test-bakong-jwt", ABA_MERCHANT_ACCOUNT: "soor@abaa" }
+
+    // 1. Underpayment rejected
+    const underpaid = await checkBakongPayment(order, env, (async () =>
+      new Response(
+        JSON.stringify({
+          responseCode: 0,
+          data: { hash: "abc123", amount: 1.0, currency: "USD", toAccountId: "soor@abaa" },
+        }),
+      )) as unknown as typeof fetch)
+    expect(underpaid).toBe(false)
+
+    // 2. Pending (responseCode 1) rejected
+    const pending = await checkBakongPayment(order, env, (async () =>
+      new Response(JSON.stringify({ responseCode: 1, data: null }))) as unknown as typeof fetch)
+    expect(pending).toBe(false)
+
+    // 3. Exact paid transaction verified
+    const paid = await checkBakongPayment(order, env, (async () =>
+      new Response(
+        JSON.stringify({
+          responseCode: 0,
+          data: { hash: "txhash999", amount: 9.99, currency: "USD", toAccountId: "soor@abaa" },
+        }),
+      )) as unknown as typeof fetch)
+    expect(paid).toBe(true)
   })
 })

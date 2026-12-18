@@ -13,6 +13,8 @@ export type LicenseEnv = {
   ABA_MERCHANT_NAME?: string
   ABA_MERCHANT_CITY?: string
   ABA_PAYWAY_WEBHOOK_SECRET?: string
+  BAKONG_API_TOKEN?: string
+  BAKONG_API_URL?: string
   LICENSE_SIGNING_SEED_HEX?: string
 }
 
@@ -65,6 +67,7 @@ export type OrderRecord = {
   amountKhr: number
   currency: "USD" | "KHR"
   khqrPayload: string
+  khqrMd5: string
   status: "pending" | "paid" | "expired"
   createdAt: number
   expiresAt: number
@@ -122,6 +125,134 @@ export function base64UrlDecode(input: string): Uint8Array {
 function tlv(tag: string, value: string): string {
   const len = new TextEncoder().encode(value).length.toString().padStart(2, "0")
   return `${tag}${len}${value}`
+}
+
+/** Pure RFC 1321 MD5 hex digest for NBC Bakong Open API `check_transaction_by_md5`. */
+export function md5Hex(input: string): string {
+  const bytes = new TextEncoder().encode(input)
+  const bitLen = bytes.length * 8
+  const paddedLen = (((bytes.length + 8) >> 6) + 1) << 6
+  const buf = new Uint8Array(paddedLen)
+  buf.set(bytes)
+  buf[bytes.length] = 0x80
+  const view = new DataView(buf.buffer)
+  view.setUint32(paddedLen - 8, bitLen >>> 0, true)
+  view.setUint32(paddedLen - 4, Math.floor(bitLen / 0x100000000) >>> 0, true)
+
+  const s = [
+    7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+  ]
+  const k = new Uint32Array(64)
+  for (let i = 0; i < 64; i++) k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0
+
+  let a0 = 0x67452301
+  let b0 = 0xefcdab89
+  let c0 = 0x98badcfe
+  let d0 = 0x10325476
+
+  for (let off = 0; off < paddedLen; off += 64) {
+    const m = new Uint32Array(16)
+    for (let j = 0; j < 16; j++) m[j] = view.getUint32(off + j * 4, true)
+    let a = a0
+    let b = b0
+    let c = c0
+    let d = d0
+    for (let i = 0; i < 64; i++) {
+      let f: number
+      let g: number
+      if (i < 16) {
+        f = (b & c) | (~b & d)
+        g = i
+      } else if (i < 32) {
+        f = (d & b) | (~d & c)
+        g = (5 * i + 1) % 16
+      } else if (i < 48) {
+        f = b ^ c ^ d
+        g = (3 * i + 5) % 16
+      } else {
+        f = c ^ (b | ~d)
+        g = (7 * i) % 16
+      }
+      const sum = (a + f + k[i] + m[g]) >>> 0
+      a = d
+      d = c
+      c = b
+      b = (b + ((sum << s[i]) | (sum >>> (32 - s[i])))) >>> 0
+    }
+    a0 = (a0 + a) >>> 0
+    b0 = (b0 + b) >>> 0
+    c0 = (c0 + c) >>> 0
+    d0 = (d0 + d) >>> 0
+  }
+  const out = new Uint8Array(16)
+  const outView = new DataView(out.buffer)
+  outView.setUint32(0, a0, true)
+  outView.setUint32(4, b0, true)
+  outView.setUint32(8, c0, true)
+  outView.setUint32(12, d0, true)
+  return bytesToHex(out)
+}
+
+const DEFAULT_BAKONG_API_URL = "https://api-bakong.nbc.gov.kh/v1/check_transaction_by_md5"
+
+/** Queries NBC Bakong Open API (`check_transaction_by_md5`) to confirm a dynamic KHQR payment. */
+export async function checkBakongPayment(
+  order: OrderRecord,
+  env: LicenseEnv,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  const token = env.BAKONG_API_TOKEN?.trim()
+  if (!token) return false
+  const endpoint = env.BAKONG_API_URL?.trim() || DEFAULT_BAKONG_API_URL
+  try {
+    const res = await fetcher(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ md5: order.khqrMd5 }),
+    })
+    if (!res.ok) return false
+    const body = (await res.json()) as {
+      responseCode?: number
+      data?: { hash?: string; amount?: number; currency?: string; toAccountId?: string } | null
+    }
+    if (body.responseCode !== 0 || !body.data?.hash) return false
+    const expectedAmount = order.currency === "KHR" ? order.amountKhr : order.amountUsd
+    if (body.data.currency && body.data.currency.toUpperCase() !== order.currency) return false
+    if (typeof body.data.amount === "number" && body.data.amount + 0.001 < expectedAmount) return false
+    if (
+      env.ABA_MERCHANT_ACCOUNT &&
+      body.data.toAccountId &&
+      body.data.toAccountId.toLowerCase() !== env.ABA_MERCHANT_ACCOUNT.toLowerCase()
+    ) {
+      return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function mintLicenseForOrder(order: OrderRecord, env: LicenseEnv): Promise<void> {
+  if (!order.licenseKey) {
+    const plan = PLANS.find((p) => p.id === order.planId) ?? PLANS[0]
+    const now = Math.floor(Date.now() / 1000)
+    const claims: LicenseClaims = {
+      plan: plan.id,
+      order_id: order.orderId,
+      issued_at: now,
+      expires_at: plan.durationDays ? now + plan.durationDays * 86_400 : null,
+      holder: order.holder,
+    }
+    order.licenseKey = await signLicenseKey(claims, env)
+  }
+  order.status = "paid"
+  await saveOrder(env, order)
 }
 
 /** Standard EMVCo CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) used by NBC Bakong KHQR. */
@@ -277,6 +408,7 @@ export async function handleLicenseApi(request: Request, path: string, env: Lice
       amountKhr: plan.amountKhr,
       currency,
       khqrPayload,
+      khqrMd5: md5Hex(khqrPayload),
       status: "pending",
       createdAt: now,
       expiresAt: now + ORDER_TTL_SECS,
@@ -294,6 +426,9 @@ export async function handleLicenseApi(request: Request, path: string, env: Lice
     if (order.status === "pending" && now > order.expiresAt) {
       order.status = "expired"
       await saveOrder(env, order)
+    } else if (order.status === "pending" && env.BAKONG_API_TOKEN) {
+      const paid = await checkBakongPayment(order, env)
+      if (paid) await mintLicenseForOrder(order, env)
     }
     return json({
       orderId: order.orderId,
@@ -326,20 +461,7 @@ export async function handleLicenseApi(request: Request, path: string, env: Lice
     if (!order) return json({ error: "Order not found" }, 404)
 
     if (payload.status === "paid" || payload.status === "APPROVED" || payload.status === "0") {
-      if (!order.licenseKey) {
-        const plan = PLANS.find((p) => p.id === order.planId) ?? PLANS[0]
-        const now = Math.floor(Date.now() / 1000)
-        const claims: LicenseClaims = {
-          plan: plan.id,
-          order_id: order.orderId,
-          issued_at: now,
-          expires_at: plan.durationDays ? now + plan.durationDays * 86_400 : null,
-          holder: order.holder,
-        }
-        order.licenseKey = await signLicenseKey(claims, env)
-      }
-      order.status = "paid"
-      await saveOrder(env, order)
+      await mintLicenseForOrder(order, env)
     }
     return json({ ok: true, orderId: order.orderId, status: order.status })
   }
