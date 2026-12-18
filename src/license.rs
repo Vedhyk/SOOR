@@ -15,14 +15,17 @@ use serde::{Deserialize, Serialize};
 const TRIAL_DURATION_SECS: u64 = 7 * 86_400;
 static LIVE_STATE: OnceLock<RwLock<LicenseState>> = OnceLock::new();
 
-#[cfg(debug_assertions)]
-const DEFAULT_API_BASE: &str = "http://127.0.0.1:8787/soor/api/license";
-#[cfg(not(debug_assertions))]
-const DEFAULT_API_BASE: &str = "https://soor.kh/soor/api/license";
+const DEFAULT_API_BASE: &str = "https://api.soor-kh.workers.dev/soor/api/license";
 const HTTP_TIMEOUT: Duration = Duration::from_secs(12);
 
+// Public Ed25519 verifying key paired with the private signing seed stored in Cloudflare Secrets.
+// Public keys are safe to ship in the desktop binary; only the Worker can sign keys.
+#[cfg(not(test))]
+const PRODUCTION_PUBKEY_HEX: &str =
+    "dcbe90cd8d1877f04b4b00b0c3ff3a13a571acc2a84e8ed50a72ccb1ff3a3dcf";
+
 // Non-secret Ed25519 dev/test seed matching `site/src/license.ts` (`DEV_TEST_SEED_HEX`).
-// Production releases override `SOOR_LICENSE_PUBKEY_HEX` at build/runtime.
+#[cfg(test)]
 const DEV_TEST_SEED: &[u8; 32] = b"SOOR-dev-license-seed-2026-khqr!";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -145,7 +148,15 @@ fn verifying_key() -> VerifyingKey {
     {
         return vk;
     }
-    ed25519_dalek::SigningKey::from_bytes(DEV_TEST_SEED).verifying_key()
+    #[cfg(not(test))]
+    {
+        let bytes = decode_hex_32(PRODUCTION_PUBKEY_HEX).expect("valid production pubkey hex");
+        VerifyingKey::from_bytes(&bytes).expect("valid production Ed25519 pubkey")
+    }
+    #[cfg(test)]
+    {
+        ed25519_dalek::SigningKey::from_bytes(DEV_TEST_SEED).verifying_key()
+    }
 }
 
 fn decode_hex_32(hex: &str) -> Option<[u8; 32]> {

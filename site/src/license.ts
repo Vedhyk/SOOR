@@ -13,6 +13,7 @@ export const SOOR_BASE_PATH = "/soor"
 
 export type LicenseEnv = {
   FILES?: R2Bucket
+  ORDERS?: KVNamespace
   ABA_MERCHANT_ACCOUNT?: string
   ABA_MERCHANT_ID?: string
   ABA_ACQUIRING_BANK?: string
@@ -372,6 +373,11 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 async function saveOrder(env: LicenseEnv, order: OrderRecord): Promise<void> {
   memoryOrders.set(order.orderId, order)
+  if (env.ORDERS) {
+    await env.ORDERS.put(`order:${order.orderId}`, JSON.stringify(order), {
+      expirationTtl: 86_400,
+    })
+  }
   if (env.FILES) {
     await env.FILES.put(`licenses/orders/${order.orderId}.json`, JSON.stringify(order), {
       httpMetadata: { contentType: "application/json" },
@@ -382,6 +388,14 @@ async function saveOrder(env: LicenseEnv, order: OrderRecord): Promise<void> {
 async function loadOrder(env: LicenseEnv, orderId: string): Promise<OrderRecord | null> {
   const cached = memoryOrders.get(orderId)
   if (cached) return cached
+  if (env.ORDERS) {
+    const raw = await env.ORDERS.get(`order:${orderId}`)
+    if (raw) {
+      const parsed = JSON.parse(raw) as OrderRecord
+      memoryOrders.set(orderId, parsed)
+      return parsed
+    }
+  }
   if (env.FILES) {
     const obj = await env.FILES.get(`licenses/orders/${orderId}.json`)
     if (obj) {
