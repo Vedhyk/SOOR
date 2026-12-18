@@ -2,7 +2,7 @@ import { SOOR_BASE_PATH, handleLicenseApi, hmacSha256Hex, reconcile, type Licens
 import type { OrderLedger } from "./order-ledger"
 export { OrderLedger } from "./order-ledger"
 
-const productionPin = "dcbe90cd8d1877f04b4b00b0c3ff3a13a571acc2a84e8ed50a72ccb1ff3a3dcf"
+const productionPin = "87d550b51b694be42c78b8b1fad010f7dbcb0752d0357b95f4e6ebe5a6b6240c"
 type Env = Omit<LicenseEnv, "orders" | "verificationKey" | "staging" | "metric"> & {
   LEDGER: DurableObjectNamespace<OrderLedger>
   STAGE: "production" | "staging"
