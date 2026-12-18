@@ -6,12 +6,19 @@
 
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{OnceLock, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
 
-const DEFAULT_API_BASE: &str = "https://anoma.ly/hex/api/license";
+const TRIAL_DURATION_SECS: u64 = 7 * 86_400;
+static LIVE_STATE: OnceLock<RwLock<LicenseState>> = OnceLock::new();
+
+#[cfg(debug_assertions)]
+const DEFAULT_API_BASE: &str = "http://127.0.0.1:8787/soor/api/license";
+#[cfg(not(debug_assertions))]
+const DEFAULT_API_BASE: &str = "https://soor.kh/soor/api/license";
 const HTTP_TIMEOUT: Duration = Duration::from_secs(12);
 
 // Non-secret Ed25519 dev/test seed matching `site/src/license.ts` (`DEV_TEST_SEED_HEX`).
@@ -31,7 +38,8 @@ impl LicenseClaims {
     pub fn plan_label(&self) -> &'static str {
         match self.plan.as_str() {
             "lifetime_kh" | "lifetime_global" => "SOOR Lifetime",
-            "pro_monthly_kh" => "SOOR Pro",
+            "pro_monthly_kh" => "SOOR Pro · Monthly",
+            "pro_yearly_kh" => "SOOR Pro · Yearly",
             "team" => "SOOR Team",
             _ => "SOOR Pro",
         }
@@ -45,8 +53,49 @@ impl LicenseClaims {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LicenseState {
     Free,
+    Trial { days_left: u8, ends_at: u64 },
     Active(LicenseClaims),
     Expired(LicenseClaims),
+}
+
+/// Live feature entitlements derived from `LicenseState` (updates instantly on payment, zero restart).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Entitlements {
+    pub pro_unlocked: bool,
+    pub voice_to_skill: bool,
+    pub app_aware_cleanup: bool,
+    pub full_skills_pack: bool,
+}
+
+impl Entitlements {
+    pub fn for_state(state: &LicenseState) -> Self {
+        let pro = matches!(state, LicenseState::Active(_) | LicenseState::Trial { .. });
+        Self {
+            pro_unlocked: pro,
+            voice_to_skill: pro,
+            app_aware_cleanup: pro,
+            full_skills_pack: pro,
+        }
+    }
+}
+
+fn live_lock() -> &'static RwLock<LicenseState> {
+    LIVE_STATE.get_or_init(|| RwLock::new(compute_saved_license_state()))
+}
+
+fn set_live_state(state: &LicenseState) {
+    if let Ok(mut guard) = live_lock().write() {
+        *guard = state.clone();
+    }
+}
+
+/// Returns live entitlements in O(1) without restarting the app.
+pub fn current_entitlements() -> Entitlements {
+    let state = live_lock()
+        .read()
+        .map(|g| g.clone())
+        .unwrap_or(LicenseState::Free);
+    Entitlements::for_state(&state)
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -58,6 +107,10 @@ pub struct KhqrOrder {
     pub amount_khr: u64,
     pub currency: String,
     pub khqr_payload: String,
+    #[serde(default)]
+    pub checkout_url: Option<String>,
+    #[serde(default)]
+    pub pay_link: Option<String>,
     pub status: String,
     pub expires_at: u64,
 }
@@ -171,18 +224,68 @@ fn license_file_path() -> Option<PathBuf> {
     )
 }
 
-pub fn load_saved_license() -> LicenseState {
-    let Some(path) = license_file_path() else {
-        return LicenseState::Free;
-    };
-    let Ok(raw) = fs::read_to_string(path) else {
-        return LicenseState::Free;
-    };
-    match verify_license_key(&raw) {
-        Ok(claims) if claims.is_expired(now_unix_secs()) => LicenseState::Expired(claims),
-        Ok(claims) => LicenseState::Active(claims),
-        Err(_) => LicenseState::Free,
+fn trial_file_path() -> Option<PathBuf> {
+    Some(
+        crate::app_paths::support_dir()
+            .ok()?
+            .join("private")
+            .join("trial_started_at"),
+    )
+}
+
+fn trial_state_for(started_at: u64, now_secs: u64) -> LicenseState {
+    let ends_at = started_at.saturating_add(TRIAL_DURATION_SECS);
+    if now_secs < ends_at {
+        let secs_left = ends_at - now_secs;
+        let days_left = secs_left.div_ceil(86_400).clamp(1, 7) as u8;
+        LicenseState::Trial { days_left, ends_at }
+    } else {
+        LicenseState::Free
     }
+}
+
+fn load_or_start_trial(now_secs: u64) -> LicenseState {
+    let Some(path) = trial_file_path() else {
+        return LicenseState::Free;
+    };
+    if let Ok(raw) = fs::read_to_string(&path)
+        && let Ok(started_at) = raw.trim().parse::<u64>()
+        && started_at > 0
+    {
+        return trial_state_for(started_at, now_secs);
+    }
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if fs::write(&path, format!("{now_secs}\n")).is_ok() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+        }
+        return trial_state_for(now_secs, now_secs);
+    }
+    LicenseState::Free
+}
+
+fn compute_saved_license_state() -> LicenseState {
+    let now = now_unix_secs();
+    if let Some(path) = license_file_path()
+        && let Ok(raw) = fs::read_to_string(path)
+    {
+        return match verify_license_key(&raw) {
+            Ok(claims) if claims.is_expired(now) => LicenseState::Expired(claims),
+            Ok(claims) => LicenseState::Active(claims),
+            Err(_) => load_or_start_trial(now),
+        };
+    }
+    load_or_start_trial(now)
+}
+
+pub fn load_saved_license() -> LicenseState {
+    let state = compute_saved_license_state();
+    set_live_state(&state);
+    state
 }
 
 pub fn activate_key(raw: &str) -> Result<LicenseClaims, String> {
@@ -203,6 +306,7 @@ pub fn activate_key(raw: &str) -> Result<LicenseClaims, String> {
         use std::os::unix::fs::PermissionsExt;
         let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
     }
+    set_live_state(&LicenseState::Active(claims.clone()));
     Ok(claims)
 }
 
@@ -210,6 +314,22 @@ pub fn clear_saved_license() {
     if let Some(path) = license_file_path() {
         let _ = fs::remove_file(path);
     }
+    let state = compute_saved_license_state();
+    set_live_state(&state);
+}
+
+/// Encodes a KHQR payload string into a square boolean matrix (`true` = dark module)
+/// for crisp vector rendering inside the SOOR Settings window.
+pub fn encode_qr_matrix(payload: &str) -> Option<(usize, Vec<bool>)> {
+    let code =
+        qrcode::QrCode::with_error_correction_level(payload.as_bytes(), qrcode::EcLevel::M).ok()?;
+    let width = code.width();
+    let modules = code
+        .into_colors()
+        .into_iter()
+        .map(|c| matches!(c, qrcode::Color::Dark))
+        .collect();
+    Some((width, modules))
 }
 
 pub fn create_khqr_order(plan_id: &str) -> Result<KhqrOrder, String> {
@@ -318,5 +438,29 @@ mod tests {
         let key = mint_test_key(&claims);
         let verified = verify_license_key(&key).expect("signature still valid");
         assert!(verified.is_expired(1_700_000_200));
+    }
+
+    #[test]
+    fn trial_and_entitlements_update_without_restart() {
+        let active_trial = trial_state_for(1_700_000_000, 1_700_000_000 + 86_400);
+        assert!(matches!(
+            active_trial,
+            LicenseState::Trial { days_left: 6, .. }
+        ));
+        assert!(Entitlements::for_state(&active_trial).pro_unlocked);
+
+        let expired_trial = trial_state_for(1_700_000_000, 1_700_000_000 + 8 * 86_400);
+        assert_eq!(expired_trial, LicenseState::Free);
+        assert!(!Entitlements::for_state(&expired_trial).pro_unlocked);
+
+        let yearly = LicenseClaims {
+            plan: "pro_yearly_kh".into(),
+            order_id: "SOOR-YR-01".into(),
+            issued_at: 1_700_000_000,
+            expires_at: Some(1_700_000_000 + 365 * 86_400),
+            holder: "Mengkhy".into(),
+        };
+        assert_eq!(yearly.plan_label(), "SOOR Pro · Yearly");
+        assert!(Entitlements::for_state(&LicenseState::Active(yearly)).pro_unlocked);
     }
 }

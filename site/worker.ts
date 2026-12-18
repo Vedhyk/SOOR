@@ -65,6 +65,11 @@ async function respond(request: Request, env: Env): Promise<Response> {
   if (url.pathname === DEV_NOTES_PATH || url.pathname === `${DEV_NOTES_PATH}/`) return devNotes(request, env)
   if (url.pathname.startsWith(`${DOWNLOAD_PATH}/`)) return download(request, url.pathname.slice(DOWNLOAD_PATH.length + 1))
 
+  if (url.pathname.startsWith("/soor/")) {
+    const soorRes = await handleLicenseApi(request, url.pathname.slice("/soor".length), env)
+    if (soorRes) return soorRes
+  }
+
   // The route also matches paths like /hexagon, which are not ours.
   const path = stripBase(url.pathname)
   if (path === undefined) return new Response("Not found", { status: 404 })

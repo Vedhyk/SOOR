@@ -38,8 +38,11 @@ describe("SOOR ABA KHQR & Ed25519 Licensing Worker", () => {
     // 1. Fetch localized plans
     const plansRes = await handleLicenseApi(new Request("https://soor.kh/api/license/plans"), "/api/license/plans", env)
     expect(plansRes?.status).toBe(200)
-    const plansJson = (await plansRes!.json()) as { plans: { id: string; amountUsd: number }[] }
+    const plansJson = (await plansRes!.json()) as { plans: { id: string; amountUsd: number; durationDays: number | null }[] }
     expect(plansJson.plans.find((p) => p.id === "lifetime_kh")?.amountUsd).toBe(9.99)
+    expect(plansJson.plans.find((p) => p.id === "pro_monthly_kh")?.amountUsd).toBe(1.99)
+    expect(plansJson.plans.find((p) => p.id === "pro_yearly_kh")?.amountUsd).toBe(7.99)
+    expect(plansJson.plans.find((p) => p.id === "pro_yearly_kh")?.durationDays).toBe(365)
 
     // 2. Create KHQR order
     const createRes = await handleLicenseApi(
@@ -138,5 +141,43 @@ describe("SOOR ABA KHQR & Ed25519 Licensing Worker", () => {
         }),
       )) as unknown as typeof fetch)
     expect(paid).toBe(true)
+  })
+
+  test("renders self-hosted KHQR checkout page SVG with SOOR signature and ABA Merchant Tag 30", async () => {
+    const env = {
+      ABA_MERCHANT_ACCOUNT: "abaakhppxxx@abaa",
+      ABA_MERCHANT_ID: "123456789012345",
+      ABA_ACQUIRING_BANK: "ABA Bank",
+      ABA_MERCHANT_NAME: "SOOR Studio",
+      ABA_PAY_LINK: "https://link.payway.com.kh/TESTLINK",
+    }
+
+    const createRes = await handleLicenseApi(
+      new Request("https://soor.kh/soor/api/license/khqr/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: "lifetime_kh" }),
+      }),
+      "/api/license/khqr/create",
+      env,
+    )
+    expect(createRes?.status).toBe(201)
+    const order = (await createRes!.json()) as {
+      orderId: string
+      checkoutUrl: string
+      payLink: string
+      khqrPayload: string
+    }
+    expect(order.checkoutUrl).toBe(`https://soor.kh/soor/pay/${order.orderId}`)
+    expect(order.payLink).toBe("https://link.payway.com.kh/TESTLINK")
+    expect(order.khqrPayload).toContain("3051")
+
+    const pageRes = await handleLicenseApi(new Request(order.checkoutUrl), `/pay/${order.orderId}`, env)
+    expect(pageRes?.status).toBe(200)
+    const html = await pageRes!.text()
+    expect(html).toContain("<svg")
+    expect(html).toContain(order.orderId)
+    expect(html).toContain("https://link.payway.com.kh/TESTLINK")
+    expect(html).toContain("soor-mark")
   })
 })

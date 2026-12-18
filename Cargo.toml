@@ -82,6 +82,7 @@ cpal = "0.18.2"
 ctrlc = "3.5.2"
 dirs = "7.0.0"
 ed25519-dalek = { version = "2.2.0", default-features = false, features = ["std"] }
+qrcode = { version = "0.14", default-features = false }
 ferrous-opencc = "0.4.0"
 # Inflates the cleanup tagger's model archive (`dictation/cleanup/archive.rs`).
 # Already in Cargo.lock through `png`, so it adds no crate.

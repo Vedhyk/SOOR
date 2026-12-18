@@ -1,26 +1,35 @@
 // SOOR ABA PayWay / Bakong KHQR Licensing Backend (Cloudflare Worker module).
 //
-// Routes under `/hex/api/license/*`:
-// - GET  /hex/api/license/plans          -> Localized Cambodia (KHQR) & Global plans
-// - POST /hex/api/license/khqr/create    -> Creates pending order + EMVCo Bakong KHQR payload
-// - GET  /hex/api/license/khqr/status    -> Polls order status; returns Ed25519 license key once paid
-// - POST /hex/api/license/khqr/webhook   -> Verifies ABA PayWay/Bakong webhook HMAC and mints license
-// - POST /hex/api/license/verify         -> Verifies a SOOR-1 Ed25519 offline license key
+// Routes under `/soor/api/license/*` (and `/soor/pay/:orderId`):
+// - GET  /soor/pay/:orderId               -> Self-hosted Khmer/English KHQR checkout page
+// - GET  /soor/api/license/plans          -> Localized Cambodia (KHQR) & Global plans
+// - POST /soor/api/license/khqr/create    -> Creates pending order + EMVCo Bakong KHQR payload
+// - GET  /soor/api/license/khqr/status    -> Polls order status; returns Ed25519 license key once paid
+// - POST /soor/api/license/khqr/webhook   -> Verifies ABA PayWay/Bakong webhook HMAC and mints license
+
+import { renderCheckoutHtml } from "./license-checkout"
+
+export const SOOR_BASE_PATH = "/soor"
 
 export type LicenseEnv = {
   FILES?: R2Bucket
   ABA_MERCHANT_ACCOUNT?: string
+  ABA_MERCHANT_ID?: string
+  ABA_ACQUIRING_BANK?: string
   ABA_MERCHANT_NAME?: string
   ABA_MERCHANT_CITY?: string
+  ABA_MCC?: string
+  ABA_TAG62_EXTRA?: string
   ABA_PAY_LINK?: string
   ABA_PAYWAY_WEBHOOK_SECRET?: string
   BAKONG_API_TOKEN?: string
   BAKONG_API_URL?: string
   LICENSE_SIGNING_SEED_HEX?: string
+  ALLOW_TEST_AMOUNT?: string
 }
 
 export type LicensePlan = {
-  id: "lifetime_kh" | "pro_monthly_kh" | "lifetime_global"
+  id: "lifetime_kh" | "pro_monthly_kh" | "pro_yearly_kh" | "lifetime_global"
   name: string
   region: "KH" | "GLOBAL"
   amountUsd: number
@@ -49,6 +58,15 @@ export const PLANS: readonly LicensePlan[] = [
     paymentRail: "ABA_KHQR",
   },
   {
+    id: "pro_yearly_kh",
+    name: "SOOR Pro Yearly (Cambodia)",
+    region: "KH",
+    amountUsd: 7.99,
+    amountKhr: 32_000,
+    durationDays: 365,
+    paymentRail: "ABA_KHQR",
+  },
+  {
     id: "lifetime_global",
     name: "SOOR Lifetime (International)",
     region: "GLOBAL",
@@ -69,6 +87,7 @@ export type OrderRecord = {
   currency: "USD" | "KHR"
   khqrPayload: string
   khqrMd5: string
+  checkoutUrl?: string
   payLink?: string
   status: "pending" | "paid" | "expired"
   createdAt: number
@@ -272,24 +291,37 @@ export function crc16Ccitt(data: string): string {
   return crc.toString(16).toUpperCase().padStart(4, "0")
 }
 
-/** Builds a dynamic EMVCo / NBC Bakong KHQR string for ABA / Bakong mobile banking apps. */
+/** Builds a dynamic EMVCo / NBC Bakong KHQR string (Tag 29 Individual or Tag 30 Merchant). */
 export function buildBakongKhqr(params: {
   merchantAccount: string
+  merchantId?: string
+  acquiringBank?: string
   merchantName: string
   merchantCity: string
+  mcc?: string
+  tag62Extra?: string
   amount: number
   currency: "USD" | "KHR"
   billNumber: string
 }): string {
-  const merchantInfo = tlv("00", params.merchantAccount)
+  const isMerchant = Boolean(params.merchantId?.trim())
+  const accountTag = isMerchant ? "30" : "29"
+  const merchantInfo = isMerchant
+    ? tlv("00", params.merchantAccount) +
+      tlv("01", params.merchantId!.trim()) +
+      tlv("02", (params.acquiringBank ?? "ABA Bank").trim())
+    : tlv("00", params.merchantAccount)
   const currencyCode = params.currency === "KHR" ? "116" : "840"
   const amountStr = params.currency === "KHR" ? Math.round(params.amount).toString() : params.amount.toFixed(2)
-  const additionalData = tlv("01", params.billNumber) + tlv("07", "SOOR-APP")
+  const additionalData =
+    tlv("01", params.billNumber) +
+    tlv("07", "SOOR-APP") +
+    (params.tag62Extra?.trim() ?? "")
   const body =
     tlv("00", "01") + // Payload Format Indicator
     tlv("01", "12") + // Dynamic QR (one-time)
-    tlv("29", merchantInfo) + // Bakong Individual / Merchant Account
-    tlv("52", "5734") + // MCC: Computer Software Stores
+    tlv(accountTag, merchantInfo) + // Bakong Individual (29) or Merchant (30) Account
+    tlv("52", params.mcc?.trim() || "5734") + // MCC
     tlv("53", currencyCode) +
     tlv("54", amountStr) +
     tlv("58", "KH") +
@@ -372,6 +404,25 @@ function json(data: unknown, status = 200): Response {
 }
 
 export async function handleLicenseApi(request: Request, path: string, env: LicenseEnv): Promise<Response | null> {
+  if (path.startsWith("/pay/") && request.method === "GET") {
+    const orderId = decodeURIComponent(path.slice("/pay/".length)).trim()
+    if (!orderId) return new Response("Missing order ID", { status: 400 })
+    const order = await loadOrder(env, orderId)
+    if (!order) return new Response("Order not found", { status: 404 })
+    const html = renderCheckoutHtml(
+      order,
+      `${SOOR_BASE_PATH}/api/license/khqr/status`,
+      env.ABA_MERCHANT_NAME ?? "SOOR Khmer Voice",
+    )
+    return new Response(html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    })
+  }
+
   if (!path.startsWith("/api/license")) return null
 
   if (path === "/api/license/plans" && request.method === "GET") {
@@ -379,7 +430,7 @@ export async function handleLicenseApi(request: Request, path: string, env: Lice
   }
 
   if (path === "/api/license/khqr/create" && request.method === "POST") {
-    let body: { planId?: string; deviceId?: string; holder?: string; currency?: "USD" | "KHR" }
+    let body: { planId?: string; deviceId?: string; holder?: string; currency?: "USD" | "KHR"; testAmountUsd?: number }
     try {
       body = (await request.json()) as typeof body
     } catch {
@@ -392,27 +443,39 @@ export async function handleLicenseApi(request: Request, path: string, env: Lice
     const rand = bytesToHex(crypto.getRandomValues(new Uint8Array(4))).toUpperCase()
     const orderId = `SOOR-${now.toString(36).toUpperCase()}-${rand}`
     const currency = body.currency === "KHR" ? "KHR" : "USD"
-    const amount = currency === "KHR" ? plan.amountKhr : plan.amountUsd
+    const overrideUsd =
+      env.ALLOW_TEST_AMOUNT === "1" && typeof body.testAmountUsd === "number" && body.testAmountUsd > 0
+        ? Math.round(body.testAmountUsd * 100) / 100
+        : null
+    const amountUsd = overrideUsd ?? plan.amountUsd
+    const amountKhr = overrideUsd ? Math.max(100, Math.round(overrideUsd * 4000)) : plan.amountKhr
+    const amount = currency === "KHR" ? amountKhr : amountUsd
 
     const khqrPayload = buildBakongKhqr({
       merchantAccount: env.ABA_MERCHANT_ACCOUNT ?? "soor@abaa",
+      merchantId: env.ABA_MERCHANT_ID,
+      acquiringBank: env.ABA_ACQUIRING_BANK,
       merchantName: env.ABA_MERCHANT_NAME ?? "SOOR Khmer Voice",
-      merchantCity: env.ABA_MERCHANT_CITY ?? "Phnom Penh",
+      merchantCity: env.ABA_MERCHANT_CITY ?? "PHNOM PENH",
+      mcc: env.ABA_MCC,
+      tag62Extra: env.ABA_TAG62_EXTRA,
       amount,
       currency,
       billNumber: orderId,
     })
 
+    const reqUrl = new URL(request.url)
     const order: OrderRecord = {
       orderId,
       planId: plan.id,
       deviceId: (body.deviceId ?? "anonymous").slice(0, 64),
       holder: (body.holder ?? "SOOR User").slice(0, 64),
-      amountUsd: plan.amountUsd,
-      amountKhr: plan.amountKhr,
+      amountUsd,
+      amountKhr,
       currency,
       khqrPayload,
       khqrMd5: md5Hex(khqrPayload),
+      checkoutUrl: `${reqUrl.origin}${SOOR_BASE_PATH}/pay/${encodeURIComponent(orderId)}`,
       payLink: env.ABA_PAY_LINK?.trim() || undefined,
       status: "pending",
       createdAt: now,
