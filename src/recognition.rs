@@ -1067,6 +1067,9 @@ pub fn listen(
                 )?;
                 if accepted && action == HotkeyAction::Start {
                     crate::antigravity::arm(primary, capture_at);
+                    if crate::antigravity::owns_start_tone() {
+                        feedback::retract_start();
+                    }
                 }
                 if !accepted {
                     hotkeys.suspend(shortcut);
