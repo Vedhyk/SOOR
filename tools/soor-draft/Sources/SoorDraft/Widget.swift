@@ -34,7 +34,7 @@ final class Widget {
             }
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { _ in self.tick() }
+        timer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in self.tick() }
         return true
     }
 

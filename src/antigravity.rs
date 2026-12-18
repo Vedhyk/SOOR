@@ -14,9 +14,24 @@ use std::{
 // A cold CLI may spend several seconds finalizing a long recording and
 // initializing its external editor.
 const HANDOFF: Duration = Duration::from_millis(30_000);
+// Brief provisional window so a quick double-tap doesn't tear down the warm
+// CLI on the first tap release, while starting much faster than 300 ms hold.
+const PROVISIONAL_HOLD: Duration = Duration::from_millis(80);
 static STATUS: AtomicU8 = AtomicU8::new(0);
 pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2
+}
+/// True while SOOR Signature (Antigravity) owns the start chime for the
+/// current press (armed with a ready session, connecting, or recording), so
+/// `recognition` does not play a premature or duplicate chime before the
+/// remote microphone is actually open.
+pub fn owns_start_tone() -> bool {
+    WIDGET.with_borrow(|c| {
+        let Some(s) = c.session.as_ref() else {
+            return false;
+        };
+        s.active || (c.armed.is_some() && s.ready)
+    })
 }
 static SETUP: AtomicU8 = AtomicU8::new(0);
 static LOGIN_PROBE: std::sync::Once = std::sync::Once::new();
@@ -258,6 +273,7 @@ pub fn tick(recording: bool, locked: bool) {
                             s.publisher = Some(crate::dictation::live_text::Publisher::new());
                         }
                         STATUS.store(2, Ordering::Relaxed);
+                        crate::feedback::play(crate::feedback::Tone::DictationStart);
                     }
                     Ok(line) if s.active && line.starts_with("live:") => {
                         if let Some(publisher) = &s.publisher
@@ -287,7 +303,7 @@ pub fn tick(recording: bool, locked: bool) {
         // A provisional first tap must leave the warm CLI available to the
         // second tap. Locked recordings start immediately on their release.
         if let Some(press) = c.armed
-            && (locked || CaptureInstant::now() >= press + crate::dictation::MINIMUM_HOLD_DURATION)
+            && (locked || CaptureInstant::now() >= press + PROVISIONAL_HOLD)
             && c.armed.take().is_some()
             && let Some(s) = &mut c.session
             && s.ready

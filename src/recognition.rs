@@ -1089,7 +1089,7 @@ pub fn listen(
             // once its stream has delivered audio; before that, the audio
             // owner reports `ReadyIntentional` with the first audio instead.
             context.intend();
-            if release.capture {
+            if release.capture && !crate::antigravity::owns_start_tone() {
                 feedback::play(Tone::DictationStart);
             }
         }
@@ -1199,7 +1199,7 @@ pub fn listen(
                     // capture's page now, and sound the tone only now so its
                     // output never opens while the microphone starts (#3127).
                     context.intend();
-                    if input.is_recording() {
+                    if input.is_recording() && !crate::antigravity::owns_start_tone() {
                         feedback::play(Tone::DictationStart);
                     }
                 }
