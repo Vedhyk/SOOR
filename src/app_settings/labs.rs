@@ -215,6 +215,8 @@ pub struct LabsSettings {
     /// Italian dictations lose hesitations such as "ehm" and get accent and
     /// apostrophe slips such as "perchè" respelled (Labs › Clean up Italian).
     pub italian_cleanup: bool,
+    pub khmer_formatting: bool,
+    pub khmer_cleanup: bool,
     pub clean_up_with_apple_intelligence: bool,
     /// A dictation in a mode that opts in is rewritten into plain, neutral
     /// wording on this Mac instead of the OpenCode rewrite and the cleanup
@@ -753,6 +755,8 @@ impl Default for LabsSettings {
             spoken_formatting: false,
             filler_words: false,
             tech_words: false,
+            khmer_formatting: false,
+            khmer_cleanup: false,
             italian_cleanup: false,
             clean_up_with_apple_intelligence: false,
             neutral_voice: false,

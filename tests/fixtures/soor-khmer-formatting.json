@@ -1,0 +1,18 @@
+[
+  {"category":"currency","hypothesis":"តម្លៃ ប្រាំ ពាន់ រៀល។","reference":"តម្លៃ 5000 ៛។"},
+  {"category":"currency","hypothesis":"ដប់ពីរដុល្លារហាសិបសេន","reference":"$12.50"},
+  {"category":"currency","hypothesis":"បង់ ម្ភៃប្រាំ ដុល្លារ ប្រាំ សេន។","reference":"បង់ $25.05។"},
+  {"category":"currency","hypothesis":"ពីរលានបីសែនរៀល","reference":"2300000 ៛"},
+  {"category":"numbers","hypothesis":"បញ្ចុះតម្លៃ ដប់ប្រាំ ភាគរយ","reference":"បញ្ចុះតម្លៃ 15%"},
+  {"category":"numbers","hypothesis":"លេខ សូន្យ មួយ ពីរ បី","reference":"លេខ សូន្យ មួយ ពីរ បី"},
+  {"category":"date","hypothesis":"ថ្ងៃទី ដប់ប្រាំបី ខែ ធ្នូ ឆ្នាំ ពីរពាន់ម្ភៃប្រាំមួយ។","reference":"ថ្ងៃទី 18 ខែធ្នូ ឆ្នាំ 2026។"},
+  {"category":"date","hypothesis":"ថ្ងៃទីម្ភៃប្រាំបួនខែកុម្ភៈឆ្នាំពីរពាន់ម្ភៃបួន","reference":"ថ្ងៃទី 29 ខែកុម្ភៈ ឆ្នាំ 2024"},
+  {"category":"date","hypothesis":"ថ្ងៃទីសាមសិបមួយខែមេសា","reference":"ថ្ងៃទីសាមសិបមួយខែមេសា"},
+  {"category":"time","hypothesis":"ប្រជុំ ម៉ោង បី កន្លះ រសៀល។","reference":"ប្រជុំ ម៉ោង 3:30 រសៀល។"},
+  {"category":"time","hypothesis":"ម៉ោងប្រាំបីនិងប្រាំនាទីព្រឹក","reference":"ម៉ោង 8:05 ព្រឹក"},
+  {"category":"time","hypothesis":"ម៉ោងដប់យប់","reference":"ម៉ោង 10:00 យប់"},
+  {"category":"technical","hypothesis":"សូមផ្ញើ ភី ឌី អេហ្វ តាម តេលេក្រាម។","reference":"សូមផ្ញើ PDF តាម Telegram។"},
+  {"category":"technical","hypothesis":"ពិនិត្យ អេភីអាយ និង ឃ្យូអារ។","reference":"ពិនិត្យ API និង QR។"},
+  {"category":"business","hypothesis":"អេ ប៊ី អេ និង ខេអេចឃ្យូអារ","reference":"ABA និង KHQR"},
+  {"category":"mixed","hypothesis":"សូមsend invoice តម្លៃ សាមសិប ដុល្លារ។","reference":"សូម send invoice តម្លៃ $30។"}
+]

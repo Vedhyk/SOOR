@@ -664,6 +664,16 @@ pub(super) const KEYS: &[Key] = &[
          becomes API, \"github\" becomes GitHub), without an AI model",
     ),
     key(
+        "labs.khmer_formatting",
+        Kind::Bool,
+        "Recognize business terms and format spoken amounts, dates and times in Khmer",
+    ),
+    key(
+        "labs.khmer_cleanup",
+        Kind::Bool,
+        "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
+    ),
+    key(
         "labs.italian_cleanup",
         Kind::Bool,
         "Labs: remove hesitations such as ehm and mmm from Italian dictations and respell accent and \

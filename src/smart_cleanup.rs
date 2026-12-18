@@ -1,4 +1,5 @@
 //! Last processing step, before clipboard expansion, signing, paste and History.
+pub(crate) mod khmer;
 use crate::api_key::Key;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -219,7 +220,29 @@ pub(crate) fn finish_with_context(
         return text;
     }
     let settings = SETTINGS.read().unwrap_or_else(|e| e.into_inner()).clone();
-    run_with_context(text, settings, bundle_id.map(str::to_owned), processing)
+    let cleanup = crate::labs::feature_on(crate::labs::Feature::KhmerCleanup);
+    let formatting = crate::labs::feature_on(crate::labs::Feature::KhmerFormatting);
+    if !cleanup && !formatting {
+        return run_with_context(text, settings, bundle_id.map(str::to_owned), processing);
+    }
+    // Personal replacements stay local, even when optional AI cleanup is enabled.
+    let text = if settings.enabled {
+        run_with_context(text, settings, bundle_id.map(str::to_owned), processing)
+    } else {
+        text
+    };
+    let started = Instant::now();
+    let result = khmer::process(
+        &text,
+        &crate::dictation::vocabulary::enabled_entries(),
+        cleanup,
+        formatting,
+    );
+    tracing::debug!(
+        cleanup_us = started.elapsed().as_micros() as u64,
+        "offline Khmer cleanup"
+    );
+    result
 }
 #[cfg(test)]
 fn run(text: String, settings: Settings, processing: impl FnOnce()) -> String {

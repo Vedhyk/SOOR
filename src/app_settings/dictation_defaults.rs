@@ -77,6 +77,13 @@ pub(crate) fn apply_dictation_defaults(settings: &AppSettings) {
     CLEAN_UP_WHAT_I_SAY.store(settings.clean_up_what_i_say, Ordering::Release);
     SCREEN_VOCABULARY.store(settings.screen_vocabulary, Ordering::Release);
     LEARN_FROM_CORRECTIONS.store(settings.learn_from_corrections, Ordering::Release);
+    #[cfg(target_os = "macos")]
+    if !settings.learn_from_corrections
+        || !settings.labs.khmer_cleanup
+        || settings.vocabulary_boost == crate::dictation::vocabulary::VocabularyBoost::Off
+    {
+        crate::dictation::correction_watch::reset_khmer();
+    }
     crate::dictation::cleanup::reconcile(settings.clean_up_what_i_say);
 }
 

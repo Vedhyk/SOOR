@@ -1,0 +1,16 @@
+{
+  "verificationKey": "6732686a6a0c0855495bb6b264af7b3ed46f17e881df2faf26e9d79b23f92449",
+  "claims": {
+    "plan": "pro_yearly_kh",
+    "order_id": "SOOR-01234567890123456789",
+    "issued_at": 1700000000,
+    "expires_at": 1731536000,
+    "holder": "សូរ"
+  },
+  "response": {
+    "orderId": "SOOR-01234567890123456789",
+    "planId": "pro_yearly_kh",
+    "status": "paid",
+    "licenseKey": "SOOR-1.eyJwbGFuIjoicHJvX3llYXJseV9raCIsIm9yZGVyX2lkIjoiU09PUi0wMTIzNDU2Nzg5MDEyMzQ1Njc4OSIsImlzc3VlZF9hdCI6MTcwMDAwMDAwMCwiZXhwaXJlc19hdCI6MTczMTUzNjAwMCwiaG9sZGVyIjoi4Z6f4Z684Z6aIn0.PqqP8hZd-Z6IwVRSG7BfzYOel1Yc8VCOI6wcm_RqwNX2hJZ45iHCt3shU0tl3y3M89TFeUPo1M7MbQ7LLS16DQ"
+  }
+}

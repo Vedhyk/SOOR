@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 // Exercise the live page's revision history, audio cuts and WASM bridges.
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
@@ -20,7 +21,7 @@ import { stringNote, walls } from "./public/annotate/synth.js"
 import { harp } from "./public/annotate/harp.js"
 import { airAt } from "./public/annotate/resonance.js"
 
-const dir = new URL("./public/annotate/", import.meta.url).pathname
+const dir = fileURLToPath(new URL("./public/annotate/", import.meta.url))
 const html = readFileSync(join(dir, "index.html"), "utf8")
 const env = () => ({ CANONICAL_HOST: "anoma.ly" }) as unknown as Parameters<typeof worker.fetch>[1]
 

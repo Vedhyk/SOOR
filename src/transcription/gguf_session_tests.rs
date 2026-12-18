@@ -830,3 +830,47 @@ fn khmer_sentence_never_accepts_a_partial_as_complete() {
     assert!(salvage_recoverable_outcome(Err(partial), RunKind::KhmerSentence).is_err());
     assert!(RunKind::KhmerSentence.takes_vocabulary());
 }
+
+#[test]
+fn khmer_retry_covers_the_entire_window_once() {
+    let mut audio = vec![0.2; 96000];
+    audio[41000..43000].fill(0.);
+    let mut recovered = Vec::new();
+    let mut lengths = Vec::new();
+    let pieces = retry_khmer(&audio, |part| {
+        recovered.extend_from_slice(part);
+        lengths.push(part.len());
+        Ok(transcribe_cpp::Transcript {
+            text: "ក".into(),
+            ..Default::default()
+        })
+    })
+    .unwrap();
+    assert_eq!(pieces.len(), 2);
+    assert_eq!(lengths.len(), 2);
+    assert!((41000..43000).contains(&lengths[0]));
+    assert_eq!(recovered, audio);
+}
+
+#[test]
+fn khmer_retry_rejects_partial_and_short_audio() {
+    assert!(retry_khmer(&[0.; 4000], |_| panic!()).is_err());
+    for invalid in ["", "ក�"] {
+        let mut texts = ["ក", invalid].into_iter();
+        assert!(
+            retry_khmer(&vec![0.3; 80000], |_| Ok(transcribe_cpp::Transcript {
+                text: texts.next().unwrap().into(),
+                ..Default::default()
+            }))
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn khmer_conversation_english_phrases_respect_model_limits() {
+    let limit = 7 * 16_000;
+    assert_eq!(super::phrase_limit(limit, None, false), limit);
+    assert_eq!(super::phrase_limit(limit, None, true), 15 * 16_000);
+    assert_eq!(super::phrase_limit(limit, Some(50_000), true), 50_000);
+}

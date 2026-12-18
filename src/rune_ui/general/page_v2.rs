@@ -185,7 +185,9 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
             content = content.children(agents.take());
         }
     }
-    content = content.children(agents);
+    content = content
+        .child(section(p, "license", tr("License"), license::rows(ui, p)))
+        .children(agents);
     settings_body(p, "scroll", content)
 }
 

@@ -941,11 +941,12 @@ mod tests {
             );
 
             let default = AppSettings::default();
-            assert!(!feature.on(&default), "{} defaults on", feature.name());
+            let expected = crate::labs::expected_default(feature);
+            assert_eq!(feature.on(&default), expected, "{}", feature.name());
             assert_eq!(
                 get(&default, name).unwrap()[0].value,
-                Value::Bool(false),
-                "`{name}` did not read false for default {}",
+                Value::Bool(expected),
+                "`{name}` did not read the default for {}",
                 feature.name()
             );
 

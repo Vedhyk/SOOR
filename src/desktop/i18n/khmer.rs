@@ -1,6 +1,88 @@
 //! Khmer interface copy. Untranslated advanced controls keep their English labels.
 pub(super) fn tr(source: &str) -> &str {
     match source {
+        "Use a local endpoint for named Khmer formats." => "សូមប្រើសេវាក្នុងឧបករណ៍សម្រាប់ទម្រង់ខ្មែរដែលមានឈ្មោះ។",
+        "Choose a unique pinned skill name." => "សូមជ្រើសរើសឈ្មោះជំនាញដែលបានខ្ទាស់ និងមិនស្ទួន។",
+        "Khmer speech formatting" => "ទម្រង់អត្ថបទពីសំឡេងខ្មែរ",
+        "Recognize business terms and format spoken amounts, dates and times in Khmer" => {
+            "សម្គាល់ពាក្យអាជីវកម្ម និងរៀបចំទម្រង់ចំនួនទឹកប្រាក់ កាលបរិច្ឆេទ និងម៉ោងដែលនិយាយជាភាសាខ្មែរ"
+        }
+        "Clean up Khmer" => "កែសម្រួលអត្ថបទខ្មែរ",
+        "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline" => {
+            "កែសញ្ញាវណ្ណយុត្តិខ្មែរ ចន្លោះពាក្យអង់គ្លេស និងអក្ខរាវិរុទ្ធតាមវចនានុក្រមផ្ទាល់ខ្លួនដោយមិនប្រើអ៊ីនធឺណិត"
+        }
+        "Payment under review" => "កំពុងពិនិត្យការទូទាត់",
+        "Do not pay again. Keep your receipt and contact support." => {
+            "សូមកុំទូទាត់ម្ដងទៀត។ រក្សាបង្កាន់ដៃទុក ហើយទាក់ទងផ្នែកជំនួយ។"
+        }
+        "License" => "អាជ្ញាបណ្ណ",
+        "SOOR Lifetime" => "SOOR ពេញមួយជីវិត",
+        "SOOR Pro · Monthly" => "SOOR Pro · ប្រចាំខែ",
+        "SOOR Pro · Yearly" => "SOOR Pro · ប្រចាំឆ្នាំ",
+        "SOOR Team" => "SOOR សម្រាប់ក្រុម",
+        "Monthly · $1.99" => "ប្រចាំខែ · $1.99",
+        "Yearly · $7.99" => "ប្រចាំឆ្នាំ · $7.99",
+        "Lifetime · $9.99" => "ពេញមួយជីវិត · $9.99",
+        "This action requires SOOR Pro." => "មុខងារនេះតម្រូវឱ្យមាន SOOR Pro។",
+        "Creating ABA KHQR checkout…" => "កំពុងបង្កើតកូដ ABA KHQR…",
+        "Could not create checkout. Try again." => "មិនអាចបង្កើតកូដទូទាត់បានទេ។ សូមសាកល្បងម្ដងទៀត។",
+        "Checking payment…" => "កំពុងពិនិត្យការទូទាត់…",
+        "Could not check payment. Retrying…" => "មិនអាចពិនិត្យការទូទាត់បានទេ។ កំពុងសាកល្បងម្ដងទៀត…",
+        "Payment received. Retrying activation…" => "បានទទួលការទូទាត់។ កំពុងព្យាយាមបើកអាជ្ញាបណ្ណម្ដងទៀត…",
+        "Payment confirmed. {} is active." => "ការទូទាត់បានជោគជ័យ។ {} ដំណើរការហើយ។",
+        "Order expired. Create a new QR code." => "ការបញ្ជាទិញផុតកំណត់ហើយ។ សូមបង្កើតកូដ QR ថ្មី។",
+        "Waiting for payment…" => "កំពុងរង់ចាំការទូទាត់…",
+        "KHQR copied." => "បានចម្លង KHQR។",
+        "Could not copy KHQR." => "មិនអាចចម្លង KHQR បានទេ។",
+        "ABA Bakong KHQR code" => "កូដ KHQR សម្រាប់ ABA និងបាគង",
+        "Active offline license · Order {order} · {holder}" => {
+            "អាជ្ញាបណ្ណក្រៅបណ្ដាញ · លេខបញ្ជាទិញ {order} · {holder}"
+        }
+        "Remove key" => "ដកលេខកូដ",
+        "Could not remove the license." => "មិនអាចដកអាជ្ញាបណ្ណបានទេ។",
+        "License removed from this device." => "បានដកអាជ្ញាបណ្ណចេញពីឧបករណ៍នេះ។",
+        "SOOR trial · {} days left" => "សាកល្បង SOOR · នៅសល់ {} ថ្ងៃ",
+        "All Pro features unlocked for 7 days. Upgrade anytime with ABA KHQR." => {
+            "ប្រើមុខងារ Pro ទាំងអស់បាន ៧ ថ្ងៃ។ អ្នកអាចទិញតាម ABA KHQR បានគ្រប់ពេល។"
+        }
+        "SOOR Pro · Expired" => "SOOR Pro · ផុតកំណត់",
+        "Local Khmer & English stay free forever. Renew anytime with ABA KHQR." => {
+            "ការបម្លែងសំឡេងខ្មែរ និងអង់គ្លេសលើម៉ាស៊ីននៅតែឥតគិតថ្លៃ។ បន្តសុពលភាពតាម ABA KHQR។"
+        }
+        "SOOR Free · Unlimited local" => "SOOR ឥតគិតថ្លៃ · ប្រើលើម៉ាស៊ីនដោយគ្មានកំណត់",
+        "Local Khmer & English are free forever. Unlock Pro features with ABA KHQR." => {
+            "បម្លែងសំឡេងខ្មែរ និងអង់គ្លេសលើម៉ាស៊ីនឥតគិតថ្លៃ។ ទិញ Pro តាម ABA KHQR។"
+        }
+        "Enter key" => "បញ្ចូលលេខកូដ",
+        "Plan" => "គម្រោង",
+        "Choose a plan before creating a QR code." => "ជ្រើសរើសគម្រោងមុនពេលបង្កើតកូដ QR។",
+        "Open page" => "បើកទំព័រ",
+        "Could not open checkout." => "មិនអាចបើកទំព័រទូទាត់បានទេ។",
+        "Copy KHQR" => "ចម្លង KHQR",
+        "Check now" => "ពិនិត្យឥឡូវ",
+        "Scan with ABA Mobile or Bakong" => "ស្កេនតាម ABA Mobile ឬបាគង",
+        "${usd} ({khr} KHR) · Order {order}" => "${usd} ({khr} រៀល) · លេខបញ្ជាទិញ {order}",
+        "Payment is checked automatically." => "ប្រព័ន្ធពិនិត្យការទូទាត់ដោយស្វ័យប្រវត្តិ។",
+        "License activated offline." => "បានបើកអាជ្ញាបណ្ណដោយមិនប្រើអ៊ីនធឺណិត។",
+        "Could not activate. Check the key and its expiry." => {
+            "មិនអាចបើកអាជ្ញាបណ្ណបានទេ។ សូមពិនិត្យលេខកូដ និងកាលបរិច្ឆេទផុតកំណត់។"
+        }
+        "SOOR license key" => "លេខកូដអាជ្ញាបណ្ណ SOOR",
+        "Paste a license key or recovery code" => "បិទភ្ជាប់លេខកូដអាជ្ញាបណ្ណ ឬលេខកូដស្ដារ",
+        "License restored." => "បានស្ដារអាជ្ញាបណ្ណឡើងវិញ។",
+        "Could not recover. Check your code, payment and connection." => {
+            "ស្ដារមិនបានទេ។ សូមពិនិត្យលេខកូដ ការទូទាត់ និងការតភ្ជាប់។"
+        }
+        "Recovering license…" => "កំពុងស្ដារអាជ្ញាបណ្ណ…",
+        "Could not copy to clipboard." => "មិនអាចចម្លងបានទេ។",
+        "License backup" => "ច្បាប់ចម្លងអាជ្ញាបណ្ណ",
+        "Copy license key" => "ចម្លងលេខកូដអាជ្ញាបណ្ណ",
+        "Copy recovery code" => "ចម្លងលេខកូដស្ដារ",
+        "Backup copied. Keep it private." => "បានចម្លងហើយ។ សូមរក្សាជាសម្ងាត់។",
+        "Save privately. Anyone with this code can use your license." => {
+            "សូមរក្សាជាសម្ងាត់។ អ្នកមានលេខកូដនេះអាចប្រើអាជ្ញាបណ្ណរបស់អ្នកបាន។"
+        }
+        "Activate" => "បើកប្រើ",
         "Built for Khmer" => "បង្កើតឡើងសម្រាប់ភាសាខ្មែរ",
         "Reset to {}" => "កំណត់ឡើងវិញទៅ {}",
         "On this computer" => "មានក្នុងម៉ាស៊ីននេះ",

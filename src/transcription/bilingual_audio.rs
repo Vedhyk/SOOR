@@ -55,16 +55,102 @@ fn english_score(samples: &[f32]) -> f32 {
 const SECOND: usize = 16_000;
 type Span = (std::ops::Range<usize>, bool);
 
+// Keep comparable context on either side of each quiet cut instead of
+// leaving a short tail. The strict sentence decoder accepts up to 12 s and
+// falls back to the normal 7 s budget if the token sequence is incomplete.
+pub(super) fn sentences(samples: &[f32], offset: usize) -> Vec<Span> {
+    const MAX: usize = 12 * SECOND;
+    const QUIET: usize = SECOND / 10;
+    let mut ranges = Vec::new();
+    let mut cursor = 0;
+    while samples.len() - cursor > MAX {
+        let remaining = samples.len() - cursor;
+        let count = remaining.div_ceil(MAX);
+        let ideal = remaining / count;
+        let low = (ideal - SECOND).max(remaining.saturating_sub((count - 1) * MAX));
+        let high = (ideal + SECOND).min(MAX);
+        let cut = cursor
+            + low
+            + super::gguf_session::quietest_span(&samples[cursor + low..cursor + high], QUIET);
+        ranges.push((offset + cursor..offset + cut, false));
+        cursor = cut;
+    }
+    if cursor < samples.len() {
+        ranges.push((offset + cursor..offset + samples.len(), false));
+    }
+    ranges
+}
+
 // A long Khmer window can hide a shorter English phrase. Score overlapping
 // frames and combine adjacent English evidence before decoding anything.
-pub(super) fn spans(samples: &[f32]) -> Vec<Span> {
+pub(super) fn spans(samples: &[f32], conversational: bool) -> Vec<Span> {
     let width = 3 * SECOND;
     if samples.len() <= width {
         return vec![(0..samples.len(), english(samples))];
     }
     let last = samples.len() - width;
-    let frames = english_frames(last, |range| english_score(&samples[range]));
+    let score = |range: std::ops::Range<usize>| english_score(&samples[range]);
+    let frames = if conversational {
+        conversation_frames(last, score)
+    } else {
+        english_frames(last, score)
+    };
     partition(samples, frames.into_iter())
+}
+
+// Score alternate three-second windows first. Their overlap still covers
+// the whole clip. When either neighbor is uncertain, restore the one-second
+// stride so a language transition keeps the original boundary resolution.
+fn conversation_frames(
+    last: usize,
+    mut score: impl FnMut(std::ops::Range<usize>) -> f32,
+) -> Vec<std::ops::Range<usize>> {
+    let width = 3 * SECOND;
+    let mut points = Vec::new();
+    let mut left = score(0..width);
+    points.push((0, left));
+    let mut start = 0;
+    while start < last {
+        let end = (start + 2 * SECOND).min(last);
+        let right = score(end..end + width);
+        // A brief aside can hide between two low-scoring windows.
+        // Always inspect short utterances at the original resolution.
+        let steady = (left < 0.001 && right < 0.001) || (left > 0.99 && right > 0.99);
+        if end - start > SECOND && (last <= 3 * SECOND || !steady) {
+            let mid = start + SECOND;
+            points.push((mid, score(mid..mid + width)));
+        }
+        points.push((end, right));
+        start = end;
+        left = right;
+    }
+    let mut frames = Vec::new();
+    let borderline = |p| (0.35..ENGLISH_THRESHOLD).contains(&p);
+    for (i, &(start, confidence)) in points.iter().enumerate() {
+        if confidence >= ENGLISH_THRESHOLD {
+            frames.push(start..start + width);
+        } else if borderline(confidence) {
+            let prior = i.checked_sub(1).map(|j| points[j]);
+            let next = points.get(i + 1);
+            if let Some((left, _)) = prior.filter(|&(_, p)| borderline(p)) {
+                let overlap = start..left + width;
+                if score(overlap.clone()) >= ENGLISH_THRESHOLD {
+                    frames.push(overlap);
+                }
+            } else if confidence >= 0.45
+                && prior.is_some_and(|(_, p)| p < 0.35)
+                && next.is_some_and(|&(_, p)| p < 0.35)
+            {
+                // A short English aside with Khmer on both sides needs
+                // stronger independent evidence than a sustained switch.
+                let middle = start + SECOND / 2..start + width - SECOND / 2;
+                if score(middle.clone()) >= 0.80 {
+                    frames.push(middle);
+                }
+            }
+        }
+    }
+    frames
 }
 
 // If both sides of a switch are uncertain, recheck halfway between them.
@@ -186,4 +272,92 @@ fn bilingual_overlap_must_confirm_a_switch() {
     assert_eq!(spans[0], SECOND..3 * SECOND);
     assert!(english_frames(SECOND, |_| 0.51).is_empty());
     assert!(english_frames(SECOND, |_| 0.01).is_empty());
+}
+
+#[test]
+fn bilingual_conversation_limits_detector_work_on_steady_speech() {
+    for probability in [0.0, 1.0] {
+        let mut calls = 0;
+        let frames = conversation_frames(10 * SECOND, |_| {
+            calls += 1;
+            probability
+        });
+        assert_eq!(calls, 6);
+        let audio = vec![0.; 13 * SECOND];
+        assert_eq!(
+            partition(&audio, frames.into_iter()),
+            vec![(0..audio.len(), probability > 0.5)]
+        );
+    }
+}
+
+#[test]
+fn bilingual_conversation_requires_confirmation_for_a_short_aside() {
+    for (last, background, evidence) in [(2, 0.0, 0.79), (2, 0.0, 0.85), (7, 0.01, 0.85)] {
+        let frames = conversation_frames(last * SECOND, |range| {
+            if range.len() == 2 * SECOND {
+                evidence
+            } else if range.start == SECOND {
+                0.47
+            } else {
+                background
+            }
+        });
+        assert_eq!(frames.len(), usize::from(evidence >= 0.8));
+        if let Some(frame) = frames.first() {
+            assert_eq!(*frame, 24_000..56_000);
+        }
+    }
+}
+
+#[test]
+fn bilingual_conversation_preserves_fractional_tail_and_switch() {
+    let len = 8 * SECOND + 7000;
+    let frames = conversation_frames(len - 3 * SECOND, |r| {
+        assert!(r.end <= len);
+        if r.start >= 3 * SECOND { 0.99 } else { 0. }
+    });
+    assert_eq!(frames.first().unwrap().start, 3 * SECOND);
+    let spans = partition(&vec![0.; len], frames.into_iter());
+    assert_eq!(spans.len(), 2);
+    assert_eq!(spans[0].0.end, spans[1].0.start);
+    assert_eq!(spans[1].0.end, len);
+}
+
+#[test]
+fn khmer_sentence_planner_preserves_offsets_and_bounded_context() {
+    for len in [
+        0,
+        1,
+        12 * SECOND,
+        12 * SECOND + 1,
+        17 * SECOND,
+        24 * SECOND - 1,
+        24 * SECOND,
+        47 * SECOND,
+        61 * SECOND,
+    ] {
+        let mut cursor = 91;
+        let spans = sentences(&vec![0.1; len], cursor);
+        assert_eq!(spans.len(), len.div_ceil(12 * SECOND));
+        for (range, english) in spans {
+            assert!(!english);
+            assert_eq!(range.start, cursor);
+            assert!(!range.is_empty() && range.len() <= 12 * SECOND);
+            if len > 12 * SECOND {
+                assert!(range.len() >= 5 * SECOND);
+            }
+            cursor = range.end;
+        }
+        assert_eq!(cursor, 91 + len);
+    }
+}
+
+#[test]
+fn khmer_sentence_planner_finds_quiet_break_near_middle() {
+    let mut samples = vec![0.4; 18 * SECOND];
+    samples[9 * SECOND..9 * SECOND + SECOND / 10].fill(0.);
+    let ranges = sentences(&samples, 0);
+    assert_eq!(ranges[0].0.end, 9 * SECOND + SECOND / 20);
+    assert_eq!(ranges[1].0.start, ranges[0].0.end);
 }

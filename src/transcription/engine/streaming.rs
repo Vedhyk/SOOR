@@ -1008,6 +1008,7 @@ mod tests {
 
     #[test]
     fn live_stream_reusable_for_matching_screen_terms_and_rejects_mismatch() {
+        let _guard = crate::dictation::screen_vocabulary::live_test_guard();
         let qdrant = vec!["Qdrant".to_string(), "OpenCode".to_string()];
         crate::dictation::screen_vocabulary::set_live_for_test(&["Qdrant", "OpenCode"]);
         let (engine, commands) = TranscriptionEngine::for_test_with_selection(
@@ -1039,6 +1040,7 @@ mod tests {
 
     #[test]
     fn prompt_model_stream_keeps_only_when_screen_terms_are_empty() {
+        let _guard = crate::dictation::screen_vocabulary::live_test_guard();
         crate::dictation::screen_vocabulary::set_live_for_test(&["Qdrant"]);
         let (engine, commands) = TranscriptionEngine::for_test_with_selection(
             TranscriptionSelection {
@@ -1062,6 +1064,7 @@ mod tests {
 
     #[test]
     fn early_empty_parakeet_stream_reopens_only_before_cutoff_and_partials() {
+        let _guard = crate::dictation::screen_vocabulary::live_test_guard();
         crate::dictation::screen_vocabulary::set_live_for_test(&[]);
         let (engine, commands) = TranscriptionEngine::for_test_with_selection(
             TranscriptionSelection {

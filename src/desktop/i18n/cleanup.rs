@@ -4,6 +4,27 @@
 //! Not yet reviewed by native speakers, like their neighbouring tables.
 
 pub(super) const FRENCH: &[(&str, &str)] = &[
+    (
+        "Use a local endpoint for named Khmer formats.",
+        "Utilisez un serveur local pour les formats khmers nommés.",
+    ),
+    (
+        "Choose a unique pinned skill name.",
+        "Choisissez un nom unique pour la compétence épinglée.",
+    ),
+    (
+        "Khmer speech formatting",
+        "Mise en forme de la dictée khmère",
+    ),
+    (
+        "Recognize business terms and format spoken amounts, dates and times in Khmer",
+        "Reconnaître les termes commerciaux et mettre en forme les montants, dates et heures dictés en khmer",
+    ),
+    ("Clean up Khmer", "Corriger le khmer"),
+    (
+        "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
+        "Corriger hors ligne la ponctuation khmère, les espaces autour des mots anglais et l’orthographe du vocabulaire",
+    ),
     ("Clean up what I say", "Nettoyer ce que je dis"),
     ("Clean up what I say v2", "Nettoyer ce que je dis v2"),
     (
@@ -21,6 +42,24 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
 ];
 
 pub(super) const PORTUGUESE: &[(&str, &str)] = &[
+    (
+        "Use a local endpoint for named Khmer formats.",
+        "Use um servidor local para formatos em khmer com nome.",
+    ),
+    (
+        "Choose a unique pinned skill name.",
+        "Escolha um nome exclusivo para a habilidade fixada.",
+    ),
+    ("Khmer speech formatting", "Formatação do ditado em khmer"),
+    (
+        "Recognize business terms and format spoken amounts, dates and times in Khmer",
+        "Reconhecer termos comerciais e formatar valores, datas e horas ditados em khmer",
+    ),
+    ("Clean up Khmer", "Corrigir o khmer"),
+    (
+        "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
+        "Corrigir offline a pontuação khmer, o espaçamento junto a palavras inglesas e a ortografia do vocabulário",
+    ),
     ("Clean up what I say", "Limpar o que eu digo"),
     ("Clean up what I say v2", "Limpar o que eu digo v2"),
     (
@@ -38,6 +77,24 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
 ];
 
 pub(super) const RUSSIAN: &[(&str, &str)] = &[
+    (
+        "Use a local endpoint for named Khmer formats.",
+        "Используйте локальный сервер для именованных кхмерских форматов.",
+    ),
+    (
+        "Choose a unique pinned skill name.",
+        "Выберите уникальное имя закреплённого навыка.",
+    ),
+    ("Khmer speech formatting", "Форматирование кхмерской речи"),
+    (
+        "Recognize business terms and format spoken amounts, dates and times in Khmer",
+        "Распознавать деловые термины и форматировать суммы, даты и время, продиктованные на кхмерском",
+    ),
+    ("Clean up Khmer", "Исправлять кхмерский текст"),
+    (
+        "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
+        "Исправлять без сети кхмерскую пунктуацию, пробелы рядом с английскими словами и написание слов по словарю",
+    ),
     ("Clean up what I say", "Очищать сказанное"),
     ("Clean up what I say v2", "Очищать сказанное v2"),
     (
@@ -56,6 +113,24 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
 
 /// Hungarian, for the strings above.
 pub(super) const HUNGARIAN: &[(&str, &str)] = &[
+    (
+        "Use a local endpoint for named Khmer formats.",
+        "A névvel ellátott khmer formátumokhoz használjon helyi kiszolgálót.",
+    ),
+    (
+        "Choose a unique pinned skill name.",
+        "Válasszon egyedi nevet a rögzített készséghez.",
+    ),
+    ("Khmer speech formatting", "Khmer diktálás formázása"),
+    (
+        "Recognize business terms and format spoken amounts, dates and times in Khmer",
+        "Üzleti kifejezések felismerése és khmerül diktált összegek, dátumok és időpontok formázása",
+    ),
+    ("Clean up Khmer", "Khmer szöveg javítása"),
+    (
+        "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
+        "Khmer írásjelek, angol szavak melletti szóközök és szótári szavak helyesírásának javítása offline",
+    ),
     ("Clean up what I say", "A kimondottak megtisztítása"),
     ("Clean up what I say v2", "A kimondottak megtisztítása v2"),
     (
@@ -73,6 +148,24 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
 ];
 
 pub(super) const TURKISH: &[(&str, &str)] = &[
+    (
+        "Use a local endpoint for named Khmer formats.",
+        "Adlandırılmış Kmerce biçimler için yerel sunucu kullanın.",
+    ),
+    (
+        "Choose a unique pinned skill name.",
+        "Sabitlenmiş beceri için benzersiz bir ad seçin.",
+    ),
+    ("Khmer speech formatting", "Kmerce dikte biçimlendirmesi"),
+    (
+        "Recognize business terms and format spoken amounts, dates and times in Khmer",
+        "İş terimlerini tanı ve Kmerce söylenen tutarları, tarihleri ve saatleri biçimlendir",
+    ),
+    ("Clean up Khmer", "Kmerce metni düzelt"),
+    (
+        "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
+        "Kmerce noktalama işaretlerini, İngilizce sözcüklerin çevresindeki boşlukları ve sözlükteki yazımları çevrimdışı düzelt",
+    ),
     ("Clean up what I say", "Söylediklerimi temizle"),
     ("Clean up what I say v2", "Söylediklerimi temizle v2"),
     (

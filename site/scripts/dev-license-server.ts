@@ -1,9 +1,7 @@
 // Local Bun dev server for SOOR's self-hosted KHQR Checkout & Ed25519 Licensing Worker.
 // Usage:
 //   bun run site/scripts/dev-license-server.ts
-// Then launch SOOR pointed at it:
-//   SOOR_LICENSE_API=http://127.0.0.1:8787/soor/api/license target/app/SOOR.app/Contents/MacOS/soor
-
+import { localOrders } from "./local-orders"
 import { SOOR_BASE_PATH, handleLicenseApi, type LicenseEnv } from "../src/license"
 
 const port = Number(process.env.PORT ?? "8787")
@@ -19,9 +17,9 @@ const env: LicenseEnv = {
   ABA_PAY_LINK: process.env.ABA_PAY_LINK,
   ABA_PAYWAY_WEBHOOK_SECRET: process.env.ABA_PAYWAY_WEBHOOK_SECRET,
   BAKONG_API_TOKEN: process.env.BAKONG_API_TOKEN,
-  BAKONG_API_URL: process.env.BAKONG_API_URL,
   LICENSE_SIGNING_SEED_HEX: process.env.LICENSE_SIGNING_SEED_HEX,
-  ALLOW_TEST_AMOUNT: process.env.ALLOW_TEST_AMOUNT,
+  orders: localOrders(),
+  verificationKey: process.env.DEV_LICENSE_PUBLIC_KEY_HEX ?? "",
 }
 
 function stripSoorBase(pathname: string): string {

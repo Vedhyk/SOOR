@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 // The Meetings showcase at /hex/meetings/: a standalone page imported with
 // `bun run import:meetings`. It must load only files it ships, carry no
 // session ids, fit Workers static assets, and live at its trailing-slash
@@ -8,7 +9,7 @@ import { join } from "node:path"
 import { MEETINGS_CARD, meetingsHead, runtimeFiles, stripHead } from "./scripts/meetings/bundle"
 import worker from "./worker"
 
-const dir = new URL("./public/meetings/", import.meta.url).pathname
+const dir = fileURLToPath(new URL("./public/meetings/", import.meta.url))
 const html = readFileSync(join(dir, "index.html"), "utf8")
 
 test("the page names only files it ships", () => {
@@ -48,7 +49,7 @@ test("stripHead drops capture markers whatever their quotes or attribute order",
 })
 
 test("nothing shipped carries a capture session id or a dev page target", () => {
-  const root = new URL("./public/", import.meta.url).pathname
+  const root = fileURLToPath(new URL("./public/", import.meta.url))
   for (const file of new Bun.Glob("**/*.{html,js,mjs,css,json}").scanSync({ cwd: root })) {
     const text = readFileSync(join(root, file), "utf8")
     // HTML markers are stripped at import; a marker anywhere else is a leak too.

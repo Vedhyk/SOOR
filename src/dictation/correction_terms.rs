@@ -126,6 +126,7 @@ pub(crate) fn learned_terms(
     for hunk in &hunks {
         if hunk.removed.is_empty()
             || hunk.added.is_empty()
+            || hunk.includes_khmer(&baseline_tokens, &edited_tokens)
             || !contained(&hunk.removed, &inserted_span)
         {
             continue;
@@ -192,6 +193,7 @@ pub(crate) fn learned_confusion_pairs(
     for hunk in &hunks {
         if hunk.removed.is_empty()
             || hunk.added.is_empty()
+            || hunk.includes_khmer(&baseline_tokens, &edited_tokens)
             || !contained(&hunk.removed, &inserted_span)
         {
             continue;
@@ -255,6 +257,19 @@ struct Token<'a> {
 struct Hunk {
     removed: Range<usize>,
     added: Range<usize>,
+}
+
+impl Hunk {
+    // Khmer has no capitalization signal. Leave these edits to the gated learner.
+    fn includes_khmer(&self, baseline: &[Token<'_>], edited: &[Token<'_>]) -> bool {
+        baseline[self.removed.clone()]
+            .iter()
+            .chain(&edited[self.added.clone()])
+            .any(|t| {
+                t.word
+                    .contains(|c: char| matches!(c, '\u{1780}'..='\u{17ff}'))
+            })
+    }
 }
 
 fn tokenize(text: &str) -> Vec<Token<'_>> {

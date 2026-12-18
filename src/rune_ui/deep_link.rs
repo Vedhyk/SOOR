@@ -18,7 +18,7 @@ pub(crate) fn scheme() -> &'static str {
     if crate::app_paths::is_macos_test_build() {
         "hex-test"
     } else {
-        "hex"
+        "soor"
     }
 }
 
@@ -95,7 +95,9 @@ pub(crate) fn parse(link: &str, scheme: &str) -> Option<Result<Target, String>> 
         return None;
     }
     let url = url::Url::parse(link).ok()?;
-    if url.scheme() != scheme {
+    // Preserve existing Hex links without admitting either production
+    // scheme in isolated test builds.
+    if url.scheme() != scheme && !(scheme == "soor" && url.scheme() == "hex") {
         return None;
     }
     let host = url.host_str()?;
@@ -157,7 +159,7 @@ mod tests {
     use crate::labs::Feature;
 
     fn read(link: &str) -> Option<Result<Target, String>> {
-        parse(link, "hex")
+        parse(link, "soor")
     }
 
     fn lab(id: &str) -> Target {
@@ -171,6 +173,8 @@ mod tests {
     fn reads_labs_links() {
         let store = Target::Labs(LabsLink::default());
         assert_eq!(read("soor://labs"), Some(Ok(store.clone())));
+        assert_eq!(read("hex://labs/"), Some(Ok(store.clone())));
+        assert_eq!(parse("soor://labs", "hex-test"), None);
         assert_eq!(read("soor://labs/"), Some(Ok(store)));
         assert_eq!(read("soor://labs/live-text"), Some(Ok(lab("live-text"))));
         assert_eq!(read("soor://labs/Live-Text/"), Some(Ok(lab("live-text"))));
@@ -250,7 +254,7 @@ mod tests {
     #[test]
     fn every_feature_has_a_link_that_reads_back() {
         for feature in Feature::ALL {
-            let link = labs_link("hex", feature);
+            let link = labs_link("soor", feature);
             assert_eq!(read(&link), Some(Ok(lab(feature.name()))), "{link}");
         }
     }

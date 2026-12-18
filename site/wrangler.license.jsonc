@@ -4,10 +4,64 @@
   "main": "license-worker.ts",
   "compatibility_date": "2026-04-01",
   "workers_dev": true,
-  "kv_namespaces": [
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LEDGER",
+        "class_name": "OrderLedger"
+      }
+    ]
+  },
+  "migrations": [
     {
-      "binding": "ORDERS",
-      "id": "adb6edafdf8d4e8f8ecde2b9b12d3f14"
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "OrderLedger"
+      ]
     }
-  ]
+  ],
+  "vars": {
+    "STAGE": "production"
+  },
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  },
+  "env": {
+    "staging": {
+      "name": "soor-license-staging",
+      "vars": {
+        "STAGE": "staging"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "LEDGER",
+            "class_name": "OrderLedger"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "OrderLedger"
+          ]
+        }
+      ],
+      "triggers": {
+        "crons": [
+          "* * * * *"
+        ]
+      }
+    }
+  }
 }

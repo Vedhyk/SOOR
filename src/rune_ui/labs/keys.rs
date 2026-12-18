@@ -31,6 +31,8 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::SpokenFormatting => "lab-spoken-formatting",
         Feature::FillerWords => "lab-filler-words",
         Feature::TechWords => "lab-tech-words",
+        Feature::KhmerFormatting => "lab-khmer-formatting",
+        Feature::KhmerCleanup => "lab-khmer-cleanup",
         Feature::ItalianCleanup => "lab-italian-cleanup",
         Feature::CleanUpWithAppleIntelligence => "lab-clean-up",
         Feature::NeutralVoice => "lab-neutral-voice",

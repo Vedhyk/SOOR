@@ -10,6 +10,9 @@
 //! pill/menu rectangle receives pointer events while everything outside passes
 //! straight through to the underlying application.
 
+/// Screen-space rectangle in points (x, y, width, height).
+type ScreenBounds = (f32, f32, f32, f32);
+
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -189,7 +192,7 @@ struct PillState {
     app_context: AppContext,
     /// Global top-left origin (logical points, Y grows downward from primary top).
     origin: (f32, f32),
-    screen_bounds: (f32, f32, f32, f32),
+    screen_bounds: ScreenBounds,
     revision: u64,
     ask_draft: TextEdit,
     followup_draft: TextEdit,
@@ -222,7 +225,7 @@ impl Default for PillState {
 static HANDLE: OnceLock<OverlayHandle<PillState>> = OnceLock::new();
 static VISIBLE: AtomicBool = AtomicBool::new(false);
 static VOICE_COMMAND_ARMED: AtomicBool = AtomicBool::new(false);
-static LAST_BOUNDS: OnceLock<Mutex<(f32, f32, f32, f32)>> = OnceLock::new();
+static LAST_BOUNDS: OnceLock<Mutex<ScreenBounds>> = OnceLock::new();
 static HIDDEN_PIDS: OnceLock<Mutex<HashSet<i32>>> = OnceLock::new();
 
 fn is_app_hidden(pid: i32) -> bool {
@@ -289,6 +292,7 @@ fn built_in_menu_entries() -> Vec<(&'static Icon, &'static str, QuickAction)> {
 
 fn custom_action(skill: &crate::skills::UserSkill) -> QuickAction {
     QuickAction::Custom {
+        id: skill.id.clone(),
         name: skill.name.clone(),
         prompt: skill.prompt.clone(),
         effort: skill.effort,
@@ -379,11 +383,7 @@ fn stage_size(state: &PillState, stage: &Stage) -> (f32, f32) {
     }
 }
 
-fn clamped_origin(
-    origin: (f32, f32),
-    size: (f32, f32),
-    screen_bounds: (f32, f32, f32, f32),
-) -> (f32, f32) {
+fn clamped_origin(origin: (f32, f32), size: (f32, f32), screen_bounds: ScreenBounds) -> (f32, f32) {
     let min_x = screen_bounds.0 + SCREEN_PAD;
     let min_y = screen_bounds.1 + SCREEN_PAD;
     let max_x = (screen_bounds.0 + screen_bounds.2 - size.0 - SCREEN_PAD).max(min_x);
@@ -391,7 +391,7 @@ fn clamped_origin(
     (origin.0.clamp(min_x, max_x), origin.1.clamp(min_y, max_y))
 }
 
-fn sync_placement(origin: (f32, f32), size: (f32, f32), screen_bounds: (f32, f32, f32, f32)) {
+fn sync_placement(origin: (f32, f32), size: (f32, f32), screen_bounds: ScreenBounds) {
     let (x, y) = clamped_origin(origin, size, screen_bounds);
     update_bounds(x, y, size.0, size.1);
     if let Some(handle) = HANDLE.get() {
@@ -438,7 +438,7 @@ fn show_trigger(
     source_pid: i32,
     app_context: AppContext,
     origin: (f32, f32),
-    screen_bounds: (f32, f32, f32, f32),
+    screen_bounds: ScreenBounds,
 ) {
     let Some(handle) = HANDLE.get() else { return };
     VISIBLE.store(true, Ordering::Relaxed);
@@ -510,6 +510,15 @@ pub(crate) fn show_menu_for_ocr(text: String) {
 }
 
 fn set_stage(state: &mut PillState, next: Stage) {
+    let next = if matches!(next, Stage::Listening)
+        && !crate::license::current_entitlements().voice_to_skill
+    {
+        Stage::Error {
+            message: crate::desktop::i18n::tr("This action requires SOOR Pro.").into(),
+        }
+    } else {
+        next
+    };
     VOICE_COMMAND_ARMED.store(matches!(next, Stage::Listening), Ordering::Release);
     let size = stage_size(state, &next);
     state.stage = next;
@@ -530,7 +539,7 @@ pub(crate) fn consume_voice_command(spoken: &str) -> bool {
     let command = command.to_string();
     handle.update(move |state, _| {
         if matches!(state.stage, Stage::Listening) && !state.selection.trim().is_empty() {
-            run_action(state, QuickAction::Ask(command));
+            run_action(state, QuickAction::Voice(command));
         }
     });
     true
@@ -1070,7 +1079,7 @@ fn place_near_release_point(
     release: (f64, f64),
     size: (f32, f32),
     primary_height: f64,
-    screen_bounds: (f32, f32, f32, f32),
+    screen_bounds: ScreenBounds,
 ) -> (f32, f32) {
     let global_x = release.0 as f32;
     let global_y_top = (primary_height - release.1) as f32;
@@ -1176,7 +1185,7 @@ unsafe extern "C" {
     ) -> i32;
 }
 
-fn screen_bounds_for_point(cocoa_pt: (f64, f64)) -> (f64, (f32, f32, f32, f32)) {
+fn screen_bounds_for_point(cocoa_pt: (f64, f64)) -> (f64, ScreenBounds) {
     // SAFETY: CoreGraphics display queries are thread-safe.
     let main_bounds = unsafe { CGDisplayBounds(CGMainDisplayID()) };
     let primary_h = main_bounds.size.height;
@@ -1206,7 +1215,7 @@ fn screen_bounds_for_point(cocoa_pt: (f64, f64)) -> (f64, (f32, f32, f32, f32)) 
 fn active_foreign_app_and_screen(
     own_pid: i32,
     cocoa_pt: (f64, f64),
-) -> Option<(i32, AppContext, f64, (f32, f32, f32, f32))> {
+) -> Option<(i32, AppContext, f64, ScreenBounds)> {
     let front = NSWorkspace::sharedWorkspace().frontmostApplication()?;
     let pid = front.processIdentifier();
     if pid == own_pid || pid <= 0 {
@@ -1271,26 +1280,28 @@ mod tests {
             AppContext::Document
         );
 
-        let mut state = PillState::default();
-        state.app_context = AppContext::CodeOrAi;
-        state.skills = vec![
-            crate::skills::UserSkill {
-                id: "telegram-reply".into(),
-                name: "Telegram Quick Reply".into(),
-                description: "Warm chat reply".into(),
-                prompt: "Reply warmly".into(),
-                effort: crate::skills::SkillEffort::Low,
-                pinned: true,
-            },
-            crate::skills::UserSkill {
-                id: "prompt-polisher".into(),
-                name: "Prompt Polisher".into(),
-                description: "Structured English prompt".into(),
-                prompt: "Polish prompt".into(),
-                effort: crate::skills::SkillEffort::Medium,
-                pinned: false,
-            },
-        ];
+        let mut state = PillState {
+            app_context: AppContext::CodeOrAi,
+            skills: vec![
+                crate::skills::UserSkill {
+                    id: "telegram-reply".into(),
+                    name: "Telegram Quick Reply".into(),
+                    description: "Warm chat reply".into(),
+                    prompt: "Reply warmly".into(),
+                    effort: crate::skills::SkillEffort::Low,
+                    pinned: true,
+                },
+                crate::skills::UserSkill {
+                    id: "prompt-polisher".into(),
+                    name: "Prompt Polisher".into(),
+                    description: "Structured English prompt".into(),
+                    prompt: "Polish prompt".into(),
+                    effort: crate::skills::SkillEffort::Medium,
+                    pinned: false,
+                },
+            ],
+            ..Default::default()
+        };
         let rows = visible_menu_rows(&state);
         assert_eq!(rows[0].1, "Prompt Polisher");
         assert_eq!(rows[1].1, "Telegram Quick Reply");
@@ -1320,7 +1331,8 @@ mod tests {
             f.push(include_bytes!("../../resources/fonts/NotoSansKhmer.ttf"));
             f
         });
-        let scenes: &[(&str, fn(&mut PillState))] = &[
+        type PillScene = (&'static str, fn(&mut PillState));
+        let scenes: &[PillScene] = &[
             ("menu", |s| {
                 s.stage = Stage::Menu;
             }),
@@ -1350,7 +1362,7 @@ mod tests {
                 poll: None,
                 on_key: None,
             };
-            let _ = rune::App::new(spec)
+            rune::App::new(spec)
                 .args(vec![
                     "--snap".into(),
                     out,

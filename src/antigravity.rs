@@ -476,7 +476,9 @@ fn early_speech(audio: &[f32], opening: usize) -> bool {
         SpeechDetection::Unavailable => {
             // Without VAD require sustained energy, ignoring isolated clicks.
             audio[..opening]
-                .chunks_exact(320)
+                .as_chunks::<320>()
+                .0
+                .iter()
                 .map(|frame| {
                     let mean = frame.iter().sum::<f32>() / 320.;
                     frame.iter().map(|v| (v - mean).powi(2)).sum::<f32>() > 320. * 0.00001

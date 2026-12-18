@@ -58,6 +58,12 @@ impl Feature {
             Self::TechWords => {
                 "Write common tech terms the standard way in English dictations, without an AI model: spoken letters such as \"a p i\" become API, \"prs\" becomes PRs, and \"github\" becomes GitHub. Your vocabulary's spellings win"
             }
+            Self::KhmerFormatting => {
+                "Recognize business terms and format spoken amounts, dates and times in Khmer"
+            }
+            Self::KhmerCleanup => {
+                "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline"
+            }
             Self::ItalianCleanup => {
                 "Remove hesitations such as ehm and mmm from Italian dictations and fix accent and apostrophe slips such as perchè, pò, and qual'è, without an AI model"
             }

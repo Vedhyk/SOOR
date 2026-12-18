@@ -12,8 +12,12 @@ import { renderCheckoutHtml } from "./license-checkout"
 export const SOOR_BASE_PATH = "/soor"
 
 export type LicenseEnv = {
-  FILES?: R2Bucket
-  ORDERS?: KVNamespace
+  orders: import("./order-store").OrderStore
+  verificationKey: string
+  RATE_LIMIT_SECRET?: string
+  REVIEW_TOKEN?: string
+  staging?: boolean
+  metric?: (event: string) => void
   ABA_MERCHANT_ACCOUNT?: string
   ABA_MERCHANT_ID?: string
   ABA_ACQUIRING_BANK?: string
@@ -24,9 +28,7 @@ export type LicenseEnv = {
   ABA_PAY_LINK?: string
   ABA_PAYWAY_WEBHOOK_SECRET?: string
   BAKONG_API_TOKEN?: string
-  BAKONG_API_URL?: string
   LICENSE_SIGNING_SEED_HEX?: string
-  ALLOW_TEST_AMOUNT?: string
 }
 
 export type LicensePlan = {
@@ -81,19 +83,17 @@ export const PLANS: readonly LicensePlan[] = [
 export type OrderRecord = {
   orderId: string
   planId: LicensePlan["id"]
-  deviceId: string
   holder: string
   amountUsd: number
   amountKhr: number
   currency: "USD" | "KHR"
   khqrPayload: string
   khqrMd5: string
-  checkoutUrl?: string
   payLink?: string
-  status: "pending" | "paid" | "expired"
+  status: "pending" | "paid" | "expired" | "review"
   createdAt: number
   expiresAt: number
-  lastCheckedAt?: number
+  accessHash: string
   licenseKey?: string
 }
 
@@ -107,16 +107,13 @@ export type LicenseClaims = {
 
 const ORDER_TTL_SECS = 15 * 60
 const BAKONG_CHECK_COOLDOWN_SECS = 10
-const memoryOrders = new Map<string, OrderRecord>()
 
-// Deterministic dev/test Ed25519 PKCS#8 wrapper prefix for a 32-byte raw seed (RFC 8410).
+
+// Ed25519 PKCS#8 wrapper prefix for a 32-byte raw seed (RFC 8410).
 const ED25519_PKCS8_PREFIX = new Uint8Array([
   0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06,
   0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
 ])
-
-// Non-secret fallback test seed used ONLY when LICENSE_SIGNING_SEED_HEX is unset (local dev/tests).
-const DEV_TEST_SEED_HEX = "534f4f522d6465762d6c6963656e73652d736565642d323032362d6b68717221"
 
 function hexToBytes(hex: string): Uint8Array {
   const clean = hex.trim()
@@ -223,60 +220,54 @@ export function md5Hex(input: string): string {
 const DEFAULT_BAKONG_API_URL = "https://api-bakong.nbc.gov.kh/v1/check_transaction_by_md5"
 
 /** Queries NBC Bakong Open API (`check_transaction_by_md5`) to confirm a dynamic KHQR payment. */
-export async function checkBakongPayment(
+type Verification = { result: "verified"; transaction: string } | { result: "pending" | "unavailable" | "mismatch" }
+
+export async function checkBakongPayment(order: OrderRecord, env: LicenseEnv, fetcher: typeof fetch = fetch) {
+  const result = await verifyPayment(order, env, fetcher)
+  return result.result === "verified" ? result.transaction : null
+}
+
+async function verifyPayment(
   order: OrderRecord,
   env: LicenseEnv,
   fetcher: typeof fetch = fetch,
-): Promise<boolean> {
+): Promise<Verification> {
+  if (env.staging) {
+    if (order.khqrPayload !== "SOOR-STAGING-NONPAYABLE-" + order.orderId) return { result: "unavailable" }
+    return { result: "verified", transaction: "staging-" + order.orderId }
+  }
+  const merchant = env.ABA_MERCHANT_ACCOUNT?.trim().toLowerCase()
+  if (!merchant || md5Hex(order.khqrPayload) !== order.khqrMd5) return { result: "unavailable" }
   const token = env.BAKONG_API_TOKEN?.trim()
-  if (!token) return false
-  const endpoint = env.BAKONG_API_URL?.trim() || DEFAULT_BAKONG_API_URL
+  if (!token) return { result: "unavailable" }
+  const endpoint = DEFAULT_BAKONG_API_URL
   try {
     const res = await fetcher(endpoint, {
       method: "POST",
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ md5: order.khqrMd5 }),
     })
-    if (!res.ok) return false
-    const body = (await res.json()) as {
-      responseCode?: number
-      data?: { hash?: string; amount?: number; currency?: string; toAccountId?: string } | null
+    if (!res.ok) return { result: "unavailable" }
+    const body = await res.json() as { responseCode?: unknown; data?: Record<string, unknown> }
+    const tx = body?.data
+    if (body?.responseCode === 1 && tx == null) return { result: "pending" }
+    if (body?.responseCode !== 0 || !tx || typeof tx.hash !== "string" || !tx.hash.trim()) return { result: "unavailable" }
+    if (typeof tx.toAccountId !== "string" || typeof tx.currency !== "string" || typeof tx.amount !== "number") {
+      return { result: "unavailable" }
     }
-    if (body.responseCode !== 0 || !body.data?.hash) return false
-    const expectedAmount = order.currency === "KHR" ? order.amountKhr : order.amountUsd
-    if (body.data.currency && body.data.currency.toUpperCase() !== order.currency) return false
-    if (typeof body.data.amount === "number" && body.data.amount + 0.001 < expectedAmount) return false
-    if (
-      env.ABA_MERCHANT_ACCOUNT &&
-      body.data.toAccountId &&
-      body.data.toAccountId.toLowerCase() !== env.ABA_MERCHANT_ACCOUNT.toLowerCase()
-    ) {
-      return false
+    const expected = order.currency === "KHR" ? order.amountKhr : order.amountUsd
+    if (tx.toAccountId.toLowerCase() !== merchant || tx.currency !== order.currency || tx.amount !== expected || !(expected > 0)) {
+      return { result: "mismatch" }
     }
-    return true
+    return { result: "verified", transaction: tx.hash.trim().toLowerCase() }
   } catch {
-    return false
+    return { result: "unavailable" }
   }
-}
-
-async function mintLicenseForOrder(order: OrderRecord, env: LicenseEnv): Promise<void> {
-  if (!order.licenseKey) {
-    const plan = PLANS.find((p) => p.id === order.planId) ?? PLANS[0]
-    const now = Math.floor(Date.now() / 1000)
-    const claims: LicenseClaims = {
-      plan: plan.id,
-      order_id: order.orderId,
-      issued_at: now,
-      expires_at: plan.durationDays ? now + plan.durationDays * 86_400 : null,
-      holder: order.holder,
-    }
-    order.licenseKey = await signLicenseKey(claims, env)
-  }
-  order.status = "paid"
-  await saveOrder(env, order)
 }
 
 /** Standard EMVCo CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) used by NBC Bakong KHQR. */
@@ -334,16 +325,23 @@ export function buildBakongKhqr(params: {
 }
 
 async function importSigningKey(env: LicenseEnv): Promise<CryptoKey> {
-  const seedHex = env.LICENSE_SIGNING_SEED_HEX ?? DEV_TEST_SEED_HEX
+  const seedHex = env.LICENSE_SIGNING_SEED_HEX?.trim()
+  if (!seedHex || !/^[0-9a-f]{64}$/i.test(seedHex)) throw new Error("Missing signing configuration")
   const seed = hexToBytes(seedHex)
   if (seed.length !== 32) throw new Error("LICENSE_SIGNING_SEED_HEX must be 32 bytes")
   const pkcs8 = new Uint8Array(ED25519_PKCS8_PREFIX.length + 32)
   pkcs8.set(ED25519_PKCS8_PREFIX, 0)
   pkcs8.set(seed, ED25519_PKCS8_PREFIX.length)
-  return crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, false, ["sign"])
+  const key = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, false, ["sign"])
+  // A valid but incorrect seed would otherwise take payments for unusable licenses.
+  const verifier = await crypto.subtle.importKey("raw", hexToBytes(env.verificationKey), "Ed25519", false, ["verify"])
+  const probe = new TextEncoder().encode("SOOR licensing key check")
+  const proof = await crypto.subtle.sign("Ed25519", key, probe)
+  if (!await crypto.subtle.verify("Ed25519", verifier, proof, probe)) throw new Error("Signing key mismatch")
+  return key
 }
 
-export async function signLicenseKey(claims: LicenseClaims, env: LicenseEnv = {}): Promise<string> {
+export async function signLicenseKey(claims: LicenseClaims, env: LicenseEnv): Promise<string> {
   const key = await importSigningKey(env)
   const payloadBytes = new TextEncoder().encode(JSON.stringify(claims))
   const payloadB64 = base64UrlEncode(payloadBytes)
@@ -352,7 +350,7 @@ export async function signLicenseKey(claims: LicenseClaims, env: LicenseEnv = {}
   return `SOOR-1.${payloadB64}.${sigB64}`
 }
 
-async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -371,42 +369,6 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
-async function saveOrder(env: LicenseEnv, order: OrderRecord): Promise<void> {
-  memoryOrders.set(order.orderId, order)
-  if (env.ORDERS) {
-    await env.ORDERS.put(`order:${order.orderId}`, JSON.stringify(order), {
-      expirationTtl: 86_400,
-    })
-  }
-  if (env.FILES) {
-    await env.FILES.put(`licenses/orders/${order.orderId}.json`, JSON.stringify(order), {
-      httpMetadata: { contentType: "application/json" },
-    })
-  }
-}
-
-async function loadOrder(env: LicenseEnv, orderId: string): Promise<OrderRecord | null> {
-  const cached = memoryOrders.get(orderId)
-  if (cached) return cached
-  if (env.ORDERS) {
-    const raw = await env.ORDERS.get(`order:${orderId}`)
-    if (raw) {
-      const parsed = JSON.parse(raw) as OrderRecord
-      memoryOrders.set(orderId, parsed)
-      return parsed
-    }
-  }
-  if (env.FILES) {
-    const obj = await env.FILES.get(`licenses/orders/${orderId}.json`)
-    if (obj) {
-      const parsed = (await obj.json()) as OrderRecord
-      memoryOrders.set(orderId, parsed)
-      return parsed
-    }
-  }
-  return null
-}
-
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -417,142 +379,228 @@ function json(data: unknown, status = 200): Response {
   })
 }
 
-export async function handleLicenseApi(request: Request, path: string, env: LicenseEnv): Promise<Response | null> {
-  if (path.startsWith("/pay/") && request.method === "GET") {
-    const orderId = decodeURIComponent(path.slice("/pay/".length)).trim()
-    if (!orderId) return new Response("Missing order ID", { status: 400 })
-    const order = await loadOrder(env, orderId)
-    if (!order) return new Response("Order not found", { status: 404 })
-    const html = renderCheckoutHtml(
-      order,
-      `${SOOR_BASE_PATH}/api/license/khqr/status`,
-      env.ABA_MERCHANT_NAME ?? "SOOR Khmer Voice",
-    )
-    return new Response(html, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
-    })
-  }
+async function digest(token: string) {
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))))
+}
 
-  if (!path.startsWith("/api/license")) return null
-
-  if (path === "/api/license/plans" && request.method === "GET") {
-    return json({ plans: PLANS })
-  }
-
-  if (path === "/api/license/khqr/create" && request.method === "POST") {
-    let body: { planId?: string; deviceId?: string; holder?: string; currency?: "USD" | "KHR"; testAmountUsd?: number }
-    try {
-      body = (await request.json()) as typeof body
-    } catch {
-      return json({ error: "Invalid JSON body" }, 400)
+async function boundedBody(request: Request): Promise<string | null> {
+  const reader = request.body?.getReader()
+  if (!reader) return null
+  const bytes = new Uint8Array(8192)
+  let size = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (size + value.length > bytes.length) {
+      await reader.cancel()
+      return null
     }
-    const plan = PLANS.find((p) => p.id === (body.planId ?? "lifetime_kh"))
-    if (!plan) return json({ error: "Unknown planId" }, 400)
-
-    const now = Math.floor(Date.now() / 1000)
-    const rand = bytesToHex(crypto.getRandomValues(new Uint8Array(4))).toUpperCase()
-    const orderId = `SOOR-${now.toString(36).toUpperCase()}-${rand}`
-    const currency = body.currency === "KHR" ? "KHR" : "USD"
-    const overrideUsd =
-      env.ALLOW_TEST_AMOUNT === "1" && typeof body.testAmountUsd === "number" && body.testAmountUsd > 0
-        ? Math.round(body.testAmountUsd * 100) / 100
-        : null
-    const amountUsd = overrideUsd ?? plan.amountUsd
-    const amountKhr = overrideUsd ? Math.max(100, Math.round(overrideUsd * 4000)) : plan.amountKhr
-    const amount = currency === "KHR" ? amountKhr : amountUsd
-
-    const khqrPayload = buildBakongKhqr({
-      merchantAccount: env.ABA_MERCHANT_ACCOUNT ?? "soor@abaa",
-      merchantId: env.ABA_MERCHANT_ID,
-      acquiringBank: env.ABA_ACQUIRING_BANK,
-      merchantName: env.ABA_MERCHANT_NAME ?? "SOOR Khmer Voice",
-      merchantCity: env.ABA_MERCHANT_CITY ?? "PHNOM PENH",
-      mcc: env.ABA_MCC,
-      tag62Extra: env.ABA_TAG62_EXTRA,
-      amount,
-      currency,
-      billNumber: orderId,
-    })
-
-    const reqUrl = new URL(request.url)
-    const order: OrderRecord = {
-      orderId,
-      planId: plan.id,
-      deviceId: (body.deviceId ?? "anonymous").slice(0, 64),
-      holder: (body.holder ?? "SOOR User").slice(0, 64),
-      amountUsd,
-      amountKhr,
-      currency,
-      khqrPayload,
-      khqrMd5: md5Hex(khqrPayload),
-      checkoutUrl: `${reqUrl.origin}${SOOR_BASE_PATH}/pay/${encodeURIComponent(orderId)}`,
-      payLink: env.ABA_PAY_LINK?.trim() || undefined,
-      status: "pending",
-      createdAt: now,
-      expiresAt: now + ORDER_TTL_SECS,
-    }
-    await saveOrder(env, order)
-    return json(order, 201)
+    bytes.set(value, size)
+    size += value.length
   }
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, size))
+}
 
-  if (path === "/api/license/khqr/status" && request.method === "GET") {
-    const orderId = new URL(request.url).searchParams.get("orderId")?.trim()
-    if (!orderId) return json({ error: "Missing orderId" }, 400)
-    const order = await loadOrder(env, orderId)
-    if (!order) return json({ error: "Order not found" }, 404)
-    const now = Math.floor(Date.now() / 1000)
-    if (order.status === "pending" && now > order.expiresAt) {
-      order.status = "expired"
-      await saveOrder(env, order)
-    } else if (
-      order.status === "pending" &&
-      env.BAKONG_API_TOKEN &&
-      now - (order.lastCheckedAt ?? 0) >= BAKONG_CHECK_COOLDOWN_SECS
-    ) {
-      order.lastCheckedAt = now
-      const paid = await checkBakongPayment(order, env)
-      if (paid) await mintLicenseForOrder(order, env)
-      else await saveOrder(env, order)
-    }
-    return json({
-      orderId: order.orderId,
-      planId: order.planId,
-      status: order.status,
-      expiresAt: order.expiresAt,
-      licenseKey: order.licenseKey ?? null,
-    })
+function parseObject(text: string): Record<string, unknown> | null {
+  try {
+    const body = JSON.parse(text)
+    return body && typeof body === "object" && !Array.isArray(body) ? body : null
+  } catch {
+    return null
   }
+}
 
-  if (path === "/api/license/khqr/webhook" && request.method === "POST") {
-    const rawBody = await request.text()
-    const secret = env.ABA_PAYWAY_WEBHOOK_SECRET
-    if (secret) {
-      const provided = request.headers.get("X-SOOR-Signature") ?? request.headers.get("X-PayWay-Signature") ?? ""
-      const expected = await hmacSha256Hex(secret, rawBody)
-      if (!timingSafeEqual(provided.toLowerCase(), expected.toLowerCase())) {
-        return json({ error: "Invalid webhook signature" }, 401)
+async function createOrder(request: Request, env: LicenseEnv, body: Record<string, unknown>) {
+  if (body.checkoutVersion !== 2) return json({ error: "Update SOOR before paying" }, 409)
+  const plan = PLANS.find(p => p.id === (body.planId === undefined ? "lifetime_kh" : body.planId))
+  const currency = body.currency === undefined ? "USD" : body.currency
+  if (!plan || plan.paymentRail !== "ABA_KHQR" || (currency !== "KHR" && currency !== "USD") ||
+      Object.keys(body).some(k => !["checkoutVersion", "planId", "currency", "holder", "deviceId"].includes(k)) ||
+      [body.holder, body.deviceId].some(v => v !== undefined && (typeof v !== "string" || v.length > 64))) {
+    return json({ error: "Invalid order" }, 400)
+  }
+  const merchantAccount = env.ABA_MERCHANT_ACCOUNT?.trim()
+  if (!merchantAccount || (!env.staging && !env.BAKONG_API_TOKEN?.trim())) return json({ error: "Checkout unavailable" }, 503)
+  // Check key availability before displaying a payable QR.
+  await importSigningKey(env)
+  const now = Math.floor(Date.now() / 1000)
+  const orderId = "SOOR-" + bytesToHex(crypto.getRandomValues(new Uint8Array(10)))
+  const accessToken = bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
+  const khqrPayload = env.staging ? "SOOR-STAGING-NONPAYABLE-" + orderId : buildBakongKhqr({
+    merchantAccount, merchantId: env.ABA_MERCHANT_ID, acquiringBank: env.ABA_ACQUIRING_BANK,
+    merchantName: env.ABA_MERCHANT_NAME ?? "SOOR Khmer Voice",
+    merchantCity: env.ABA_MERCHANT_CITY ?? "PHNOM PENH",
+    mcc: env.ABA_MCC, tag62Extra: env.ABA_TAG62_EXTRA,
+    amount: currency === "KHR" ? plan.amountKhr : plan.amountUsd, currency, billNumber: orderId,
+  })
+  const payLink = env.staging ? undefined : env.ABA_PAY_LINK?.trim()
+  const order: OrderRecord = {
+    orderId, planId: plan.id, holder: typeof body.holder === "string" ? body.holder : "SOOR User",
+    amountUsd: plan.amountUsd, amountKhr: plan.amountKhr, currency,
+    khqrPayload, khqrMd5: md5Hex(khqrPayload),
+    payLink: payLink?.startsWith("https://") ? payLink : undefined,
+    status: "pending", createdAt: now, expiresAt: now + ORDER_TTL_SECS,
+    accessHash: await digest(accessToken),
+  }
+  await env.orders.create(orderId, JSON.stringify(order), order.expiresAt)
+  env.metric?.("created")
+  return json({
+    orderId, accessToken, planId: plan.id, currency, amountUsd: plan.amountUsd, amountKhr: plan.amountKhr,
+    khqrPayload, payLink: order.payLink, status: order.status, expiresAt: order.expiresAt,
+    checkoutUrl: new URL(`${SOOR_BASE_PATH}/pay/${orderId}`, request.url).href,
+  }, 201)
+}
+
+async function readOrder(env: LicenseEnv, id: string): Promise<OrderRecord | null> {
+  const raw = await env.orders.read(id)
+  if (!raw) return null
+  const order: OrderRecord = JSON.parse(raw)
+  if (order.status === "pending" && Date.now() >= order.expiresAt * 1000) order.status = "expired"
+  return order
+}
+
+async function confirm(order: OrderRecord, env: LicenseEnv, fetcher: typeof fetch, late = false) {
+  const now = Math.floor(Date.now() / 1000)
+  if (order.status === "paid" || (!late && order.status !== "pending") ||
+      !await env.orders.reserve(order.orderId, now, late ? 3600 : BAKONG_CHECK_COOLDOWN_SECS, late)) return "skipped"
+  const payment = await verifyPayment(order, env, fetcher)
+  const issued = Math.floor(Date.now() / 1000)
+  if (payment.result === "mismatch") {
+    await env.orders.flag(order.orderId, "payment_mismatch", issued)
+    return "payment_mismatch"
+  }
+  if (payment.result !== "verified") return payment.result
+  if (late || issued >= order.expiresAt) {
+    await env.orders.flag(order.orderId, "late_payment", issued)
+    return "late_payment"
+  }
+  const plan = PLANS.find(p => p.id === order.planId)
+  if (!plan || plan.paymentRail !== "ABA_KHQR") return "unavailable"
+  const licenseKey = await signLicenseKey({
+    plan: plan.id, order_id: order.orderId, issued_at: issued,
+    expires_at: plan.durationDays ? issued + plan.durationDays * 86400 : null,
+    holder: order.holder,
+  }, env)
+  // Only the winning update is visible to clients. A transaction can settle one order.
+  if (await env.orders.settle(order.orderId, payment.transaction, JSON.stringify({ ...order, status: "paid", licenseKey }), issued)) return "settled"
+  if ((await readOrder(env, order.orderId))?.status === "paid") return "skipped"
+  await env.orders.flag(order.orderId, "duplicate_reference", issued)
+  return "duplicate_reference"
+}
+
+// Limit both provider calls and subrequests per invocation. Foreground polls
+// and cron share the same atomic lease and unique transaction constraint.
+export async function reconcile(env: LicenseEnv, fetcher: typeof fetch = fetch) {
+  const now = Math.floor(Date.now() / 1000)
+  const [active, expired] = await Promise.all([env.orders.due(now, 8, false), env.orders.due(now, 2, true)])
+  const queue = [...active, ...expired]
+  const totals: Record<string, number> = { scanned: queue.length }
+  async function work() {
+    for (let id = queue.shift(); id; id = queue.shift()) {
+      try {
+        const order = await readOrder(env, id)
+        const outcome = order ? await confirm(order, env, fetcher, order.status === "expired") : "skipped"
+        totals[outcome] = (totals[outcome] ?? 0) + 1
+      } catch {
+        totals.failed = (totals.failed ?? 0) + 1
       }
     }
-    let payload: { orderId?: string; status?: string }
-    try {
-      payload = JSON.parse(rawBody) as typeof payload
-    } catch {
-      return json({ error: "Invalid JSON" }, 400)
-    }
-    const orderId = payload.orderId?.trim()
-    if (!orderId) return json({ error: "Missing orderId" }, 400)
-    const order = await loadOrder(env, orderId)
-    if (!order) return json({ error: "Order not found" }, 404)
-
-    if (payload.status === "paid" || payload.status === "APPROVED" || payload.status === "0") {
-      await mintLicenseForOrder(order, env)
-    }
-    return json({ ok: true, orderId: order.orderId, status: order.status })
   }
+  await Promise.all([work(), work(), work()])
+  return totals
+}
 
-  return json({ error: "Not found" }, 404)
+async function recover(request: Request, env: LicenseEnv) {
+  const raw = await boundedBody(request).catch(() => null)
+  const id = raw && parseObject(raw)?.orderId
+  const token = request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1]
+  const denied = () => json({ error: "Recovery unavailable" }, 403)
+  if (!token || typeof id !== "string" || !/^SOOR-[0-9a-f]{20}$/.test(id)) return denied()
+  const order = await readOrder(env, id)
+  const valid = timingSafeEqual(await digest(token), order?.accessHash ?? "0".repeat(64))
+  if (!valid || !order || order.status !== "paid" || !order.licenseKey) return denied()
+  env.metric?.("recovered")
+  return json({ orderId: id, status: "paid", planId: order.planId, licenseKey: order.licenseKey })
+}
+
+export async function handleLicenseApi(request: Request, path: string, env: LicenseEnv, fetcher: typeof fetch = fetch): Promise<Response | null> {
+  try {
+    return await route(request, path, env, fetcher)
+  } catch {
+    return json({ error: "Checkout unavailable" }, 503)
+  }
+}
+
+async function route(request: Request, path: string, env: LicenseEnv, fetcher: typeof fetch) {
+  const get = request.method === "GET"
+  if (request.method === "POST" && path === "/api/license/recover") return recover(request, env)
+  if (get && path === "/api/license/operations/reviews") {
+    const secret = env.REVIEW_TOKEN?.trim()
+    if (!secret || secret.length < 32 || !timingSafeEqual(request.headers.get("Authorization") ?? "", "Bearer " + secret)) {
+      return json({ error: "Unauthorized" }, 401)
+    }
+    const after = new URL(request.url).searchParams.get("after") ?? ""
+    if (after && !/^SOOR-[0-9a-f]{20}$/.test(after)) return json({ error: "Invalid cursor" }, 400)
+    return json({ reviews: await env.orders.reviews(after) })
+  }
+  if (get && path === "/api/license/plans") return json({ plans: PLANS })
+  const page = get && path.startsWith("/pay/")
+  const status = get && path === "/api/license/khqr/status"
+  const summary = get && path === "/api/license/khqr/summary"
+  const webhook = request.method === "POST" && path === "/api/license/khqr/webhook"
+  const create = request.method === "POST" && path === "/api/license/khqr/create"
+  if (!page && !status && !summary && !webhook && !create) return null
+
+  let id: unknown = page ? path.slice(5) : new URL(request.url).searchParams.get("orderId")
+  if (webhook || create) {
+    const secret = env.ABA_PAYWAY_WEBHOOK_SECRET?.trim()
+    if (webhook && !secret) return json({ error: "Webhook disabled" }, 503)
+    const raw = await boundedBody(request).catch(() => null)
+    if (raw === null) return json({ error: "Invalid request body" }, 400)
+    if (webhook && secret) {
+      const sig = request.headers.get("X-SOOR-Signature") ?? request.headers.get("X-PayWay-Signature") ?? ""
+      if (!/^[a-f0-9]{64}$/i.test(sig) || !timingSafeEqual(sig.toLowerCase(), await hmacSha256Hex(secret, raw))) {
+        return json({ error: "Invalid signature" }, 401)
+      }
+    }
+    const body = parseObject(raw)
+    if (!body) return json({ error: "Invalid body" }, 400)
+    if (create) return createOrder(request, env, body)
+    if (typeof body.status !== "string" || !["paid", "APPROVED", "0"].includes(body.status)) {
+      return json({ error: "Invalid payment status" }, 400)
+    }
+    id = body.orderId
+  }
+  if (typeof id !== "string" || !/^SOOR-[0-9a-f]{20}$/.test(id)) return json({ error: "Invalid order" }, 400)
+  const order = await readOrder(env, id)
+  if (!order) return json({ error: "Unknown order" }, 404)
+  if (page) {
+    if (order.status === "review") return new Response("កំពុងពិនិត្យការទូទាត់។ សូមកុំទូទាត់ម្ដងទៀត។ · Payment under review. Do not pay again. Keep your receipt.", {
+      status: 200, headers: { "Cache-Control": "no-store" },
+    })
+    if (order.status === "expired") return new Response("ផុតកំណត់ហើយ។ សូមបង្កើត KHQR ថ្មីក្នុង SOOR។ · Order expired. Return to SOOR to generate a new KHQR.", {
+      status: 410, headers: { "Cache-Control": "no-store" },
+    })
+    const { licenseKey: _key, accessHash: _hash, holder: _holder, ...publicOrder } = order
+    return new Response(renderCheckoutHtml(publicOrder, "/soor/api/license/khqr/summary", env.ABA_MERCHANT_NAME ?? "SOOR Khmer Voice"), {
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer", "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'none'" },
+    })
+  }
+  if (summary) return json({ status: order.status })
+  if (status) {
+    const token = request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1]
+    if (!token || !timingSafeEqual(await digest(token), order.accessHash)) return json({ error: "Unauthorized" }, 401)
+  }
+  if (order.status === "pending") {
+    const outcome = await confirm(order, env, fetcher)
+    env.metric?.(outcome)
+    if (outcome === "unavailable") return json({ error: "Payment verification unavailable" }, 503)
+  }
+  const current = order.status === "pending" ? await readOrder(env, id) : order
+  if (!current) return json({ error: "Unknown order" }, 404)
+  return json({
+    orderId: id, status: current.status, expiresAt: current.expiresAt,
+    ...(status ? { licenseKey: current.licenseKey ?? null } : {}),
+  })
 }

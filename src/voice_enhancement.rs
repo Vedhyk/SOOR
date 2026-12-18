@@ -4,15 +4,24 @@ use rustfft::{FftPlanner, num_complex::Complex32};
 const N: usize = 512;
 const STEP: usize = N / 2;
 
+type Transform = std::sync::Arc<dyn rustfft::Fft<f32>>;
+static PLAN: std::sync::LazyLock<(Transform, Transform, [f32; N])> =
+    std::sync::LazyLock::new(|| {
+        let mut planner = FftPlanner::new();
+        (
+            planner.plan_fft_forward(N),
+            planner.plan_fft_inverse(N),
+            std::array::from_fn(|i| (i as f32 * std::f32::consts::PI / N as f32).sin()),
+        )
+    });
+
 pub(crate) fn enhance(input: Vec<f32>) -> Vec<f32> {
     if input.len() < 8000 || input.iter().any(|x| !x.is_finite()) {
         return input;
     }
-    let mut planner = FftPlanner::new();
-    let forward = planner.plan_fft_forward(N);
-    let inverse = planner.plan_fft_inverse(N);
-    let window: [f32; N] =
-        std::array::from_fn(|i| (std::f32::consts::PI * i as f32 / N as f32).sin());
+    // Immutable FFT plans and window are shared. Scratch and signal data
+    // remain local to the current clip.
+    let (forward, inverse, window) = &*PLAN;
     let mut frame = [Complex32::default(); N];
     let mut scratch = vec![
         Complex32::default();
@@ -23,7 +32,7 @@ pub(crate) fn enhance(input: Vec<f32>) -> Vec<f32> {
     let mut noise = [0.; STEP + 1];
     let frames = (input.len() - N) / STEP + 1;
     let count = frames.min(160);
-    let mut levels = vec![vec![0.; count]; STEP + 1];
+    let mut levels = vec![0.; count * (STEP + 1)];
     // Never assume the first syllable is background noise.
     for i in 0..count {
         let offset = i * (frames - 1) / (count - 1) * STEP;
@@ -31,12 +40,11 @@ pub(crate) fn enhance(input: Vec<f32>) -> Vec<f32> {
             frame[j] = Complex32::from(input[offset + j] * window[j]);
         }
         forward.process_with_scratch(&mut frame, &mut scratch);
-        for (bin, values) in levels.iter_mut().enumerate() {
+        for (bin, values) in levels.chunks_exact_mut(count).enumerate() {
             values[i] = frame[bin].norm_sqr();
         }
     }
-    for (level, values) in noise.iter_mut().zip(levels) {
-        let mut values = values;
+    for (level, values) in noise.iter_mut().zip(levels.chunks_exact_mut(count)) {
         *level = *values.select_nth_unstable_by(count / 5, f32::total_cmp).1;
     }
     // Each bin spans 31.25 Hz. Reserve strong attenuation for clips

@@ -774,7 +774,7 @@ impl OfflineGgufSession {
         if options.language.as_deref() == Some("km")
             && transcript.text.contains(char::REPLACEMENT_CHARACTER)
         {
-            return Err(eyre!("Incomplete Khmer text. Please repeat the phrase."));
+            return Err(eyre!(IncompleteKhmer));
         }
         Ok(transcript)
     }
@@ -803,13 +803,26 @@ impl OfflineGgufSession {
                 .map(|t| Heard::new(t.text, t.language))
                 .wrap_err("transcription failed");
         }
+        let conversational = bilingual && khmer_conversation_enabled();
         let spans = if bilingual {
-            super::bilingual_audio::spans(samples)
+            super::bilingual_audio::spans(samples, conversational)
         } else {
             vec![(0..samples.len(), false)]
         };
         let mut output = Vec::new();
         let mut languages = Vec::new();
+        // An extra decode can cost seconds. Only opt-in dictation gets it.
+        let mut can_retry = bilingual && khmer_retry_enabled();
+        let balance = conversational && max_audio_samples.is_none_or(|n| n >= 12 * 16_000);
+        #[cfg(test)]
+        let balance = balance && std::env::var_os("SOOR_VALIDATE_SHORT_WINDOWS").is_none();
+        let spans = spans.into_iter().flat_map(|(span, english)| {
+            if balance && !english && span.len() > 12 * 16_000 {
+                super::bilingual_audio::sentences(&samples[span.clone()], span.start)
+            } else {
+                vec![(span, english)]
+            }
+        });
         for (span, english) in spans {
             // Change the decoder prefix only. The complete vocabulary and both
             // writing systems remain available in every window.
@@ -817,6 +830,8 @@ impl OfflineGgufSession {
             if english {
                 options.to_mut().language = Some("en".into());
             }
+            // English phrases don't need the seven-second Khmer byte budget.
+            let limit = phrase_limit(limit, max_audio_samples, conversational && english);
             let samples = &samples[span];
             // Text-only bilingual dictation can keep one short sentence intact.
             // Timed callers and longer clips retain the conservative token budget.
@@ -859,7 +874,25 @@ impl OfflineGgufSession {
                 }
                 let mut chunk = samples.to_vec();
                 crate::dictation::pad_for_parakeet(&mut chunk);
-                let transcript = self.decode_window(&chunk, &options)?;
+                let transcript = match self.decode_window(&chunk, &options) {
+                    Err(error) if can_retry && !english && error.is::<IncompleteKhmer>() => {
+                        can_retry = false;
+                        // Retry only the damaged window on the same model. Never commit
+                        // a partial result if either shorter decode fails.
+                        let recovered = retry_khmer(samples, |audio| {
+                            if job_cancel().is_some_and(|cancel| cancel.is_cancelled()) {
+                                return Err(eyre!("transcription was cancelled"));
+                            }
+                            Ok(self.run_as(audio, &options, RunKind::KhmerSentence)?)
+                        })?;
+                        for part in recovered {
+                            output.push(part.text.trim().to_owned());
+                            languages.push(part.language);
+                        }
+                        continue;
+                    }
+                    result => result?,
+                };
                 let text = transcript.text.trim();
                 if !text.is_empty() {
                     output.push(text.to_string());
@@ -930,6 +963,62 @@ impl OfflineGgufSession {
         );
         Ok(timed)
     }
+}
+
+fn phrase_limit(khmer_limit: usize, model_limit: Option<usize>, english: bool) -> usize {
+    if english {
+        model_limit.unwrap_or(usize::MAX).min(15 * 16_000)
+    } else {
+        khmer_limit
+    }
+}
+
+fn khmer_conversation_enabled() -> bool {
+    #[cfg(test)]
+    if std::env::var_os("SOOR_VALIDATION").is_some() {
+        return std::env::var_os("SOOR_VALIDATE_CONVERSATION").is_some();
+    }
+    crate::labs::feature_on(crate::labs::Feature::KhmerCleanup)
+}
+
+fn khmer_retry_enabled() -> bool {
+    #[cfg(test)]
+    if std::env::var_os("SOOR_VALIDATION").is_some() {
+        return std::env::var_os("SOOR_VALIDATE_RETRY").is_some();
+    }
+    crate::labs::feature_on(crate::labs::Feature::KhmerCleanup)
+}
+
+#[derive(Debug)]
+struct IncompleteKhmer;
+
+impl std::fmt::Display for IncompleteKhmer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Incomplete Khmer text. Please repeat the phrase.")
+    }
+}
+impl std::error::Error for IncompleteKhmer {}
+
+fn retry_khmer(
+    samples: &[f32],
+    mut decode: impl FnMut(&[f32]) -> Result<transcribe_cpp::Transcript>,
+) -> Result<[transcribe_cpp::Transcript; 2]> {
+    // Keep each side at least as long as the 1.5 s decoder minimum.
+    let margin = 24_000;
+    if samples.len() < 2 * margin + QUIET_SPAN_SAMPLES {
+        return Err(eyre!(IncompleteKhmer));
+    }
+    let cut = margin + quietest_span(&samples[margin..samples.len() - margin], QUIET_SPAN_SAMPLES);
+    let mut part = |audio: &[f32]| -> Result<transcribe_cpp::Transcript> {
+        let transcript = decode(audio)?;
+        if transcript.text.trim().is_empty()
+            || transcript.text.contains(char::REPLACEMENT_CHARACTER)
+        {
+            return Err(eyre!(IncompleteKhmer));
+        }
+        Ok(transcript)
+    };
+    Ok([part(&samples[..cut])?, part(&samples[cut..])?])
 }
 
 /// A whole clip's segments and words, from its single run.

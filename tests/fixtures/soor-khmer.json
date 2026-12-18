@@ -1,0 +1,10 @@
+[
+  {"category":"mixed","hypothesis":"សូមsend invoiceឱ្យclientមុនម៉ោង 3 PM ។","reference":"សូម send invoice ឱ្យ client មុនម៉ោង 3 PM។"},
+  {"category":"mixed","hypothesis":"ខ្មែរ។OK!","reference":"ខ្មែរ។ OK!"},
+  {"category":"khmer","hypothesis":"សួស្តី.","reference":"សួស្តី។"},
+  {"category":"informal","hypothesis":"ខ្ញុំ អឺ ចង់ទៅ។","reference":"ខ្ញុំ ចង់ទៅ។"},
+  {"category":"formal","hypothesis":"សូមអរគុណ ។","reference":"សូមអរគុណ។"},
+  {"category":"numbers","hypothesis":"តម្លៃ $12.50 និង ៥០០០៛","reference":"តម្លៃ $12.50 និង ៥០០០៛"},
+  {"category":"business","hypothesis":"ផ្ញើទៅ support@example.org","reference":"ផ្ញើទៅ support@example.org"},
+  {"category":"names","hypothesis":"សូមបើកSOOR។","reference":"សូមបើក SOOR។"}
+]

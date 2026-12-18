@@ -12,9 +12,8 @@
 // name anoma.ly, so dev.anoma.ly is never the indexed copy.
 import { ANDROID_DOWNLOAD_PATH, ANDROID_PREVIEW_URL, ANNOTATE_PATH, BASE_PATH, DEV_DOWNLOAD_PATH, DEV_NOTES_PATH, DEV_NOTES_URL, DOWNLOAD_PATH, FILES_PATH, IOS_PATH, MEETINGS_PATH, PRODUCTION_HOST, RELEASE_SERVICE, stripBase, withBase } from "./src/base"
 import { parseDevNotes, renderDevNotes } from "./src/dev-notes"
-import { handleLicenseApi, type LicenseEnv } from "./src/license"
 
-type Env = LicenseEnv & {
+type Env = {
   ASSETS: { fetch(request: Request): Promise<Response> }
   FILES: R2Bucket
   CANONICAL_HOST: string
@@ -65,16 +64,9 @@ async function respond(request: Request, env: Env): Promise<Response> {
   if (url.pathname === DEV_NOTES_PATH || url.pathname === `${DEV_NOTES_PATH}/`) return devNotes(request, env)
   if (url.pathname.startsWith(`${DOWNLOAD_PATH}/`)) return download(request, url.pathname.slice(DOWNLOAD_PATH.length + 1))
 
-  if (url.pathname.startsWith("/soor/")) {
-    const soorRes = await handleLicenseApi(request, url.pathname.slice("/soor".length), env)
-    if (soorRes) return soorRes
-  }
-
   // The route also matches paths like /hexagon, which are not ours.
   const path = stripBase(url.pathname)
   if (path === undefined) return new Response("Not found", { status: 404 })
-  const licenseRes = await handleLicenseApi(request, path, env)
-  if (licenseRes) return licenseRes
   const assetUrl = new URL(url)
   // Docs are Markdown files served at clean paths, for agents to fetch.
   const doc = DOCS.get(path)
@@ -346,7 +338,7 @@ async function file(request: Request, env: Env, key: string): Promise<Response> 
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } })
   }
-  if (!key || key.endsWith("/")) return new Response("Not found", { status: 404 })
+  if (!key || key.startsWith("licenses/") || key.endsWith("/")) return new Response("Not found", { status: 404 })
   if (key === DEV_NOTES_KEY) return devNotesFile(request, env)
   const fixed = STATIC_FILES.get(key)
   if (fixed) return staticFile(request, env, fixed)

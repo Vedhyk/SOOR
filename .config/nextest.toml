@@ -65,3 +65,8 @@ slow-timeout = { period = "120s", terminate-after = 2 }
 
 [profile.ci.junit]
 path = "junit.xml"
+
+# Explicitly requested local speech evaluations reuse a single warm model.
+[[profile.default.overrides]]
+filter = "test(khmer_validation_run)"
+slow-timeout = { period = "5m", terminate-after = 12 }

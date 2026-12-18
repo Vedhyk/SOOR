@@ -11,7 +11,7 @@ export type DevNotes = {
   builds: { version: string; commit: string; published_at: string; items: { title: string; url: string }[] }[]
 }
 
-const ITEM_URL = /^https:\/\/github\.com\/anomalyco\/hex\/(pull\/[0-9]+|commit\/[0-9a-f]{40})$/
+const ITEM_URL = /^https:\/\/github\.com\/(?:mengkhy\/SOOR|anomalyco\/hex)\/(pull\/[0-9]+|commit\/[0-9a-f]{40})$/
 
 function escape(text: string): string {
   return text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`)

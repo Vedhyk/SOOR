@@ -29,6 +29,8 @@ impl Feature {
             Self::SpokenFormatting => "Spoken formatting",
             Self::FillerWords => "Remove filler words",
             Self::TechWords => "Tech terms",
+            Self::KhmerFormatting => "Khmer speech formatting",
+            Self::KhmerCleanup => "Clean up Khmer",
             Self::ItalianCleanup => "Clean up Italian",
             Self::CleanUpWithAppleIntelligence => "Clean up with Apple Intelligence",
             Self::NeutralVoice => "Neutral voice",
@@ -197,6 +199,12 @@ impl Feature {
             }
             Self::TechWords => {
                 "Write common tech terms the standard way in English dictations: spoken letters such as a p i become API, and github becomes GitHub"
+            }
+            Self::KhmerFormatting => {
+                "Recognize business terms and format spoken amounts, dates and times in Khmer"
+            }
+            Self::KhmerCleanup => {
+                "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline"
             }
             Self::ItalianCleanup => {
                 "Remove ehm, uhm, and mmm from Italian dictations and fix slips like perchè and pò, without an AI model"

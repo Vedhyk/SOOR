@@ -300,29 +300,9 @@ fn unprompted_local_benchmark() {
     let clip = AudioClip::decode_wav(std::io::BufReader::new(wav)).unwrap();
     assert!(crate::dictation::vocabulary::terms().is_empty());
     let mut model = Parakeet::load_for_benchmark(&path).unwrap();
-    let mut options = model.text_run_options();
-    let qwen = model.name().contains("qwen3");
-    if !qwen {
-        options.language = Some("km".into());
-        // Explicit empty prompt bypasses Whisper's automatic prompt injection.
-        options.prompt = Some(String::new());
-    }
-    let start = Instant::now();
-    let limit = if qwen {
-        Some(24 * 16000)
-    } else {
-        model.max_audio_samples
-    };
-    let heard = crate::dictation::vocabulary::for_dictation(|| {
-        assert!(crate::dictation::vocabulary::transcription_terms(48, 1000, None).is_empty());
-        model
-            .session
-            .transcribe_chunked(&clip.samples, &options, limit)
-    })
-    .unwrap();
-    let elapsed = start.elapsed().as_secs_f64();
-    assert!(!heard.text.trim().is_empty());
-    let result = serde_json::json!({"model":model.name(),"seconds":elapsed,"duration_ms":clip.duration_ms,"text":crate::khmer_spacing::normalize(heard.text)});
+    let (text, elapsed) = benchmark_decode(&mut model, &clip.samples, None);
+    assert!(!text.trim().is_empty());
+    let result = serde_json::json!({"model":model.name(),"seconds":elapsed.as_secs_f64(),"duration_ms":clip.duration_ms,"text":crate::khmer_spacing::normalize(text)});
     let mut out = std::fs::OpenOptions::new()
         .create_new(true)
         .write(true)
@@ -330,3 +310,57 @@ fn unprompted_local_benchmark() {
         .unwrap();
     out.write_all(result.to_string().as_bytes()).unwrap();
 }
+
+#[cfg(test)]
+fn benchmark_decode(
+    model: &mut Parakeet,
+    samples: &[f32],
+    hints: Option<bool>,
+) -> (String, std::time::Duration) {
+    try_benchmark_decode(model, samples, hints).expect("local benchmark decode failed")
+}
+
+#[cfg(test)]
+fn try_benchmark_decode(
+    model: &mut Parakeet,
+    samples: &[f32],
+    hints: Option<bool>,
+) -> Result<(String, std::time::Duration), &'static str> {
+    let mut options = model.text_run_options();
+    let qwen = model.name().contains("qwen3");
+    if hints.is_some() || !qwen {
+        options.language = Some("km".into());
+    }
+    // Keep the older, explicitly unprompted checkpoint test independent.
+    options.prompt = (hints.is_none() && !qwen).then(String::new);
+    options.vocabulary.clear();
+    let start = Instant::now();
+    let limit = if qwen {
+        Some(24 * 16000)
+    } else {
+        model.max_audio_samples
+    };
+    let heard = crate::dictation::vocabulary::benchmark_hints(hints.unwrap_or(false), || {
+        model.session.transcribe_chunked(samples, &options, limit)
+    })
+    .map_err(|error| {
+        if crate::transcription::gguf_session::output_truncated(&error) {
+            "truncated"
+        } else if error.chain().any(|cause| {
+            matches!(
+                cause.downcast_ref::<transcribe_cpp::Error>(),
+                Some(transcribe_cpp::Error::OutputRepetition { .. })
+            )
+        }) {
+            "repetition"
+        } else if error.to_string().starts_with("Incomplete Khmer text.") {
+            "incomplete_unicode"
+        } else {
+            "other"
+        }
+    })?;
+    Ok((heard.text, start.elapsed()))
+}
+
+#[cfg(test)]
+mod khmer_benchmark;

@@ -499,7 +499,7 @@ mod tests {
         settle(&mut rt);
         assert!(rt.find("chip-more").is_some());
         assert!(rt.find("chip-models").is_none());
-        let target = deep_link::parse("soor://labs?category=models&tab=on&search=model", "hex")
+        let target = deep_link::parse("soor://labs?category=models&tab=on&search=model", "soor")
             .unwrap()
             .unwrap();
         rt.update(|ui, tx| deep_link::open(ui, target, tx));
@@ -536,7 +536,7 @@ mod tests {
                     rt.set_native_titlebar_band(28.0);
                     settle(&mut rt);
                     if from_link {
-                        let target = deep_link::parse("soor://labs?search=live%20text", "hex")
+                        let target = deep_link::parse("soor://labs?search=live%20text", "soor")
                             .unwrap()
                             .unwrap();
                         rt.update(|ui, tx| deep_link::open(ui, target, tx));

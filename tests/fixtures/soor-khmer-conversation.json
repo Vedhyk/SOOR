@@ -1,0 +1,72 @@
+[
+  {
+    "category": "informal",
+    "hypothesis": "បង អឺម ចាំបន្តិច។",
+    "reference": "បង ចាំបន្តិច។"
+  },
+  {
+    "category": "informal",
+    "hypothesis": "ពួកយើង អ៊ឺម, ពួកយើង ទៅណា?",
+    "reference": "ពួកយើង ទៅណា?"
+  },
+  {
+    "category": "informal",
+    "hypothesis": "គាត់ អឺ គាត់ មកហើយ។",
+    "reference": "គាត់ មកហើយ។"
+  },
+  {
+    "category": "mixed",
+    "hypothesis": "ជួយ um send fileឱ្យខ្ញុំផង។",
+    "reference": "ជួយ send file ឱ្យខ្ញុំផង។"
+  },
+  {
+    "category": "mixed",
+    "hypothesis": "meeting uh ថ្ងៃនេះម៉ោងប៉ុន្មាន?",
+    "reference": "meeting ថ្ងៃនេះម៉ោងប៉ុន្មាន?"
+  },
+  {
+    "category": "mixed",
+    "hypothesis": "ខ្ញុំ អឺម join meetingឥឡូវ។",
+    "reference": "ខ្ញុំ join meeting ឥឡូវ។"
+  },
+  {
+    "category": "mixed",
+    "hypothesis": "ខ្ញុំ use um here",
+    "reference": "ខ្ញុំ use um here"
+  },
+  {
+    "category": "informal",
+    "hypothesis": "អឺម ចាស បង។",
+    "reference": "អឺម ចាស បង។"
+  },
+  {
+    "category": "informal",
+    "hypothesis": "បាទ បាទ ចាំបន្តិច។",
+    "reference": "បាទ បាទ ចាំបន្តិច។"
+  },
+  {
+    "category": "informal",
+    "hypothesis": "គាត់ គាត់ ថាមក។",
+    "reference": "គាត់ គាត់ ថាមក។"
+  },
+  {
+    "category": "informal",
+    "hypothesis": "គាត់ថា «បង អឺម ចាំ»",
+    "reference": "គាត់ថា «បង អឺម ចាំ»"
+  },
+  {
+    "category": "numbers",
+    "hypothesis": "កូដ 42 អឺម 45",
+    "reference": "កូដ 42 អឺម 45"
+  },
+  {
+    "category": "technical",
+    "hypothesis": "ឈ្មោះ UM Lab",
+    "reference": "ឈ្មោះ UM Lab"
+  },
+  {
+    "category": "mixed",
+    "hypothesis": "ចុច '+' និង «um ខ្មែរ»",
+    "reference": "ចុច '+' និង «um ខ្មែរ»"
+  }
+]

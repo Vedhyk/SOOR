@@ -464,6 +464,17 @@ pub fn log_launch() {
     );
 }
 
+// SOOR shipped these three defaults before the Khmer cleanup lab.
+#[cfg(test)]
+pub(crate) fn expected_default(feature: Feature) -> bool {
+    matches!(
+        feature,
+        Feature::SecondDictationShortcut
+            | Feature::AntigravityDictation
+            | Feature::VoiceEnhancement
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::cli::resolve;
@@ -508,21 +519,15 @@ mod tests {
     }
 
     #[test]
-    fn every_feature_is_off_by_default_and_round_trips() {
+    fn every_feature_has_its_expected_default_and_round_trips() {
         let mut settings = AppSettings::default();
         for feature in Feature::ALL {
-            if matches!(
-                feature,
-                Feature::AntigravityDictation | Feature::VoiceEnhancement
-            ) {
-                assert!(feature.on(&settings));
-            } else {
-                assert!(
-                    !feature.on(&settings),
-                    "{} is on by default",
-                    feature.name()
-                );
-            }
+            assert_eq!(
+                feature.on(&settings),
+                expected_default(feature),
+                "{}",
+                feature.name()
+            );
             assert_eq!(Feature::from_name(feature.name()), Some(feature));
             feature.set(&mut settings, true);
             assert!(feature.on(&settings));
@@ -1149,17 +1154,15 @@ mod tests {
 
     #[test]
     fn every_labs_feature_encodes_independently_in_the_switch_bank() {
-        let default_bank = encode_where(&LabsSettings::default(), |_| true);
+        // Isolate each bit even when SOOR preselects a bilingual shortcut.
+        let mut disabled = AppSettings::default();
         for feature in Feature::ALL {
-            assert!(
-                !default_bank.is_on(feature),
-                "{} is set in the default bank",
-                feature.name()
-            );
+            feature.set_field(&mut disabled, false);
         }
-
+        let default_bank = encode_where(&disabled.labs, |_| true);
         for feature in Feature::ALL {
-            let mut settings = AppSettings::default();
+            assert!(!default_bank.is_on(feature), "{}", feature.name());
+            let mut settings = disabled.clone();
             feature.set(&mut settings, true);
             let stored_in_labs = feature.on_labs(&settings.labs);
             let unrestricted = encode_where(&settings.labs, |_| true);

@@ -6,7 +6,6 @@ use std::{collections::HashMap, sync::OnceLock};
 
 use super::screenshots::{Language, merged};
 
-/// The Portuguese strings by their English source.
 pub(super) fn table() -> &'static HashMap<&'static str, &'static str> {
     static TABLE: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
     TABLE.get_or_init(|| merged(TRANSLATIONS, Language::Portuguese))

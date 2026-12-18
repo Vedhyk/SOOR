@@ -220,6 +220,32 @@
       "title": "Tech terms"
     },
     {
+      "added": "2026-12-18",
+      "group": "output",
+      "groupTitle": "Output",
+      "id": "khmer-formatting",
+      "oses": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "summary": "Recognize business terms and format spoken amounts, dates and times in Khmer",
+      "title": "Khmer speech formatting"
+    },
+    {
+      "added": "2026-12-18",
+      "group": "output",
+      "groupTitle": "Output",
+      "id": "khmer-cleanup",
+      "oses": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "summary": "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
+      "title": "Clean up Khmer"
+    },
+    {
       "added": "2026-12-10",
       "group": "output",
       "groupTitle": "Output",

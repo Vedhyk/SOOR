@@ -10,6 +10,21 @@
 
 use crate::dictation::vocabulary::{self, VocabularyEntry};
 
+#[cfg(any(target_os = "macos", test))]
+mod khmer;
+
+#[cfg(target_os = "macos")]
+pub(crate) fn reset_khmer() {
+    khmer::reset();
+}
+
+#[cfg(target_os = "macos")]
+fn khmer_enabled() -> bool {
+    crate::app_settings::learn_from_corrections()
+        && crate::labs::feature_on(crate::labs::Feature::KhmerCleanup)
+        && vocabulary::boost_enabled()
+}
+
 /// How often the watched field is read.
 #[cfg(target_os = "macos")]
 const POLL: std::time::Duration = std::time::Duration::from_millis(100);
@@ -206,9 +221,10 @@ fn watch(focus: crate::accessibility::PasteFocus, inserted: String, generation: 
     if inserted.is_empty() {
         return;
     }
+    let learn_khmer = khmer_enabled();
     let spawned = std::thread::Builder::new()
         .name("correction-watch".into())
-        .spawn(move || follow(focus, inserted, generation));
+        .spawn(move || follow(focus, inserted, generation, learn_khmer));
     if let Err(error) = spawned {
         tracing::warn!(%error, "could not start the correction watch");
     }
@@ -217,7 +233,12 @@ fn watch(focus: crate::accessibility::PasteFocus, inserted: String, generation: 
 /// Reads the field back every [`POLL`] until it ends the watch, then
 /// compares the last text read with the baseline it started from.
 #[cfg(target_os = "macos")]
-fn follow(focus: crate::accessibility::PasteFocus, inserted: String, generation: u64) {
+fn follow(
+    focus: crate::accessibility::PasteFocus,
+    inserted: String,
+    generation: u64,
+    learn_khmer: bool,
+) {
     let Some(baseline) = landed(&focus, &inserted, generation) else {
         return;
     };
@@ -228,7 +249,13 @@ fn follow(focus: crate::accessibility::PasteFocus, inserted: String, generation:
         match tick(&focus, generation, started) {
             Ok(text) => latest = text,
             Err(stop) => {
-                let learned = finish(stop, &baseline, &inserted, &latest);
+                let learned = finish(
+                    stop,
+                    &baseline,
+                    &inserted,
+                    &latest,
+                    learn_khmer.then_some(generation),
+                );
                 tracing::info!(terms = learned, "correction watch ended");
                 return;
             }
@@ -302,17 +329,26 @@ fn tick(
 /// terms or `>= 2`-hit `sounds_like` promotions. Returns how many vocabulary
 /// updates were saved.
 #[cfg(target_os = "macos")]
-fn finish(stop: Stop, baseline: &str, inserted: &str, latest: &str) -> usize {
+fn finish(
+    stop: Stop,
+    baseline: &str,
+    inserted: &str,
+    latest: &str,
+    khmer_generation: Option<u64>,
+) -> usize {
     if !stop.learns() || !crate::app_settings::learn_from_corrections() {
         return 0;
     }
     let known = vocabulary::entries();
+    let learned = khmer_generation
+        .filter(|_| khmer_enabled())
+        .and_then(|generation| khmer::learn(baseline, inserted, latest, &known, generation));
     let terms =
         crate::dictation::correction_terms::learned_terms(baseline, inserted, latest, &known);
     let candidates = crate::dictation::correction_terms::learned_confusion_pairs(
         baseline, inserted, latest, &known,
     );
-    if terms.is_empty() && candidates.is_empty() {
+    if terms.is_empty() && candidates.is_empty() && learned.is_none() {
         return 0;
     }
     let pairs_path = crate::app_paths::correction_pairs_file().ok();
@@ -328,10 +364,10 @@ fn finish(stop: Stop, baseline: &str, inserted: &str, latest: &str) -> usize {
         }
         _ => Vec::new(),
     };
-    if terms.is_empty() && promoted.is_empty() {
+    if terms.is_empty() && promoted.is_empty() && learned.is_none() {
         return 0;
     }
-    save(&terms, &promoted)
+    save(&terms, &promoted, learned)
 }
 
 /// Saves `terms` and `>= 2`-hit `promoted` `sounds_like` spellings in one
@@ -340,6 +376,7 @@ fn finish(stop: Stop, baseline: &str, inserted: &str, latest: &str) -> usize {
 fn save(
     terms: &[String],
     promoted: &[crate::dictation::correction_terms::ConfusionCandidate],
+    learned: Option<crate::dictation::correction_terms::ConfusionCandidate>,
 ) -> usize {
     let mut settings = match crate::app_settings::AppSettings::load() {
         Ok(settings) => settings,
@@ -348,12 +385,18 @@ fn save(
             return 0;
         }
     };
+    if !settings.learn_from_corrections {
+        return 0;
+    }
     let base = settings.clone();
-    let (entries, _, changes) = with_corrections(&settings.vocabulary, terms, promoted);
+    let (entries, _, mut changes) = with_corrections(&settings.vocabulary, terms, promoted);
+    settings.vocabulary = entries;
+    if learned.is_some_and(|pair| khmer::promote(&mut settings, pair)) {
+        changes += 1;
+    }
     if changes == 0 {
         return 0;
     }
-    settings.vocabulary = entries;
     if let Err(error) = base.update(&settings) {
         tracing::warn!(%error, "could not save the learned vocabulary");
         return 0;

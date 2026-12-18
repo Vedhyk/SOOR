@@ -4,6 +4,10 @@ Start with the document for your task.
 
 ## User & Platform Guides
 
+- [SOOR Khmer cleanup and benchmarking](soor-khmer.md)
+- [SOOR Khmer model validation and beta protocol](soor-validation.md)
+- [Phase 4C Khmer model results](soor-validation-results.md)
+- [Phase 4E conversational Khmer results](soor-conversation-results.md)
 - [`../README.md`](../README.md): install and use Hex on macOS, Windows, and Linux.
 - [`windows.md`](windows.md): Windows x64 and ARM64 requirements, installation, and source builds.
 - [`linux.md`](linux.md): Linux X11 and Wayland requirements, portals, and installation.

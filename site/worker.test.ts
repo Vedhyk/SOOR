@@ -163,3 +163,11 @@ test("does not answer writes", async () => {
   expect(response.status).toBe(405)
   expect(response.headers.get("Allow")).toBe("GET, HEAD")
 })
+
+test("legacy license records are never downloadable from public R2", async () => {
+  const key = "licenses/orders/fixture.json"
+  const env = environment({ [key]: object("private", "application/json", "no-store") })
+  for (const method of ["GET", "HEAD"] as const) {
+    expect((await get("/hex/files/" + key, env, method)).status).toBe(404)
+  }
+})

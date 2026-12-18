@@ -975,21 +975,15 @@ fn run_inference_worker(
             // Labs › Stop phrase: the words that finished this capture never
             // reach the text, and a capture that was only the phrase reads as
             // empty.
-            let corrected = match crate::dictation::modes::output::prepare_transcript(
-                raw.clone(),
+            match crate::dictation::modes::output::prepare_transcript(
+                raw,
                 job.stop_phrase.as_deref(),
                 job.target,
             ) {
                 crate::dictation::modes::output::PreparedTranscript::Ready(text) => text,
                 crate::dictation::modes::output::PreparedTranscript::StopPhraseOnly
                 | crate::dictation::modes::output::PreparedTranscript::Empty => String::new(),
-            };
-            tracing::debug!(
-                raw_transcript = raw,
-                corrected_transcript = corrected,
-                "prepared local transcript"
-            );
-            corrected
+            }
         });
         let timings = JobTimings {
             total_started,
@@ -1111,8 +1105,7 @@ pub(crate) fn dictation_busy() -> bool {
         || crate::audio::recording_environment::intentional_recording_active()
 }
 
-/// Runs `work` at utility QoS on the dictation inference thread, then
-/// restores its user-interactive class.
+/// Run `work` at utility QoS on the inference thread, then restore user-interactive QoS.
 pub(crate) fn at_background_priority<R>(work: impl FnOnce() -> R) -> R {
     const QOS_CLASS_USER_INTERACTIVE: u32 = 0x21;
     const QOS_CLASS_UTILITY: u32 = 0x11;

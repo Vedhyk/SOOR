@@ -374,6 +374,14 @@ pub(crate) fn awaiting_read() -> bool {
         .is_some_and(|since| since.elapsed() < STREAM_WAIT_CAP)
 }
 
+// Each test manipulates several generations of the same process-wide slot.
+// Lock the sequence, not just each individual read or write.
+#[cfg(test)]
+pub(crate) fn live_test_guard() -> std::sync::MutexGuard<'static, ()> {
+    static SERIAL: Mutex<()> = Mutex::new(());
+    SERIAL.lock().unwrap_or_else(|err| err.into_inner())
+}
+
 #[cfg(test)]
 pub(crate) fn set_live_for_test(terms: &[&str]) {
     let mut live = live_slot();
@@ -1092,6 +1100,7 @@ mod context_watch {
     /// capture starts nothing.
     #[test]
     fn a_cancelled_capture_leaves_no_stale_screen_terms() {
+        let _guard = super::live_test_guard();
         let mut screen = ScreenVocabulary::default();
         // begin: a press that is not a real capture yet.
         assert!(!screen.read_now(false, true, &["Stale"]));
@@ -1113,6 +1122,7 @@ mod context_watch {
     /// lands, and a read cancelled or replaced never reaches the next capture.
     #[test]
     fn the_recording_captures_terms_are_live_until_the_next_capture() {
+        let _guard = super::live_test_guard();
         let mut screen = ScreenVocabulary::default();
         screen.cancel();
         assert!(super::live().is_empty());
@@ -1134,6 +1144,7 @@ mod context_watch {
 
     #[test]
     fn one_screen_read_runs_at_a_time() {
+        let _guard = super::live_test_guard();
         let mut screen = ScreenVocabulary::default();
         screen.set_running(true);
         assert!(
@@ -1156,6 +1167,7 @@ mod context_watch {
 
     #[test]
     fn awaiting_read_tracks_in_flight_generation_and_respects_wait_cap() {
+        let _guard = super::live_test_guard();
         let mut screen = ScreenVocabulary::default();
         screen.cancel();
         assert!(!super::awaiting_read());

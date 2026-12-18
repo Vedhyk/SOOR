@@ -51,79 +51,8 @@ pub(super) const DEVICE_SELECT_WIDTH: f32 = 320.0;
 /// the window's 860 px minimum width).
 const COPY_MIN_WIDTH: f32 = 100.0;
 
-/// The pane title and card edges frame a page. Inside that frame, a
-/// section heading starts above the first row's mark; its actions end
-/// above the row controls. Sheets use the same two edges.
-#[derive(Clone, Copy)]
-#[allow(dead_code)]
-pub(super) struct Metrics {
-    /// The common edge for section labels, row marks and actions.
-    pub(super) gutter: f32,
-    pub(super) section_gap: f32,
-    /// From a section label to its card.
-    pub(super) label_gap: f32,
-    /// A row's text inset inside its card: from the page's edge to the
-    /// gutter.
-    pub(super) row_px: f32,
-    /// Let a value's hover fill pass its chevron, to put the ink on the rail.
-    pub(super) value_bleed: f32,
-    /// Extra space below a two-line block: Inter's top bearing is larger.
-    pub(super) copy_tail: f32,
-    pub(super) row_h: f32,
-    pub(super) row_h_described: f32,
-    /// Pane header height.
-    pub(super) header_h: f32,
-    /// The sidebar holds global search, navigation and the update footer.
-    pub(super) sidebar_w: f32,
-    pub(super) nav_h: f32,
-    /// Compact row height (menu rows).
-    pub(super) row_h_compact: f32,
-    /// Two-line list item height in split panes.
-    pub(super) item_h: f32,
-    /// Leading row icon size.
-    pub(super) icon: f32,
-    /// Leading icon column width (icon + gap) in settings rows and list rows.
-    pub(super) icon_lead: f32,
-    /// Leave the detail this much room to read before growing the list.
-    pub(super) reading_w: f32,
-    /// Preferred list column width in list + detail panes.
-    pub(super) list_w: f32,
-    /// Gap between list column and detail card.
-    pub(super) split_gap: f32,
-    /// Detail card inner padding on all sides.
-    pub(super) detail_pad: f32,
-    /// Fact label column width in detail views.
-    pub(super) fact_label_w: f32,
-    /// Centred empty-state and option copy width.
-    pub(super) copy_w: f32,
-    /// The Meetings setup column: its header, card, and action.
-    pub(super) setup_w: f32,
-}
-
-pub(super) const METRICS: Metrics = Metrics {
-    gutter: 32.0,
-    section_gap: 24.0,
-    label_gap: 8.0,
-    row_px: 16.0,
-    value_bleed: 8.0,
-    copy_tail: 2.0,
-    row_h: 44.0,
-    row_h_described: 60.0,
-    header_h: 56.0,
-    sidebar_w: 200.0,
-    nav_h: 32.0,
-    row_h_compact: 28.0,
-    item_h: 52.0,
-    icon: 16.0,
-    icon_lead: 28.0,
-    reading_w: 320.0,
-    list_w: 320.0,
-    split_gap: 12.0,
-    detail_pad: 24.0,
-    fact_label_w: 120.0,
-    copy_w: 280.0,
-    setup_w: 480.0,
-};
+mod metrics;
+pub(super) use metrics::{METRICS, Metrics};
 
 /// Standard modal sheet widths. A modal keeps its title, labels, and footer
 /// on its rows' text rail: card edge at `gutter - row_px` (16), title, labels,

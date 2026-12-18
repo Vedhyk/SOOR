@@ -8,7 +8,7 @@ use rune_kit::TextInput;
 use std::sync::mpsc::{self, Receiver};
 
 pub(in crate::rune_ui) struct SkillsPane {
-    loaded: bool,
+    full_pack: Option<bool>,
     items: Vec<UserSkill>,
     search: TextEdit,
     creating: bool,
@@ -23,7 +23,7 @@ pub(in crate::rune_ui) struct SkillsPane {
 impl Default for SkillsPane {
     fn default() -> Self {
         Self {
-            loaded: false,
+            full_pack: None,
             items: Vec::new(),
             search: TextEdit::default(),
             creating: false,
@@ -39,12 +39,14 @@ impl Default for SkillsPane {
 
 fn refresh(ui: &mut Ui) {
     ui.skills.items = skills::load_skills();
-    ui.skills.loaded = true;
+    ui.skills.full_pack = Some(crate::license::current_entitlements().full_skills_pack);
 }
 
 pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
     let mut changed = false;
-    if !ui.skills.loaded && ui.live() {
+    if ui.live()
+        && ui.skills.full_pack != Some(crate::license::current_entitlements().full_skills_pack)
+    {
         refresh(ui);
         changed = true;
     }
@@ -53,7 +55,7 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
         if let Ok(Some(path)) = choice {
             let (tx, rx) = mpsc::sync_channel(1);
             ui.skills.worker = Some(rx);
-            ui.skills.notice = Some("Importing & distilling skill…".into());
+            ui.skills.notice = Some("Importing skill…".into());
             let _ = std::thread::Builder::new()
                 .name("soor-skill-import".into())
                 .spawn(move || {
@@ -102,7 +104,7 @@ fn choose_markdown(ui: &mut Ui) {
     ));
 }
 
-pub(super) fn pane(ui: &Ui, p: Paint) -> El {
+pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint) -> El {
     let mut content = controls::page(p, "skills-content");
     let query = ui.skills.search.text.trim().to_ascii_lowercase();
     let search_bar = TextInput::new(&ui.skills.search)
@@ -121,7 +123,7 @@ pub(super) fn pane(ui: &Ui, p: Paint) -> El {
 }
 
 fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
-    let items: Vec<UserSkill> = if ui.skills.loaded {
+    let items: Vec<UserSkill> = if ui.skills.full_pack.is_some() {
         ui.skills.items.clone()
     } else if ui.live() {
         skills::load_skills()
@@ -195,7 +197,7 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
             "skills-library",
             &LANGUAGES,
             "Selection skills",
-            Some("Short prompts shown when you highlight text (stored in ~/.config/soor/skills). Long .md skills are auto-distilled."),
+            Some("Short prompts shown when you highlight text (stored in ~/.config/soor/skills). Imports stay local."),
             header_controls,
         )
         .into(),
@@ -262,7 +264,7 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
                             let _ = std::thread::Builder::new()
                                 .name("soor-skill-save".into())
                                 .spawn(move || {
-                                    let _ = tx.send(skills::create_or_update_skill(
+                                    let _ = tx.send(skills::create_named_skill(
                                         &name, &raw, effort, true,
                                     ));
                                 });
@@ -346,7 +348,9 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
         );
     }
 
-    if query.is_empty() && ui.skills.items.len() < 8 {
+    if query.is_empty()
+        && skills::missing_defaults(&ui.skills.items, ui.skills.full_pack.unwrap_or(false))
+    {
         rows.push(
             icon_row(
                 p,

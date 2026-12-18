@@ -937,7 +937,7 @@ fn dev_lab_opens_the_screenshots_pane_and_auto_close_lives_there() {
 
     // A link made before the cards were folded still lands on their owner.
     for name in ["screenshot-auto-close", "unified-capture"] {
-        let link = deep_link::parse(&format!("soor://labs/{name}"), "hex")
+        let link = deep_link::parse(&format!("soor://labs/{name}"), "soor")
             .unwrap()
             .unwrap();
         dev.update(|ui, tx| deep_link::open(ui, link, tx));

@@ -183,12 +183,107 @@ fn transcription_entries() -> Vec<VocabularyEntry> {
     prompt_entries(None)
 }
 
+// An empty spelling means hint only. Never turn common Khmer words or
+// place names (notably សួរ and បាគង) into brands by exact substitution.
+pub(crate) const KHMER_TERMS: &[(&str, &str)] = &[
+    ("ABA", "អេប៊ីអេ"),
+    ("KHQR", "ខេអេចឃ្យូអារ"),
+    ("Bakong", ""),
+    ("SOOR", ""),
+    ("QR", "ឃ្យូអារ"),
+    ("API", "អេភីអាយ"),
+    ("PDF", "ភីឌីអេហ្វ"),
+    ("Telegram", "តេលេក្រាម"),
+    ("invoice", ""),
+    ("payment", ""),
+    ("meeting", ""),
+    ("client", ""),
+];
+
+fn add_khmer_hints(entries: &mut Vec<VocabularyEntry>) {
+    for &(term, _) in KHMER_TERMS {
+        if !contains(entries, term) {
+            entries.push(VocabularyEntry {
+                term: term.into(),
+                sounds_like: vec![],
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static BENCH_TERMS: RefCell<Vec<VocabularyEntry>> = const { RefCell::new(Vec::new()) };
+    static BENCH_HINTS: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn benchmark_terms<R>(entries: &[VocabularyEntry], work: impl FnOnce() -> R) -> R {
+    struct Reset(Vec<VocabularyEntry>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            BENCH_TERMS.replace(std::mem::take(&mut self.0));
+        }
+    }
+    let _reset = Reset(BENCH_TERMS.replace(entries.to_vec()));
+    work()
+}
+
+/// Test one decoder pass with controlled hints and no user or screen terms.
+#[cfg(test)]
+pub(crate) fn benchmark_hints<R>(enabled: bool, work: impl FnOnce() -> R) -> R {
+    struct Reset(Option<bool>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            BENCH_HINTS.set(self.0);
+        }
+    }
+    let _reset = Reset(BENCH_HINTS.replace(Some(enabled)));
+    for_dictation(work)
+}
+
+// Put preferred forms in the decoder budget. Never prompt with a mishearing.
+fn prioritize_khmer(entries: &mut [VocabularyEntry]) {
+    entries.sort_by_key(|entry| {
+        let khmer = |s: &str| s.contains(|c: char| matches!(c, '\u{1780}'..='\u{17b3}'));
+        if entry.sounds_like.iter().any(|s| khmer(s)) {
+            0
+        } else if khmer(&entry.term) {
+            1
+        } else {
+            2
+        }
+    });
+}
+
 fn prompt_entries(language: Option<&str>) -> Vec<VocabularyEntry> {
-    let shared = hint_order(saved_transcription_entries(), language);
+    #[cfg(test)]
+    if let Some(enabled) = BENCH_HINTS.get() {
+        let mut entries = hint_order(BENCH_TERMS.with(|t| t.borrow().clone()), language);
+        if language == Some("km") {
+            prioritize_khmer(&mut entries);
+        }
+        if enabled && language == Some("km") {
+            add_khmer_hints(&mut entries);
+        }
+        return entries;
+    }
+    let mut shared = hint_order(saved_transcription_entries(), language);
+    if language == Some("km")
+        && dictating()
+        && boost_enabled()
+        && crate::labs::feature_on(crate::labs::Feature::KhmerCleanup)
+    {
+        prioritize_khmer(&mut shared);
+    }
     if !DICTATING.with(Cell::get) {
         return shared;
     }
-    SCREEN_TERMS.with(|terms| prioritize_screen(&shared, &terms.borrow()))
+    let mut entries = SCREEN_TERMS.with(|terms| prioritize_screen(&shared, &terms.borrow()));
+    if language == Some("km") && crate::labs::feature_on(crate::labs::Feature::KhmerFormatting) {
+        add_khmer_hints(&mut entries);
+    }
+    entries
 }
 
 /// The saved list, after a dictation's focused mode's own terms: what
@@ -266,6 +361,18 @@ pub fn entries() -> Vec<VocabularyEntry> {
         .read()
         .unwrap_or_else(|error| error.into_inner())
         .clone()
+}
+
+pub(crate) fn boost_enabled() -> bool {
+    VocabularyBoost::from_index(BOOST.load(Ordering::Relaxed)) != VocabularyBoost::Off
+}
+
+pub(crate) fn enabled_entries() -> Vec<VocabularyEntry> {
+    if !boost_enabled() {
+        Vec::new()
+    } else {
+        entries()
+    }
 }
 
 /// Whether the selected dictation model would read vocabulary terms at all:
@@ -936,6 +1043,41 @@ pub fn remove(list: &mut Vec<VocabularyEntry>, term: &str) -> bool {
 mod tests {
     use super::*;
 
+    #[test]
+    fn khmer_benchmark_uses_production_prompts_without_user_terms() {
+        benchmark_hints(true, || {
+            let prompt = transcription_prompt(500, Some("km")).unwrap();
+            assert!(prompt.starts_with("ABA, KHQR"));
+            assert!(prompt.ends_with(MIXED_EXAMPLE));
+            assert!(transcription_prompt(500, Some("en")).is_none());
+            benchmark_hints(false, || {
+                assert_eq!(
+                    transcription_prompt(500, Some("km")).as_deref(),
+                    Some(MIXED_EXAMPLE)
+                );
+                assert!(transcription_terms(48, 1000, Some("km")).is_empty());
+            });
+            assert_eq!(transcription_terms(2, 1000, Some("km")), ["ABA", "KHQR"]);
+        });
+        assert_eq!(BENCH_HINTS.get(), None);
+    }
+
+    #[test]
+    fn khmer_hints_follow_users_and_obey_budgets() {
+        let mut entries = vec![entry("Aba", &[]), entry("Personal", &[])];
+        add_khmer_hints(&mut entries);
+        assert_eq!(terms_for(&entries, 2, 100), ["Aba", "Personal"]);
+        assert_eq!(prompt_for(&entries, 13).as_deref(), Some("Aba, Personal"));
+        assert_eq!(
+            entries
+                .iter()
+                .filter(|e| e.term.eq_ignore_ascii_case("aba"))
+                .count(),
+            1
+        );
+        assert!(entries.iter().any(|e| e.term == "KHQR"));
+    }
+
     fn entry(term: &str, sounds_like: &[&str]) -> VocabularyEntry {
         VocabularyEntry {
             term: term.into(),
@@ -1440,6 +1582,30 @@ mod tests {
                 !transcription_prompt(500, Some("en")).is_some_and(|s| s.contains(MIXED_EXAMPLE))
             );
         });
+    }
+
+    #[test]
+    fn khmer_benchmark_terms_are_scoped_and_never_prompt_with_aliases() {
+        benchmark_hints(false, || {
+            assert!(prompt_entries(Some("km")).is_empty());
+            benchmark_terms(&[entry("Sokha", &["សុខា"])], || {
+                assert_eq!(transcription_terms(10, 100, Some("km")), ["Sokha"]);
+            });
+            assert!(prompt_entries(Some("km")).is_empty());
+        });
+    }
+
+    #[test]
+    fn khmer_personal_prompt_gives_preferred_forms_the_budget() {
+        let mut list = vec![
+            entry("Unrelated", &[]),
+            entry("សុខា", &[]),
+            entry("Sokha", &["សុខី"]),
+            entry("ABA", &["អេប៊ីអេ"]),
+        ];
+        prioritize_khmer(&mut list);
+        assert_eq!(terms_for(&list, 3, 50), ["Sokha", "ABA", "សុខា"]);
+        assert_eq!(prompt_for(&list, 10).as_deref(), Some("Sokha, ABA"));
     }
 
     #[test]

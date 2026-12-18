@@ -38,13 +38,9 @@ mod page_v2;
 mod shortcuts;
 mod skills;
 pub(super) use license::LicensePane;
+pub(super) use license::poll as poll_license;
 pub(super) use skills::SkillsPane;
-pub(super) fn poll_skills(ui: &mut Ui) -> bool {
-    skills::poll(ui) | license::poll(ui)
-}
-pub(in crate::rune_ui) fn skills_pane(ui: &Ui, p: Paint) -> El {
-    skills::pane(ui, p)
-}
+pub(super) use skills::{pane as skills_pane, poll as poll_skills};
 
 /// Labs › More dictation shortcuts (macOS): General's extra shortcut rows.
 #[cfg(target_os = "macos")]

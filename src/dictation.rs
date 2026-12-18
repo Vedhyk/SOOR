@@ -3051,6 +3051,7 @@ mod tests {
 
     #[test]
     fn early_live_stream_reopens_from_sample_zero_when_screen_terms_land() {
+        let _guard = crate::dictation::screen_vocabulary::live_test_guard();
         use crate::transcription::engine::Command;
         use crate::transcription::models::{TranscriptionModelId, TranscriptionSelection};
 

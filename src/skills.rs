@@ -2,9 +2,7 @@
 //!
 //! Inspired by Notion Skills and Raycast AI Commands:
 //! - Skills live as plain Markdown files with minimal YAML frontmatter.
-//! - Long agent skills (e.g. 200-line `.md` files) are automatically distilled
-//!   into crisp 5-7 line Notion-style micro-prompts so fast `low`/`medium`
-//!   effort models stay focused, cheap, and accurate on `<selection>`.
+//! - Imports stay local and preserve the complete prompt.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,13 +18,6 @@ impl SkillEffort {
         match self {
             Self::Low => "low",
             Self::Medium => "medium",
-        }
-    }
-
-    pub fn agy_model(self) -> &'static str {
-        match self {
-            Self::Low => "gemini-4-hydrogen-low",
-            Self::Medium => "gemini-4-hydrogen-medium",
         }
     }
 
@@ -48,13 +39,36 @@ pub struct UserSkill {
     pub pinned: bool,
 }
 
-const MAX_DISTILLED_CHARS: usize = 700;
-
 pub fn skills_dir() -> Option<PathBuf> {
     Some(crate::app_paths::home_dir()?.join(".config/soor/skills"))
 }
 
 const SEED_MARKER: &str = ".seeded_v2";
+
+const FREE_SKILLS: &[&str] = &["formal-khmer", "client-email", "telegram-reply"];
+
+pub(crate) fn available(id: &str, full_pack: bool) -> bool {
+    full_pack
+        || FREE_SKILLS.contains(&id)
+        || !SEED_SKILLS
+            .iter()
+            .any(|(file, _)| file.strip_suffix(".md") == Some(id))
+}
+
+fn starter_pack(full_pack: bool) -> impl Iterator<Item = (&'static str, &'static str)> {
+    SEED_SKILLS
+        .iter()
+        .copied()
+        .filter(move |(file, _)| available(file.trim_end_matches(".md"), full_pack))
+}
+
+pub(crate) fn missing_defaults(items: &[UserSkill], full_pack: bool) -> bool {
+    starter_pack(full_pack).any(|(file, _)| {
+        !items
+            .iter()
+            .any(|item| item.id == file.trim_end_matches(".md"))
+    })
+}
 
 fn ensure_seeded() -> Option<PathBuf> {
     let dir = skills_dir()?;
@@ -62,9 +76,14 @@ fn ensure_seeded() -> Option<PathBuf> {
     if created {
         fs::create_dir_all(&dir).ok()?;
     }
-    let marker = dir.join(SEED_MARKER);
-    if created || !marker.exists() {
-        for (file, content) in SEED_SKILLS {
+    let full_pack = crate::license::current_entitlements().full_skills_pack;
+    let marker = dir.join(if full_pack {
+        SEED_MARKER
+    } else {
+        ".seeded_free_v2"
+    });
+    if created || (!marker.exists() && !dir.join(SEED_MARKER).exists()) {
+        for (file, content) in starter_pack(full_pack) {
             let path = dir.join(file);
             if !path.exists() {
                 let _ = fs::write(path, content);
@@ -82,6 +101,7 @@ pub fn load_skills() -> Vec<UserSkill> {
     let Ok(entries) = fs::read_dir(&dir) else {
         return Vec::new();
     };
+    let full_pack = crate::license::current_entitlements().full_skills_pack;
     let mut skills = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
@@ -91,7 +111,9 @@ pub fn load_skills() -> Vec<UserSkill> {
         let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
             continue;
         };
-        if let Ok(raw) = fs::read_to_string(&path) {
+        if available(stem, full_pack)
+            && let Ok(raw) = fs::read_to_string(&path)
+        {
             skills.push(parse_skill_markdown(stem, &raw));
         }
     }
@@ -99,24 +121,12 @@ pub fn load_skills() -> Vec<UserSkill> {
     skills
 }
 
-pub fn slugify(name: &str) -> String {
-    let mut out = String::with_capacity(name.len());
-    let mut prev_dash = false;
-    for ch in name.trim().chars() {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch.to_ascii_lowercase());
-            prev_dash = false;
-        } else if !prev_dash && !out.is_empty() {
-            out.push('-');
-            prev_dash = true;
-        }
+// Filenames are persistent IDs. Existing names (including Khmer) must round-trip unchanged.
+fn skill_path(dir: &Path, id: &str) -> Result<PathBuf, String> {
+    if id.is_empty() || id.contains(['/', '\\', ':', '\0']) || matches!(id, "." | "..") {
+        return Err("Invalid skill ID".into());
     }
-    let trimmed = out.trim_matches('-').to_string();
-    if trimmed.is_empty() {
-        "custom-skill".to_string()
-    } else {
-        trimmed
-    }
+    Ok(dir.join(format!("{id}.md")))
 }
 
 pub fn parse_skill_markdown(id: &str, raw: &str) -> UserSkill {
@@ -180,13 +190,37 @@ pub fn format_skill_markdown(skill: &UserSkill) -> String {
     )
 }
 
-pub fn save_skill(skill: &UserSkill) -> Result<PathBuf, String> {
-    let dir = ensure_seeded().ok_or_else(|| "Cannot resolve ~/.config/soor/skills".to_string())?;
-    let id = slugify(&skill.id);
-    let path = dir.join(format!("{id}.md"));
-    let content = format_skill_markdown(skill);
-    fs::write(&path, content).map_err(|e| format!("Failed to write {}: {e}", path.display()))?;
-    Ok(path)
+fn insert_skill(dir: &Path, mut skill: UserSkill) -> Result<UserSkill, String> {
+    use std::io::Write;
+    if skill.prompt.trim().is_empty() || skill.name.contains(['\n', '\r']) {
+        return Err("Invalid skill name or instructions".into());
+    }
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
+    skill.id = format!("skill-{:032x}", u128::from_le_bytes(bytes));
+    let path = skill_path(dir, &skill.id)?;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(&path).map_err(|e| e.to_string())?;
+    if let Err(e) = file
+        .write_all(format_skill_markdown(&skill).as_bytes())
+        .and_then(|_| file.sync_all())
+    {
+        drop(file);
+        let _ = fs::remove_file(path);
+        return Err(e.to_string());
+    }
+    Ok(skill)
+}
+
+fn create_skill(skill: UserSkill) -> Result<UserSkill, String> {
+    let dir = ensure_seeded().ok_or("Skills folder unavailable")?;
+    insert_skill(&dir, skill)
 }
 
 pub fn import_from_markdown_text(raw: &str) -> Result<UserSkill, String> {
@@ -198,14 +232,11 @@ pub fn import_from_markdown_text(raw: &str) -> Result<UserSkill, String> {
     if skill.name.trim().is_empty() || skill.name == "shared skill" {
         return Err("Paste a SOOR skill (.md with name: or # Heading).".into());
     }
-    skill.id = slugify(&skill.name);
-    skill.prompt = maybe_distill(&skill.prompt);
     if skill.prompt.trim().is_empty() {
         return Err("Skill instructions cannot be empty.".into());
     }
     skill.pinned = true;
-    save_skill(&skill)?;
-    Ok(skill)
+    create_skill(skill)
 }
 
 pub fn restore_starter_pack() -> usize {
@@ -215,18 +246,26 @@ pub fn restore_starter_pack() -> usize {
     if !dir.exists() && fs::create_dir_all(&dir).is_err() {
         return 0;
     }
+    let full_pack = crate::license::current_entitlements().full_skills_pack;
     let mut restored = 0;
-    for (file, content) in SEED_SKILLS {
+    for (file, content) in starter_pack(full_pack) {
         let path = dir.join(file);
         if !path.exists() && fs::write(&path, content).is_ok() {
             restored += 1;
         }
     }
-    let _ = fs::write(dir.join(SEED_MARKER), "v2\n");
+    let _ = fs::write(
+        dir.join(if full_pack {
+            SEED_MARKER
+        } else {
+            ".seeded_free_v2"
+        }),
+        "v2\n",
+    );
     restored
 }
 
-pub fn create_or_update_skill(
+pub fn create_named_skill(
     name: &str,
     raw_prompt: &str,
     effort: SkillEffort,
@@ -236,20 +275,19 @@ pub fn create_or_update_skill(
     if clean_name.is_empty() {
         return Err("Skill name cannot be empty.".into());
     }
-    let body = maybe_distill(raw_prompt.trim());
+    let body = raw_prompt.trim().to_owned();
     if body.is_empty() {
         return Err("Skill instructions cannot be empty.".into());
     }
     let skill = UserSkill {
-        id: slugify(clean_name),
+        id: String::new(),
         name: clean_name.to_string(),
         description: String::new(),
         prompt: body,
         effort,
         pinned,
     };
-    save_skill(&skill)?;
-    Ok(skill)
+    create_skill(skill)
 }
 
 pub fn import_markdown_file(path: &Path) -> Result<UserSkill, String> {
@@ -259,11 +297,9 @@ pub fn import_markdown_file(path: &Path) -> Result<UserSkill, String> {
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("imported-skill");
-    let mut skill = parse_skill_markdown(&slugify(stem), &raw);
-    skill.prompt = maybe_distill(&skill.prompt);
+    let mut skill = parse_skill_markdown(stem, &raw);
     skill.pinned = true;
-    save_skill(&skill)?;
-    Ok(skill)
+    create_skill(skill)
 }
 
 pub fn toggle_pin(id: &str) -> Result<bool, String> {
@@ -273,46 +309,20 @@ pub fn toggle_pin(id: &str) -> Result<bool, String> {
     };
     skill.pinned = !skill.pinned;
     let next = skill.pinned;
-    save_skill(skill)?;
+    let dir = skills_dir().ok_or("Skills folder unavailable")?;
+    let path = skill_path(&dir, id)?;
+    crate::durable::write_private(&path, format_skill_markdown(skill).as_bytes())
+        .map_err(|e| e.to_string())?;
     Ok(next)
 }
 
 pub fn delete_skill(id: &str) -> Result<(), String> {
     let dir = skills_dir().ok_or_else(|| "Cannot resolve skills folder".to_string())?;
-    let path = dir.join(format!("{}.md", slugify(id)));
+    let path = skill_path(&dir, id)?;
     if path.exists() {
         fs::remove_file(&path).map_err(|e| format!("Failed to delete skill: {e}"))?;
     }
     Ok(())
-}
-
-/// Compresses long Markdown skills (>700 chars) into a crisp Notion-style
-/// 5-7 line micro-prompt using our free AI cascade, falling back to a clean
-/// heuristic summary if offline.
-pub fn maybe_distill(raw: &str) -> String {
-    let trimmed = raw.trim();
-    if trimmed.chars().count() <= MAX_DISTILLED_CHARS {
-        return trimmed.to_string();
-    }
-    let distill_request = crate::quick_actions::QuickAction::Custom {
-        name: "Distill Skill".into(),
-        prompt: concat!(
-            "Distill <selection> into a Notion-style micro-prompt for a fast text-selection assistant.\n",
-            "- Output 4 to 6 short imperative bullet points (under 550 characters total).\n",
-            "- Keep ONLY core rules, voice/pronouns, language constraints, and output format.\n",
-            "- Drop background essays, examples, headings, and explanations.\n",
-            "- End with: Output ONLY the final transformed text."
-        )
-        .into(),
-        effort: SkillEffort::Low,
-    };
-    if let Ok(distilled) = crate::quick_actions::run(&distill_request, trimmed)
-        && !distilled.trim().is_empty()
-        && distilled.chars().count() <= 900
-    {
-        return distilled.trim().to_string();
-    }
-    trimmed.chars().take(MAX_DISTILLED_CHARS).collect()
 }
 
 const SEED_SKILLS: &[(&str, &str)] = &[
@@ -473,9 +483,38 @@ Rewrite <selection> into warm spoken Khmer.
     }
 
     #[test]
-    fn slugifies_names_cleanly() {
-        assert_eq!(slugify("Husband → Wife!"), "husband-wife");
-        assert_eq!(slugify("  My Custom Skill "), "my-custom-skill");
+    fn khmer_skills_and_long_prompts_survive_local_storage() {
+        let dir = std::env::temp_dir().join(format!("soor-skills-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let legacy = dir.join("custom-skill.md");
+        fs::write(&legacy, "legacy").unwrap();
+        let body = "សូរ".repeat(900);
+        let mut ids = std::collections::HashSet::new();
+        for name in ["សរសេរអ៊ីមែល", "បកប្រែភាសា", "សរសេរអ៊ីមែល"]
+        {
+            let raw = format!("---\nname: {name}\n---\n{body}");
+            let saved = insert_skill(&dir, parse_skill_markdown("shared", &raw)).unwrap();
+            assert!(ids.insert(saved.id.clone()));
+            let text = fs::read_to_string(skill_path(&dir, &saved.id).unwrap()).unwrap();
+            assert_eq!(parse_skill_markdown(&saved.id, &text), saved);
+            assert_eq!(saved.prompt, body);
+        }
+        assert_eq!(fs::read_to_string(legacy).unwrap(), "legacy");
+        assert!(skill_path(&dir, "../escape").is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn tier_only_limits_bundled_skills() {
+        assert_eq!(starter_pack(false).count(), 3);
+        assert_eq!(starter_pack(true).count(), 8);
+        for (file, raw) in SEED_SKILLS {
+            let id = file.trim_end_matches(".md");
+            assert_eq!(available(id, false), parse_skill_markdown(id, raw).pinned);
+        }
+        assert!(available("skill-abc", false));
+        assert!(available("ផ្ទាល់ខ្លួន", false));
+        assert!(!available("prompt-polisher", false));
     }
 
     #[test]
