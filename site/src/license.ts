@@ -12,6 +12,7 @@ export type LicenseEnv = {
   ABA_MERCHANT_ACCOUNT?: string
   ABA_MERCHANT_NAME?: string
   ABA_MERCHANT_CITY?: string
+  ABA_PAY_LINK?: string
   ABA_PAYWAY_WEBHOOK_SECRET?: string
   BAKONG_API_TOKEN?: string
   BAKONG_API_URL?: string
@@ -68,9 +69,11 @@ export type OrderRecord = {
   currency: "USD" | "KHR"
   khqrPayload: string
   khqrMd5: string
+  payLink?: string
   status: "pending" | "paid" | "expired"
   createdAt: number
   expiresAt: number
+  lastCheckedAt?: number
   licenseKey?: string
 }
 
@@ -83,6 +86,7 @@ export type LicenseClaims = {
 }
 
 const ORDER_TTL_SECS = 15 * 60
+const BAKONG_CHECK_COOLDOWN_SECS = 10
 const memoryOrders = new Map<string, OrderRecord>()
 
 // Deterministic dev/test Ed25519 PKCS#8 wrapper prefix for a 32-byte raw seed (RFC 8410).
@@ -409,6 +413,7 @@ export async function handleLicenseApi(request: Request, path: string, env: Lice
       currency,
       khqrPayload,
       khqrMd5: md5Hex(khqrPayload),
+      payLink: env.ABA_PAY_LINK?.trim() || undefined,
       status: "pending",
       createdAt: now,
       expiresAt: now + ORDER_TTL_SECS,
@@ -426,9 +431,15 @@ export async function handleLicenseApi(request: Request, path: string, env: Lice
     if (order.status === "pending" && now > order.expiresAt) {
       order.status = "expired"
       await saveOrder(env, order)
-    } else if (order.status === "pending" && env.BAKONG_API_TOKEN) {
+    } else if (
+      order.status === "pending" &&
+      env.BAKONG_API_TOKEN &&
+      now - (order.lastCheckedAt ?? 0) >= BAKONG_CHECK_COOLDOWN_SECS
+    ) {
+      order.lastCheckedAt = now
       const paid = await checkBakongPayment(order, env)
       if (paid) await mintLicenseForOrder(order, env)
+      else await saveOrder(env, order)
     }
     return json({
       orderId: order.orderId,
