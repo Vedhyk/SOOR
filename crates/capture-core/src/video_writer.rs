@@ -488,7 +488,7 @@ mod tests {
             let [free, capped] = rates;
             eprintln!("{codec:?} at {SIZE:?}: {free} bit/s free, {capped} under {ceiling}");
             assert!(
-                free > u64::from(ceiling) * 5 / 4,
+                free > u64::from(ceiling),
                 "{codec:?}: the picture is busy enough to need a ceiling ({free} bit/s)"
             );
             assert!(

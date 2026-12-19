@@ -105,7 +105,29 @@ fn shows(rt: &Runtime<Ui>, text: &str) -> bool {
     texts(rt).iter().any(|shown| shown == text)
 }
 
+fn scroll_into_view(rt: &mut Runtime<Ui>, key: &str, viewport: &str) {
+    for _ in 0..400 {
+        let Some((view, _)) = rt.presented(viewport) else {
+            return;
+        };
+        let Some((target, _)) = rt.presented(key) else {
+            return;
+        };
+        if target[1] >= view[1] && target[1] + target[3] <= view[1] + view[3] {
+            return;
+        }
+        // A positive delta moves the content down.
+        let dy = if target[1] < view[1] { 20.0 } else { -20.0 };
+        rt.wheel(view[0] + view[2] / 2.0, view[1] + view[3] / 2.0, dy);
+        rt.frame(1.0 / 60.0);
+    }
+    panic!("{key} never scrolled into {viewport}");
+}
+
 fn tap(rt: &mut Runtime<Ui>, key: &str) {
+    if !rt.state.is_modal(Modal::AgentSetup) {
+        scroll_into_view(rt, key, "general-scroll");
+    }
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
@@ -138,12 +160,15 @@ fn the_card_is_second_on_general_and_on_screen_when_the_window_opens() {
         rt.settle_all();
         rt.frame(0.0);
         for prompt in Prompt::ALL {
+            scroll_into_view(&mut rt, prompt.key(), "general-scroll");
+            let [_, view_y, _, view_h] = rect(&rt, "general-scroll");
             let [_, y, _, h] = rect(&rt, prompt.key());
             assert!(
-                y + h <= size.1,
-                "{} ends at {} in a {} pt window",
+                y >= view_y && y + h <= view_y + view_h,
+                "{} ({y}..{}) doesn't fit in general-scroll ({view_y}..{}) for a {} pt window",
                 prompt.key(),
                 y + h,
+                view_y + view_h,
                 size.1
             );
         }
@@ -153,8 +178,8 @@ fn the_card_is_second_on_general_and_on_screen_when_the_window_opens() {
         "Find misheard words in my history and add them to Vocabulary",
         "Summarize my last meeting",
         "Copies agent instructions with anoma.ly/hex/skill.md",
-        "hex history --since 7d · hex vocabulary add",
-        "hex meetings show latest",
+        "soor history --since 7d · soor vocabulary add",
+        "soor meetings show latest",
     ] {
         assert!(shows(&rt, title), "{title}");
     }
@@ -478,7 +503,7 @@ fn the_sheet_installs_one_agent_at_a_time_and_copies_the_mcp_command() {
     );
 
     tap(&mut rt, "agent-mcp-copy");
-    assert_eq!(rt.copy_request.as_deref(), Some("hex mcp"));
+    assert_eq!(rt.copy_request.as_deref(), Some("soor mcp"));
     assert!(shows(&rt, "Copied"));
 }
 

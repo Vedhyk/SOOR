@@ -70,13 +70,15 @@ impl Listening {
     pub(super) fn new(now: Instant) -> Self {
         // Same optical size, pitch, voice response and shader as dictation;
         // just fewer columns to leave room for the timer.
+        let base = Tuning::default();
         let tuning = Tuning {
             width: WIDTH,
-            columns: 31.0,
-            ..Tuning::default()
+            columns: (WIDTH / base.spacing + 1e-3).floor() + 1.0,
+            ..base
         };
         let mut model = IndicatorModel::new(tuning, now);
         model.handle(Event::Started, now, true);
+        model.span(WIDTH, Hold::Right);
         Self {
             model,
             drawn: None,
@@ -183,7 +185,7 @@ fn a_pause_gathers_the_light_before_extinguishing_it() {
     }
     let (dim, narrow) = wave.probe();
     assert!((0.45..0.85).contains(&dim) && narrow < tall * 0.85 && narrow > 0.);
-    for i in 67..=77 {
+    for i in 67..=80 {
         wave.sample(at(i), [0.; 2]);
     }
     let (line, height) = wave.probe();

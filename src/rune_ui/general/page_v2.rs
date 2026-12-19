@@ -60,6 +60,8 @@ const GROUPS: &[(&str, &[&str])] = &[
             "your-languages",
             "transcription",
             "bilingual-",
+            "soor-antigravity",
+            "signature-",
             "speech-engine",
             "input-source",
         ],

@@ -9,6 +9,7 @@ use std::sync::mpsc::{self, Receiver};
 
 pub(in crate::rune_ui) struct SkillsPane {
     full_pack: Option<bool>,
+    readonly: bool,
     items: Vec<UserSkill>,
     search: TextEdit,
     creating: bool,
@@ -20,10 +21,17 @@ pub(in crate::rune_ui) struct SkillsPane {
     worker: Option<Receiver<Result<UserSkill, String>>>,
 }
 
+impl SkillsPane {
+    pub(in crate::rune_ui) fn missing_defaults(&self) -> bool {
+        skills::missing_defaults(&self.items, self.full_pack.unwrap_or(false))
+    }
+}
+
 impl Default for SkillsPane {
     fn default() -> Self {
         Self {
             full_pack: None,
+            readonly: false,
             items: Vec::new(),
             search: TextEdit::default(),
             creating: false,
@@ -42,9 +50,15 @@ fn refresh(ui: &mut Ui) {
     ui.skills.full_pack = Some(crate::license::current_entitlements().full_skills_pack);
 }
 
+/// Disables disk seeding and license file writes so read-only snapshot renders leave the data folder untouched.
+pub(in crate::rune_ui) fn skip_disk_seed(ui: &mut Ui) {
+    ui.skills.readonly = true;
+}
+
 pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
     let mut changed = false;
     if ui.live()
+        && !ui.skills.readonly
         && ui.skills.full_pack != Some(crate::license::current_entitlements().full_skills_pack)
     {
         refresh(ui);

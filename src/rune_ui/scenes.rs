@@ -32,6 +32,8 @@ pub(super) const SCENES: &[Scene] = &[
             backend.refresh();
         }
         ui.service = Service::Live(Box::new(backend));
+        general::skip_disk_seed(ui);
+        general::skip_disk_load(ui);
         poll(ui, 0.0, &mut Tx::default());
     }),
     ("portal", |ui| *ui = portal_fixture()),

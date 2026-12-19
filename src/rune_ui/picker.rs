@@ -1281,6 +1281,9 @@ mod tests {
     #[test]
     fn choosing_an_unsupported_language_uses_an_installed_model_or_opens_the_picker() {
         let mut ui = ui_with_installed_model();
+        ui.settings.transcription.model = TranscriptionModelId::ParakeetUnifiedEnglish;
+        ui.settings.transcription.language = "en".into();
+        ui.picker.installed = Some(vec![TranscriptionModelId::ParakeetUnifiedEnglish]);
         choose_language(&mut ui, "zh");
         assert!(ui.is_modal(Modal::Picker));
         assert_eq!(language(&ui), "zh");

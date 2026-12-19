@@ -120,8 +120,13 @@ impl Presentation {
         let Kind::Offer(_, c) = kind else {
             return Self::default();
         };
-        let kit = rune_theme_opencode::kit(true);
-        let measure = |s: &str, font| rune::text::measure(s, &[], font, None).0;
+        let kit = Paint::window(true, 2.0).k;
+        thread_local! {
+            static TEXT: std::cell::RefCell<rune::text::TextSystem> = std::cell::RefCell::new(
+                rune::text::TextSystem::new(rune_theme_opencode::FONTS, rune_theme_opencode::FAMILIES),
+            );
+        }
+        let measure = |s: &str, font| TEXT.with_borrow_mut(|t| t.measure(s, font, 2.0).0);
         let title = |s: &str| measure(s, kit.ty.ui_medium);
         let provider = c.provider();
         let lines = [

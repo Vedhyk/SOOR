@@ -4,91 +4,84 @@
 //! untranslated strings fall back to English. Composite strings are `{}`
 //! templates filled through [`tr_fill`].
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
-
 #[cfg(not(test))]
 use std::sync::atomic::{AtomicU8, Ordering};
+#[cfg(test)]
 use strings::TRANSLATIONS;
 
-mod agent_card;
-mod agents;
-mod airpods_direct;
-mod airpods_stereo;
-mod backup_microphone;
-mod bluetooth_warm;
-mod calls;
-mod chinese_output;
-mod classic_indicator;
-mod cleanup;
-mod cleanup_language;
-mod clipboard_phrase;
 mod clock;
-mod cohere_v2;
-mod compositor_shortcuts;
-mod confirm_cancel;
-mod dictation_menu;
-mod dictation_mic;
-mod failures;
-mod french;
-mod hide_unanswered_invites;
-mod history;
-mod history_actions;
-mod horizon_typing;
-mod hud_height;
-mod hungarian;
 mod khmer;
-mod labs;
-mod last_session;
-mod meet_app;
-mod meeting_audio_source;
-mod meeting_events;
-mod meeting_exclude_dictation;
-mod meeting_menu_bar_timer;
-mod meeting_mute;
-mod meeting_radar;
-mod meeting_retranscribe;
-mod meeting_shortcut;
-mod meeting_tags;
-mod meetings;
-mod menu;
-mod middle_mouse;
-mod model_switch;
 pub(crate) mod numbers;
-mod onboarding;
-mod only_my_languages;
-mod paste_dictation_audio;
-mod paste_inspector;
-mod portuguese;
-mod rise_and_fall;
-mod routing;
-mod russian;
-mod screenshots;
-mod settings;
-mod settings_rows;
-mod settings_search;
-mod shortcut_paste;
-mod shortcut_picks_mode;
-mod signature;
-mod sound_alike_vocabulary;
-mod sound_server;
-mod speaker_diarization;
-mod speaker_names;
-mod start_in_menu_bar;
-mod stills;
-mod strings;
-mod style;
 mod text_language;
-mod toggle_stop_immediately;
-mod traditional_chinese;
-mod transcript_edits;
-mod translate_lab;
-mod turkish;
-mod unified_capture;
-mod vocabulary_spellings;
+
+#[cfg(test)] #[allow(dead_code)] mod agent_card;
+#[cfg(test)] #[allow(dead_code)] mod agents;
+#[cfg(test)] #[allow(dead_code)] mod airpods_direct;
+#[cfg(test)] #[allow(dead_code)] mod airpods_stereo;
+#[cfg(test)] #[allow(dead_code)] mod backup_microphone;
+#[cfg(test)] #[allow(dead_code)] mod bluetooth_warm;
+#[cfg(test)] #[allow(dead_code)] mod calls;
+#[cfg(test)] #[allow(dead_code)] mod chinese_output;
+#[cfg(test)] #[allow(dead_code)] mod classic_indicator;
+#[cfg(test)] #[allow(dead_code)] mod cleanup;
+#[cfg(test)] #[allow(dead_code)] mod cleanup_language;
+#[cfg(test)] #[allow(dead_code)] mod clipboard_phrase;
+#[cfg(test)] #[allow(dead_code)] mod cohere_v2;
+#[cfg(test)] #[allow(dead_code)] mod compositor_shortcuts;
+#[cfg(test)] #[allow(dead_code)] mod confirm_cancel;
+#[cfg(test)] #[allow(dead_code)] mod dictation_menu;
+#[cfg(test)] #[allow(dead_code)] mod dictation_mic;
+#[cfg(test)] #[allow(dead_code)] mod failures;
+#[cfg(test)] #[allow(dead_code)] mod hide_unanswered_invites;
+#[cfg(test)] #[allow(dead_code)] mod history;
+#[cfg(test)] #[allow(dead_code)] mod history_actions;
+#[cfg(test)] #[allow(dead_code)] mod horizon_typing;
+#[cfg(test)] #[allow(dead_code)] mod hud_height;
+#[cfg(test)] #[allow(dead_code)] mod labs;
+#[cfg(test)] #[allow(dead_code)] mod last_session;
+#[cfg(test)] #[allow(dead_code)] mod meet_app;
+#[cfg(test)] #[allow(dead_code)] mod meeting_audio_source;
+#[cfg(test)] #[allow(dead_code)] mod meeting_events;
+#[cfg(test)] #[allow(dead_code)] mod meeting_exclude_dictation;
+#[cfg(test)] #[allow(dead_code)] mod meeting_menu_bar_timer;
+#[cfg(test)] #[allow(dead_code)] mod meeting_mute;
+#[cfg(test)] #[allow(dead_code)] mod meeting_radar;
+#[cfg(test)] #[allow(dead_code)] mod meeting_retranscribe;
+#[cfg(test)] #[allow(dead_code)] mod meeting_shortcut;
+#[cfg(test)] #[allow(dead_code)] mod meeting_tags;
+#[cfg(test)] #[allow(dead_code)] mod meetings;
+#[cfg(test)] #[allow(dead_code)] mod menu;
+#[cfg(test)] #[allow(dead_code)] mod middle_mouse;
+#[cfg(test)] #[allow(dead_code)] mod model_switch;
+#[cfg(test)] #[allow(dead_code)] mod onboarding;
+#[cfg(test)] #[allow(dead_code)] mod only_my_languages;
+#[cfg(test)] #[allow(dead_code)] mod paste_dictation_audio;
+#[cfg(test)] #[allow(dead_code)] mod paste_inspector;
+#[cfg(test)] #[allow(dead_code)] mod rise_and_fall;
+#[cfg(test)] #[allow(dead_code)] mod routing;
+#[cfg(test)] #[allow(dead_code)] mod screenshots;
+#[cfg(test)] #[allow(dead_code)] mod settings;
+#[cfg(test)] #[allow(dead_code)] mod settings_rows;
+#[cfg(test)] #[allow(dead_code)] mod settings_search;
+#[cfg(test)] #[allow(dead_code)] mod shortcut_paste;
+#[cfg(test)] #[allow(dead_code)] mod shortcut_picks_mode;
+#[cfg(test)] #[allow(dead_code)] mod signature;
+#[cfg(test)] #[allow(dead_code)] mod sound_alike_vocabulary;
+#[cfg(test)] #[allow(dead_code)] mod sound_server;
+#[cfg(test)] #[allow(dead_code)] mod speaker_diarization;
+#[cfg(test)] #[allow(dead_code)] mod speaker_names;
+#[cfg(test)] #[allow(dead_code)] mod start_in_menu_bar;
+#[cfg(test)] #[allow(dead_code)] mod stills;
+#[cfg(test)] #[allow(dead_code)] mod strings;
+#[cfg(test)] #[allow(dead_code)] mod style;
+#[cfg(test)] #[allow(dead_code)] mod toggle_stop_immediately;
+#[cfg(test)] #[allow(dead_code)] mod transcript_edits;
+#[cfg(test)] #[allow(dead_code)] mod translate_lab;
+#[cfg(test)] #[allow(dead_code)] mod unified_capture;
+#[cfg(test)] #[allow(dead_code)] mod vocabulary_spellings;
 mod voice_isolation;
-mod voice_remote;
-mod window_refresh;
+#[cfg(test)] #[allow(dead_code)] mod voice_remote;
+#[cfg(test)] #[allow(dead_code)] mod window_refresh;
 
 #[cfg(test)]
 pub(crate) use clock::set_test_hour_cycle;
@@ -99,25 +92,12 @@ pub(crate) use clock::{clock_time, twelve_hour_clock, twenty_four_hour_clock};
 pub(crate) type LanguageChoice = (Option<&'static str>, &'static str);
 
 /// The selectable interface languages: persisted code and native name. The
-/// leading `None` entry follows the system display language. Português
-/// (Brasil), Français, 繁體中文, Русский, Magyar, and Türkçe have not had a
-/// native speaker's review yet.
+/// leading `None` entry follows the system display language. SOOR supports
+/// Khmer and English; legacy saved codes fall back to English at runtime.
 pub(crate) const LANGUAGE_CHOICES: &[LanguageChoice] = &[
     (None, "System"),
     (Some("km"), "ខ្មែរ"),
     (Some("en"), "English"),
-    (Some("pl"), "Polski"),
-    (Some("zh"), "简体中文"),
-    (Some("zh-Hant"), "繁體中文"),
-    (Some("ja"), "日本語"),
-    (Some("de"), "Deutsch"),
-    (Some("es"), "Español"),
-    (Some("uk"), "Українська"),
-    (Some("pt"), "Português (Brasil)"),
-    (Some("fr"), "Français"),
-    (Some("ru"), "Русский"),
-    (Some("hu"), "Magyar"),
-    (Some("tr"), "Türkçe"),
 ];
 
 /// [`LANGUAGE_CHOICES`] in the order the select offers them: System first,
@@ -161,38 +141,12 @@ fn set_current(code: u8) {
 
 const KHMER: u8 = 12;
 const ENGLISH: u8 = 255;
-/// Brazilian Portuguese, kept in its own table ([`portuguese::TRANSLATIONS`]).
-const PORTUGUESE_COLUMN: u8 = 6;
-/// French, kept in its own table ([`french::TRANSLATIONS`]).
-const FRENCH_COLUMN: u8 = 7;
-/// Traditional Chinese, drawn from the Simplified column
-/// ([`traditional_chinese::table`]).
-const TRADITIONAL_CHINESE_COLUMN: u8 = 8;
-/// Russian, kept in its own table ([`russian::TRANSLATIONS`]).
-const RUSSIAN_COLUMN: u8 = 9;
-/// Hungarian, kept in its own table ([`hungarian::TRANSLATIONS`]).
-const HUNGARIAN_COLUMN: u8 = 10;
-/// Turkish, kept in its own table ([`turkish::TRANSLATIONS`]).
-const TURKISH_COLUMN: u8 = 11;
 
-/// The column for a persisted code; `pt` (any Portuguese system language)
-/// is Brazilian Portuguese, `fr` any French one, `ru` any Russian one, `hu`
-/// any Hungarian one, and `tr` any Turkish one.
+/// The column for a persisted code; SOOR offers Khmer and English, so any
+/// other saved code falls back to English without rejecting the config.
 fn column_for_code(code: &str) -> u8 {
     match code {
         "km" => KHMER,
-        "pl" => 0,
-        "zh" => 1,
-        "zh-Hant" => TRADITIONAL_CHINESE_COLUMN,
-        "ja" => 2,
-        "de" => 3,
-        "es" => 4,
-        "uk" => 5,
-        "pt" => PORTUGUESE_COLUMN,
-        "fr" => FRENCH_COLUMN,
-        "ru" => RUSSIAN_COLUMN,
-        "hu" => HUNGARIAN_COLUMN,
-        "tr" => TURKISH_COLUMN,
         _ => ENGLISH,
     }
 }
@@ -211,30 +165,15 @@ pub(crate) fn apply(setting: Option<&str>) {
     rune::text::set_language(text_language::for_interface(code, &locale));
 }
 
-/// The column for a system locale such as `zh-Hans-CN`, `zh_TW.UTF-8`, or
-/// `pl`; unknown or empty tags stay English. Chinese with the Hant script,
-/// or the Taiwan, Hong Kong, or Macau region, is Traditional Chinese.
+/// The column for a system locale such as `km-KH` or `en-US`; Khmer selects
+/// Khmer and everything else stays English.
 fn column_for_language_tag(tag: &str) -> u8 {
-    // POSIX locales carry an encoding and modifier: `zh_TW.UTF-8@euro`.
+    // POSIX locales carry an encoding and modifier: `km_KH.UTF-8@euro`.
     let tag = tag.split(['.', '@']).next().unwrap_or_default();
     match primary_subtag(tag).as_deref() {
-        Some("zh") if is_traditional_chinese(tag) => TRADITIONAL_CHINESE_COLUMN,
         Some(code) => column_for_code(code),
         None => ENGLISH,
     }
-}
-
-/// Whether a Chinese locale's script or region asks for Traditional
-/// characters. An explicit script wins over the region (`zh-Hans-HK`).
-fn is_traditional_chinese(tag: &str) -> bool {
-    for subtag in tag.split(['-', '_']).skip(1) {
-        match subtag.trim().to_ascii_lowercase().as_str() {
-            "hant" | "tw" | "hk" | "mo" => return true,
-            "hans" => return false,
-            _ => {}
-        }
-    }
-    false
 }
 
 /// The person's first preferred OS UI language tag in full (such as
@@ -274,31 +213,13 @@ pub(crate) fn khmer_setup<T>(render: impl FnOnce() -> T) -> T {
     render()
 }
 
-/// Translate one UI string. Returns the input unchanged for English or for
-/// strings missing from the table, so dynamic values pass through safely.
+/// Translate one UI string. Returns Khmer when active (falling back to the
+/// English source for untranslated advanced controls) and English otherwise.
 pub(crate) fn tr(english: &str) -> &str {
-    let column = current();
-    if column == KHMER || KHMER_SETUP.get() {
+    if current() == KHMER || KHMER_SETUP.get() {
         return khmer::tr(english);
     }
-    if column == ENGLISH {
-        return english;
-    }
-    if column == TRADITIONAL_CHINESE_COLUMN {
-        return match traditional_chinese::table().get(english) {
-            Some(text) => text.as_str(),
-            None => english,
-        };
-    }
-    let table = match column {
-        PORTUGUESE_COLUMN => portuguese::table(),
-        FRENCH_COLUMN => french::table(),
-        RUSSIAN_COLUMN => russian::table(),
-        HUNGARIAN_COLUMN => hungarian::table(),
-        TURKISH_COLUMN => turkish::table(),
-        _ => &tables()[column as usize],
-    };
-    table.get(english).copied().unwrap_or(english)
+    english
 }
 
 /// A menu label in the interface language: macOS's title case in English
@@ -347,20 +268,10 @@ pub(crate) fn event_age_at(timestamp_ms: u64, now: u64) -> String {
     tr_fill(template, &value.to_string())
 }
 
-fn tables() -> &'static [HashMap<&'static str, &'static str>; 6] {
-    static TABLES: OnceLock<[HashMap<&'static str, &'static str>; 6]> = OnceLock::new();
-    TABLES.get_or_init(|| {
-        std::array::from_fn(|column| {
-            all_translations()
-                .map(|(english, translated)| (*english, translated[column]))
-                .collect()
-        })
-    })
-}
-
 /// Every translated string: the main, Meetings, Labs, microphone mute,
 /// Dictation style, failure, first-run, menu bar, History, Screenshots, and
 /// Annotate Agents rows.
+#[cfg(test)]
 pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str, [&'static str; 6])>
 {
     TRANSLATIONS
@@ -435,42 +346,22 @@ mod tests {
 
     #[test]
     fn system_language_tags_choose_their_interface_column() {
-        use super::{
-            ENGLISH, LANGUAGE_CHOICES, PORTUGUESE_COLUMN, column_for_code, column_for_language_tag,
-        };
-        assert_eq!(column_for_language_tag("zh-Hans-CN"), column_for_code("zh"));
-        assert_eq!(column_for_language_tag("zh"), column_for_code("zh"));
-        assert_eq!(column_for_language_tag("pl"), column_for_code("pl"));
-        assert_eq!(column_for_language_tag("pt-BR"), PORTUGUESE_COLUMN);
-        assert_eq!(column_for_language_tag("pt_PT"), PORTUGUESE_COLUMN);
-        assert_eq!(column_for_code("pt"), PORTUGUESE_COLUMN);
+        use super::{ENGLISH, KHMER, LANGUAGE_CHOICES, column_for_code, column_for_language_tag};
+        assert_eq!(LANGUAGE_CHOICES, &[
+            (None, "System"),
+            (Some("km"), "ខ្មែរ"),
+            (Some("en"), "English"),
+        ]);
+        assert_eq!(column_for_language_tag("km-KH"), KHMER);
+        assert_eq!(column_for_language_tag("km_KH.UTF-8"), KHMER);
+        assert_eq!(column_for_code("km"), KHMER);
+        assert_eq!(column_for_language_tag("en-US"), ENGLISH);
         assert_eq!(column_for_language_tag(""), ENGLISH);
-        assert!(LANGUAGE_CHOICES.contains(&(Some("pt"), "Português (Brasil)")));
-        assert_eq!(column_for_language_tag("fr-FR"), super::FRENCH_COLUMN);
-        assert_eq!(column_for_language_tag("fr_CA"), super::FRENCH_COLUMN);
-        assert_eq!(column_for_code("fr"), super::FRENCH_COLUMN);
-        assert!(LANGUAGE_CHOICES.contains(&(Some("fr"), "Français")));
-        assert_eq!(column_for_language_tag("ru-RU"), super::RUSSIAN_COLUMN);
-        assert_eq!(
-            column_for_language_tag("ru_RU.UTF-8"),
-            super::RUSSIAN_COLUMN
-        );
-        assert_eq!(column_for_code("ru"), super::RUSSIAN_COLUMN);
-        assert!(LANGUAGE_CHOICES.contains(&(Some("ru"), "Русский")));
-        assert_eq!(column_for_language_tag("hu-HU"), super::HUNGARIAN_COLUMN);
-        assert_eq!(
-            column_for_language_tag("hu_HU.UTF-8"),
-            super::HUNGARIAN_COLUMN
-        );
-        assert_eq!(column_for_code("hu"), super::HUNGARIAN_COLUMN);
-        assert!(LANGUAGE_CHOICES.contains(&(Some("hu"), "Magyar")));
-        assert_eq!(column_for_language_tag("tr-TR"), super::TURKISH_COLUMN);
-        assert_eq!(
-            column_for_language_tag("tr_TR.UTF-8"),
-            super::TURKISH_COLUMN
-        );
-        assert_eq!(column_for_code("tr"), super::TURKISH_COLUMN);
-        assert!(LANGUAGE_CHOICES.contains(&(Some("tr"), "Türkçe")));
+        // Legacy saved language codes fall back cleanly to English.
+        for code in ["pl", "zh", "zh-Hant", "ja", "de", "es", "uk", "pt", "fr", "ru", "hu", "tr"] {
+            assert_eq!(column_for_code(code), ENGLISH, "{code}");
+            assert_eq!(column_for_language_tag(code), ENGLISH, "{code}");
+        }
     }
 
     #[test]
@@ -494,93 +385,14 @@ mod tests {
     }
 
     #[test]
-    fn traditional_chinese_locales_choose_traditional_and_others_simplified() {
-        use super::{
-            LANGUAGE_CHOICES, TRADITIONAL_CHINESE_COLUMN, column_for_code, column_for_language_tag,
-        };
-        for tag in [
-            "zh-Hant-TW",
-            "zh-Hant",
-            "zh-TW",
-            "zh_HK.UTF-8",
-            "zh-MO",
-            "zh-Hant-CN",
-        ] {
-            assert_eq!(
-                column_for_language_tag(tag),
-                TRADITIONAL_CHINESE_COLUMN,
-                "{tag}"
-            );
-        }
-        for tag in [
-            "zh-Hans-CN",
-            "zh-CN",
-            "zh-SG",
-            "zh-Hans-HK",
-            "zh_CN.UTF-8",
-            "zh",
-        ] {
-            assert_eq!(column_for_language_tag(tag), column_for_code("zh"), "{tag}");
-        }
-        assert_eq!(column_for_code("zh-Hant"), TRADITIONAL_CHINESE_COLUMN);
-        assert!(LANGUAGE_CHOICES.contains(&(Some("zh"), "简体中文")));
-        assert!(LANGUAGE_CHOICES.contains(&(Some("zh-Hant"), "繁體中文")));
-    }
-
-    #[test]
-    fn traditional_chinese_translates_with_its_column() {
-        super::set_current(super::TRADITIONAL_CHINESE_COLUMN);
-        assert_eq!(super::tr("Don't switch"), "不切換");
-        assert_eq!(super::tr("Not installed"), "未安裝");
-        assert_eq!(super::tr_fill("Remove {}?", "x"), "移除 x？");
+    fn khmer_translates_with_its_column() {
+        super::set_current(super::KHMER);
+        assert_eq!(super::tr("English"), "អង់គ្លេស");
+        assert_eq!(super::tr("Khmer"), "ខ្មែរ");
+        assert_eq!(super::tr("Practice dictation"), "ហាត់សាកល្បងនិយាយ");
         super::set_current(super::ENGLISH);
-        assert_eq!(super::tr("Don't switch"), "Don't switch");
-    }
-
-    #[test]
-    fn french_translates_with_its_column() {
-        super::set_current(super::FRENCH_COLUMN);
-        assert_eq!(super::tr("Don't switch"), "Ne pas changer");
-        assert_eq!(super::tr_fill("Remove {}?", "x"), "Supprimer x ?");
-        super::set_current(super::ENGLISH);
-        assert_eq!(super::tr("Don't switch"), "Don't switch");
-    }
-
-    #[test]
-    fn russian_translates_with_its_column() {
-        super::set_current(super::RUSSIAN_COLUMN);
-        assert_eq!(super::tr("Don't switch"), "Не переключать");
-        assert_eq!(super::tr_fill("Remove {}?", "x"), "Удалить x?");
-        super::set_current(super::ENGLISH);
-        assert_eq!(super::tr("Don't switch"), "Don't switch");
-    }
-
-    #[test]
-    fn hungarian_translates_with_its_column() {
-        super::set_current(super::HUNGARIAN_COLUMN);
-        assert_eq!(super::tr("Don't switch"), "Ne váltson");
-        assert_eq!(super::tr_fill("Remove {}?", "x"), "Eltávolítja ezt: x?");
-        super::set_current(super::ENGLISH);
-        assert_eq!(super::tr("Don't switch"), "Don't switch");
-    }
-
-    #[test]
-    fn turkish_translates_with_its_column() {
-        super::set_current(super::TURKISH_COLUMN);
-        assert_eq!(super::tr("Don't switch"), "Değiştirme");
-        assert_eq!(super::tr_fill("Remove {}?", "x"), "x kaldırılsın mı?");
-        super::set_current(super::ENGLISH);
-        assert_eq!(super::tr("Don't switch"), "Don't switch");
-    }
-
-    #[test]
-    fn portuguese_translates_with_its_column() {
-        super::set_current(super::PORTUGUESE_COLUMN);
-        assert_eq!(super::tr("Labs"), "Labs");
-        assert_eq!(super::tr("Don't switch"), "Não trocar");
-        assert_eq!(super::tr_fill("Remove {}?", "x"), "Remover x?");
-        super::set_current(super::ENGLISH);
-        assert_eq!(super::tr("Don't switch"), "Don't switch");
+        assert_eq!(super::tr("English"), "English");
+        assert_eq!(super::tr("Practice dictation"), "Practice dictation");
     }
 
     #[test]
@@ -593,7 +405,7 @@ mod tests {
         assert_eq!(super::clock_time(12, 0), "12:00 PM");
         assert_eq!(super::twelve_hour_clock(14, 30), "2:30 PM");
         assert_eq!(super::twenty_four_hour_clock(14, 30), "14:30");
-        super::apply(Some("de"));
+        super::apply(Some("km"));
         assert_eq!(super::clock_time(13, 5), "13:05");
         assert_eq!(super::clock_time(1, 5), "01:05");
         assert_eq!(super::clock_time(0, 5), "00:05");
@@ -611,7 +423,7 @@ mod tests {
         assert_eq!(super::clock_time(0, 5), "00:05");
         assert_eq!(super::clock_time(12, 0), "12:00");
 
-        super::apply(Some("de"));
+        super::apply(Some("km"));
         super::set_test_hour_cycle(Some(rune::HourCycle::H12));
         assert_eq!(super::clock_time(13, 5), "1:05 PM");
         assert_eq!(super::clock_time(0, 5), "12:05 AM");
@@ -629,86 +441,25 @@ mod tests {
         assert_eq!(primary_subtag(""), None);
     }
 
-    fn extra_language_tables() -> [(
-        &'static str,
-        &'static std::collections::HashMap<&'static str, &'static str>,
-    ); 5] {
-        [
-            ("French", super::french::table()),
-            ("Portuguese", super::portuguese::table()),
-            ("Russian", super::russian::table()),
-            ("Hungarian", super::hungarian::table()),
-            ("Turkish", super::turkish::table()),
-        ]
-    }
-
-    fn extra_language_entries() -> [(&'static str, Vec<(&'static str, &'static str)>); 5] {
-        [
-            ("French", super::french::entries().collect()),
-            ("Portuguese", super::portuguese::entries().collect()),
-            ("Russian", super::russian::entries().collect()),
-            ("Hungarian", super::hungarian::entries().collect()),
-            ("Turkish", super::turkish::entries().collect()),
-        ]
-    }
-
-    /// Asserts that `english` has a non-empty translation in every supported
-    /// non-English language: the 6-column table, French, Portuguese, Russian,
-    /// Hungarian, Turkish, and Traditional Chinese.
+    /// Asserts that `english` resolves to non-empty text in English and Khmer
+    /// (untranslated advanced controls intentionally keep their English label).
     fn assert_every_language(
-        six_column: &std::collections::HashMap<&'static str, [&'static str; 6]>,
+        _table: &std::collections::HashMap<&'static str, [&'static str; 6]>,
         english: &str,
     ) {
-        let translations = six_column
-            .get(english)
-            .unwrap_or_else(|| panic!("{english:?} has no translations"));
-        assert!(
-            translations
-                .iter()
-                .all(|translation| !translation.is_empty()),
-            "{english:?} is missing a language"
-        );
-        for (language, table) in extra_language_tables() {
-            assert!(
-                table.get(english).is_some_and(|text| !text.is_empty()),
-                "{language} has no translation for {english:?}"
-            );
-        }
-        assert!(
-            super::traditional_chinese::table()
-                .get(english)
-                .is_some_and(|text| !text.is_empty()),
-            "Traditional Chinese has no translation for {english:?}"
-        );
+        assert!(!english.is_empty(), "empty English source string");
+        let khmer = super::khmer::tr(english);
+        assert!(!khmer.is_empty(), "Khmer has empty translation for {english:?}");
     }
 
     #[test]
     fn templates_keep_their_placeholder_in_every_language() {
-        for (english, translated) in all_translations() {
+        for (english, _) in all_translations() {
             if english.contains("{}") {
-                for translation in translated {
-                    assert!(
-                        translation.contains("{}"),
-                        "translation of {english:?} lost its placeholder: {translation:?}"
-                    );
-                }
-            }
-        }
-        for (language, entries) in extra_language_entries() {
-            for (english, translation) in entries {
-                if english.contains("{}") {
-                    assert!(
-                        translation.contains("{}"),
-                        "{language} translation of {english:?} lost its placeholder: {translation:?}"
-                    );
-                }
-            }
-        }
-        for (english, translation) in super::traditional_chinese::table() {
-            if english.contains("{}") {
+                let translation = super::khmer::tr(english);
                 assert!(
                     translation.contains("{}"),
-                    "Traditional Chinese translation of {english:?} lost its placeholder: {translation:?}"
+                    "Khmer translation of {english:?} lost its placeholder: {translation:?}"
                 );
             }
         }
@@ -903,29 +654,12 @@ mod tests {
 
     #[test]
     fn every_interface_string_has_every_language_table() {
-        let keys: std::collections::HashSet<&str> =
-            all_translations().map(|(english, _)| *english).collect();
-        for (language, table) in extra_language_tables() {
-            let missing: Vec<&str> = keys
-                .iter()
-                .copied()
-                .filter(|english| table.get(english).is_none_or(|text| text.is_empty()))
-                .collect();
-            assert!(missing.is_empty(), "no {language} for {missing:?}");
-            let stale: Vec<&str> = table
-                .keys()
-                .copied()
-                .filter(|english| !keys.contains(english))
-                .collect();
-            assert!(stale.is_empty(), "stale {language} keys: {stale:?}");
+        for (english, _) in all_translations() {
+            assert!(
+                !super::khmer::tr(english).is_empty(),
+                "Khmer is empty for {english:?}"
+            );
         }
-        let traditional = super::traditional_chinese::table();
-        let missing: Vec<&str> = keys
-            .iter()
-            .copied()
-            .filter(|english| traditional.get(english).is_none_or(String::is_empty))
-            .collect();
-        assert!(missing.is_empty(), "no Traditional Chinese for {missing:?}");
     }
 
     #[test]
@@ -1062,18 +796,8 @@ mod tests {
                 );
             }
         };
-        for (english, translated) in all_translations() {
-            for translation in translated {
-                assert_named("six-column", english, translation);
-            }
-        }
-        for (language, entries) in extra_language_entries() {
-            for (english, translation) in entries {
-                assert_named(language, english, translation);
-            }
-        }
-        for (english, translation) in super::traditional_chinese::table() {
-            assert_named("Traditional Chinese", english, translation);
+        for (english, _) in all_translations() {
+            assert_named("Khmer", english, super::khmer::tr(english));
         }
     }
 
@@ -1085,15 +809,6 @@ mod tests {
                 seen.insert(english),
                 "duplicate translation key {english:?}"
             );
-        }
-        for (language, entries) in extra_language_entries() {
-            let mut seen = std::collections::HashSet::new();
-            for (english, _) in entries {
-                assert!(
-                    seen.insert(english),
-                    "duplicate {language} translation key {english:?}"
-                );
-            }
         }
     }
 }

@@ -396,6 +396,7 @@ internal class MicCapture(
         var count = 0
         var voiced = 0
         val edges = SpeechEdges(rate)
+        val vad = VadGate.openOrFallback(context)
         var lastUpdate = 0L
         var recordingStarted = 0L
         val silence = Silenced(rate)
@@ -461,7 +462,7 @@ internal class MicCapture(
                     if (mag > peak) peak = mag
                 }
                 val rms = sqrt(energy / n) / 32768.0
-                val isVoiced = rms > .012 && peak > 1000
+                val isVoiced = vad.isVoiced(pcm, count, n, rms, peak)
                 if (isVoiced) voiced += n
                 edges.block(count, n, isVoiced)
                 count += n
@@ -481,6 +482,7 @@ internal class MicCapture(
                 }
             }
         } finally {
+            vad.close()
             try {
                 if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
             } finally {

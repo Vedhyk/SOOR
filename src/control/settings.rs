@@ -1880,8 +1880,9 @@ mod tests {
             .filter_map(|(code, _)| *code)
             .collect();
         assert_eq!(languages, choices);
-        let change = apply(&AppSettings::default(), "ui_language", "fr", &rules()).unwrap();
-        assert_eq!(change.settings.ui_language.as_deref(), Some("fr"));
+        let change = apply(&AppSettings::default(), "ui_language", "km", &rules()).unwrap();
+        assert_eq!(change.settings.ui_language.as_deref(), Some("km"));
+        assert!(apply(&AppSettings::default(), "ui_language", "fr", &rules()).is_err());
     }
 
     #[test]

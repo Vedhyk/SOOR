@@ -59,11 +59,11 @@ fn label_widths() -> [f32; 4] {
         }
         let widths = std::array::from_fn(|i| {
             let style = if i == 3 {
-                Paint::new(true, 2.0).row_title()
+                Paint::window(true, 2.0).row_title()
             } else {
                 surface::medium()
             };
-            surface::measure(labels[i], style).ceil()
+            surface::measure(labels[i], style)
         });
         *cached = Some((labels, widths));
         widths
@@ -131,7 +131,7 @@ fn timer_label_width(label: &str) -> f32 {
         {
             return *width;
         }
-        let width = surface::measure(label, Paint::new(true, 2.0).clock()).ceil();
+        let width = surface::measure(label, Paint::window(true, 2.0).clock());
         *cached = Some((label.to_owned(), width));
         width
     })
@@ -201,7 +201,7 @@ pub(super) fn bar_width(bar: &Bar) -> f32 {
         let annotate_w = 2.0 * KEYCAP_INSET + KEYCAP + widths[3] + 12.0;
         w += group_step + annotate_w;
     }
-    w
+    w.ceil()
 }
 
 /// The unified capture bar, centred under the menu bar.

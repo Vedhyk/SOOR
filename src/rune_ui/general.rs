@@ -39,8 +39,8 @@ mod page;
 mod page_v2;
 mod shortcuts;
 mod skills;
-pub(super) use license::{LicensePane, poll as poll_license};
-pub(super) use skills::{SkillsPane, pane as skills_pane, poll as poll_skills};
+pub(super) use license::{LicensePane, poll as poll_license, skip_disk_load};
+pub(super) use skills::{SkillsPane, pane as skills_pane, poll as poll_skills, skip_disk_seed};
 
 /// Labs › More dictation shortcuts (macOS): General's extra shortcut rows.
 #[cfg(target_os = "macos")]
@@ -1456,7 +1456,7 @@ pub(super) fn keys_button(ui: &Ui, p: Paint, target: ShortcutTarget) -> El {
                     let caps = s::shortcut_caps(binding, false);
                     page_v2::shortcut_keys(p, &caps)
                 }
-                None => row().key("off").h(24.0).px(OFF_PX).center().child(
+                None => row().key("off").h(if p.rows_v2 { KeySize::Small.height() + 2.0 * crate::rune_ui::controls::TRAY_PADDING } else { 24.0 }).px(OFF_PX).center().child(
                     text(tr("Off"))
                         .key("label")
                         .font(value_font(p))

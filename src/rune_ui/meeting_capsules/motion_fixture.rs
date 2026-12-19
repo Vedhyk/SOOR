@@ -142,9 +142,9 @@ fn a_light_host_draws_the_dark_recording_from_the_first_frame() {
         let mut ink = waveform::Ink::default();
         hold_clock(&mut rt);
         let first = paint_recording(&gpu, &mut renderer, &target, &mut rt, &mut ink);
-        // Opaque interior, above the waveform, outside the antialiased rim.
+        // Opaque interior (SOOR Angkor Basalt #191f2a, B=42), above the waveform, outside the antialiased rim.
         let i = 4 * (15 * w as usize + 365);
-        assert!(first[i..i + 3].iter().all(|c| *c < 40) && first[i + 3] == 255);
+        assert!(first[i..i + 3].iter().all(|c| *c < 48) && first[i + 3] == 255);
         rt.set_system_dark(true);
         for _ in 0..16 {
             hold_clock(&mut rt);

@@ -624,7 +624,7 @@ fn the_send_list_searches_titles_first() {
         folder: Some(folder.into()),
     };
     let dests = vec![
-        dest("Fix the picker", "hex", "ses_a"),
+        dest("Fix the picker", "soor", "ses_a"),
         dest("SOOR editor", "rune", "ses_b"),
         dest("Seer cards", "seer", "ses_c"),
     ];
@@ -634,7 +634,7 @@ fn the_send_list_searches_titles_first() {
             .map(|d| d.name.clone())
             .collect()
     };
-    assert_eq!(names("hex"), ["SOOR editor", "Fix the picker"]);
+    assert_eq!(names("soor"), ["SOOR editor", "Fix the picker"]);
     assert_eq!(names("ses_c"), ["Seer cards"]);
     assert_eq!(names("").len(), 3);
 }

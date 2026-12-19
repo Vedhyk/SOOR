@@ -77,6 +77,19 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
     annotate(ui, &mut c);
     #[cfg(all(target_os = "macos", hex_capture))]
     screenshots(ui, &mut c);
+    if Pane::Skills.shown(ui) {
+        c.add(Pane::Skills, "skills-library", None, tr_both("Selection skills"))
+            .keywords("skills library prompt selection khmer");
+        if ui.skills.missing_defaults() {
+            c.add(
+                Pane::Skills,
+                "skills-restore-defaults",
+                None,
+                tr_both("Khmer starter pack"),
+            )
+            .keywords("skills restore defaults starter pack khmer");
+        }
+    }
     if Pane::VoiceFilter.shown(ui) {
         let key = if ui.platform.caps.hex_microphone {
             "hex-mic-driver"
@@ -85,6 +98,13 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
         };
         c.add(Pane::VoiceFilter, key, None, tr_both("SOOR Microphone"))
             .keywords("virtual microphone driver voice filter effect call");
+        c.add(
+            Pane::VoiceFilter,
+            "fun-clear-voice",
+            None,
+            tr_both("Clear voice"),
+        )
+        .keywords("noise suppression fan hum hiss keyboard clear voice");
     }
     for pane in labs::main_panes(ui) {
         c.pane(
@@ -119,7 +139,9 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
                     entry.about = about.into();
                 }
             }
-            if let Link::Setting(_, key) = entry.link {
+            if let Link::Setting(_, key) = entry.link
+                && !key.starts_with("license-")
+            {
                 entry.section = Some(general::search_group(key));
             }
         }
@@ -159,9 +181,9 @@ fn general(ui: &Ui, c: &mut Catalog) {
         }
     }
     if ui.records_shortcuts() {
-        c.add(g, "dictation-shortcut", None, tr_both("Dictation shortcut"))
+        c.add(g, "dictation-shortcut", None, tr_both("Khmer shortcut"))
             .about(tr("The keys you press to dictate"))
-            .keywords("hotkey keybind keys record trigger");
+            .keywords("dictation shortcut hotkey keybind keys record trigger khmer");
         if platform_settings::picked_side(ui, ShortcutTarget::Dictation).is_some() {
             c.add(g, "dictation-side", None, tr_both("Shortcut side"))
                 .keywords("left right modifier hotkey");
@@ -181,10 +203,10 @@ fn general(ui: &Ui, c: &mut Catalog) {
                 g,
                 "second-dictation-shortcut",
                 None,
-                tr_both("Second dictation shortcut"),
+                tr_both("English shortcut"),
             )
             .about(tr("Dictates like the shortcut above"))
-            .keywords("hotkey keybind another extra");
+            .keywords("second dictation shortcut hotkey keybind another extra english");
         }
         if Feature::ModelSwitchShortcut.on(&ui.settings) {
             c.add(
@@ -241,14 +263,93 @@ fn general(ui: &Ui, c: &mut Catalog) {
     }
     c.add(g, "transcription", None, tr_both("Speech model"))
         .keywords("model whisper parakeet transcription engine download");
+    let license_section = Some(tr("License"));
+    match ui.license.state() {
+        crate::license::LicenseState::Active(claims) => {
+            c.add(
+                g,
+                "license-status",
+                license_section,
+                tr_both(claims.plan_label()),
+            )
+            .keywords("license pro plan active key");
+        }
+        crate::license::LicenseState::Trial { .. } => {
+            c.add(
+                g,
+                "license-status",
+                license_section,
+                shown(tr("SOOR trial")),
+            )
+            .keywords("license trial pro plan khqr");
+            c.add(g, "license-plan-row", license_section, tr_both("Plan"))
+                .keywords("license plan upgrade khqr pricing");
+        }
+        crate::license::LicenseState::Expired(_) => {
+            c.add(
+                g,
+                "license-status",
+                license_section,
+                tr_both("SOOR Pro · Expired"),
+            )
+            .keywords("license expired renew plan khqr");
+            c.add(g, "license-plan-row", license_section, tr_both("Plan"))
+                .keywords("license plan upgrade khqr pricing");
+        }
+        crate::license::LicenseState::Free => {
+            c.add(
+                g,
+                "license-status",
+                license_section,
+                tr_both("SOOR Free · Unlimited local"),
+            )
+            .keywords("license free pro plan upgrade khqr");
+            c.add(g, "license-plan-row", license_section, tr_both("Plan"))
+                .keywords("license plan upgrade khqr pricing");
+        }
+    }
+    let engine_section = Some(tr("Speech engine"));
     c.add(
         g,
-        crate::rune_ui::agent_card::Prompt::ALL[0].key(),
-        Some(tr("Control with an agent")),
-        tr_both("Control with an agent"),
+        "soor-antigravity",
+        engine_section,
+        tr_both("Khmer speech engine"),
     )
-    .about(tr("Copies a prompt for your agent"))
-    .keywords("ai agent opencode claude codex skill prompt setup sheet");
+    .keywords("khmer speech engine signature offline asr");
+    #[cfg(target_os = "macos")]
+    if ui.settings.labs.antigravity_dictation && crate::antigravity::setup_action().is_none() {
+        c.add(
+            g,
+            "signature-account",
+            engine_section,
+            tr_both("Google account"),
+        )
+        .keywords("google account sign out signature");
+    }
+    c.add(
+        g,
+        "bilingual-scribe",
+        engine_section,
+        tr_both("Cloud bilingual speech"),
+    )
+    .keywords("cloud bilingual speech scribe elevenlabs khmer");
+    c.add(
+        g,
+        "bilingual-cleanup",
+        engine_section,
+        tr_both("Smart Bilingual Cleanup"),
+    )
+    .keywords("smart bilingual cleanup khmer english polish");
+    if std::env::var_os("SOOR_SHOW_AGENT_TOOLS").is_some() {
+        c.add(
+            g,
+            crate::rune_ui::agent_card::Prompt::ALL[0].key(),
+            Some(tr("Control with an agent")),
+            tr_both("Control with an agent"),
+        )
+        .about(tr("Copies a prompt for your agent"))
+        .keywords("ai agent opencode claude codex skill prompt setup sheet");
+    }
     let audio = Some(tr("Audio"));
     c.add(g, "microphone", audio, tr_both("Microphone"))
         .keywords("mic input device audio source headset");

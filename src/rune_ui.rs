@@ -1551,7 +1551,22 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
     let pane_key = if ui.labs_open {
         "pane-labs"
     } else {
-        ui.pane.key()
+        match ui.pane {
+            Pane::General => "pane-general",
+            Pane::Skills => "pane-skills",
+            Pane::Output => "pane-output",
+            Pane::Modes => "pane-modes",
+            Pane::History => "pane-history",
+            Pane::Meetings => "pane-meetings",
+            #[cfg(hex_capture)]
+            Pane::Annotate => "pane-annotate",
+            #[cfg(all(target_os = "macos", hex_capture))]
+            Pane::Screenshots => "pane-screenshots",
+            Pane::VoiceFilter => "pane-voice-filter",
+            Pane::WhatsNew => "pane-whats-new",
+            Pane::Activity => "pane-activity",
+            Pane::HudLab => "pane-hud-lab",
+        }
     };
     let pane_transition = rune::Transition::opacity().springs(rune::SpringPair::new(
         rune::Spring::new(0.16, 0.0),

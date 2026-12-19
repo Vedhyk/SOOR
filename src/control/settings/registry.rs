@@ -1444,9 +1444,7 @@ pub(super) const KEYS: &[Key] = &[
     ),
     optional(
         "ui_language",
-        Kind::Choice(&[
-            "km", "en", "pl", "zh", "zh-Hant", "ja", "de", "es", "uk", "pt", "fr", "ru", "hu", "tr",
-        ]),
+        Kind::Choice(&["km", "en"]),
         "Interface language; none follows the system",
     ),
     key(

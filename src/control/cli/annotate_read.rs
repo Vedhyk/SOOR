@@ -275,7 +275,7 @@ mod tests {
     fn the_off_message_names_its_switch() {
         assert!(lab_check(true).is_ok());
         assert_eq!(lab_check(false), Err(LAB_OFF.into()));
-        assert!(LAB_OFF.contains("hex labs on annotate-agent-tools"));
+        assert!(LAB_OFF.contains("soor labs on annotate-agent-tools"));
         assert!(LAB_OFF.contains("Settings › Labs"));
     }
 

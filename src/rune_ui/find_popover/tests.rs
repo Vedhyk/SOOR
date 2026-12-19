@@ -344,7 +344,8 @@ fn recorder_and_modal_keep_their_keys() {
 
 #[test]
 fn an_unavailable_shortcut_is_not_a_setting_hit() {
-    let rt = runtime("mac-settings");
+    let mut rt = runtime("mac-settings");
+    rt.state.settings.labs.second_dictation_shortcut = false;
     let second = Link::Setting(Pane::General, "second-dictation-shortcut");
     assert!(!entries(&rt.state).iter().any(|e| e.link == second));
     // People can still find the lab that offers it, without enabling it.

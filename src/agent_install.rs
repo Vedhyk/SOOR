@@ -501,7 +501,9 @@ pub(crate) mod cli {
     }
 
     fn is_bundle_hex(target: &Path) -> bool {
-        target.file_name().is_some_and(|name| name == "hex")
+        target
+            .file_name()
+            .is_some_and(|name| name == "soor" || name == "hex")
             && target
                 .parent()
                 .and_then(Path::file_name)
@@ -1376,7 +1378,10 @@ mod tests {
                     let meta = std::fs::symlink_metadata(&path).unwrap();
                     if meta.is_dir() {
                         pending.push(path);
-                    } else if path.file_name().is_some_and(|name| name == "hex") {
+                    } else if path
+                        .file_name()
+                        .is_some_and(|name| name == "soor" || name == "hex")
+                    {
                         found.push(path);
                     }
                 }

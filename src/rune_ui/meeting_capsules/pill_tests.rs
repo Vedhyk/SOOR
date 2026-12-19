@@ -23,7 +23,8 @@ fn discard_room_at(width: f32, height: f32, longer: f32) -> f32 {
 const CLOCK_LEAD: f32 = METER_GAP;
 
 /// The field across the open header, clear of the time and the ✕.
-const OPEN_FIELD: f32 = PANEL_WIDTH - REST_PL - REST_PX - METER_GAP - TIMER_WIDTH - panel::DISCARD_ROOM;
+const OPEN_FIELD: f32 =
+    PANEL_WIDTH - REST_PL - REST_PX - METER_GAP - TIMER_WIDTH - panel::DISCARD_ROOM;
 
 /// Halfway from the noticed resting field to `wide`, give or take half a point.
 fn halfway(wide: f32) -> f32 {
@@ -57,7 +58,11 @@ fn the_header_keeps_the_rows_inset_at_rest_open_and_finished() {
         let [tx, _, tw, _] = laid_out(&rt, "elapsed");
         // The pill's contents are as far from one wall as from the other.
         // The field tucks FIELD_TUCK nearer its wall: its outer columns fade.
-        assert_eq!((fx - px, px + pw - (tx + tw)), (inset - FIELD_TUCK, inset), "{corner:?} at rest");
+        assert_eq!(
+            (fx - px, px + pw - (tx + tw)),
+            (inset - FIELD_TUCK, inset),
+            "{corner:?} at rest"
+        );
         let rest = (tx, tw);
 
         open_recording(&mut rt);
@@ -73,21 +78,40 @@ fn the_header_keeps_the_rows_inset_at_rest_open_and_finished() {
         // On the right the time stays by the wall; on the left it rides the
         // wall across with the field.
         if corner.is_right() {
-            assert_eq!((tx, tw), rest, "{corner:?}: the time moved as the pill opened");
+            assert_eq!(
+                (tx, tw),
+                rest,
+                "{corner:?}: the time moved as the pill opened"
+            );
         }
         let [gx, _, _, _] = laid_out(&rt, "glyph");
         let [hx, _, hw, _] = laid_out(&rt, "hint");
         // The rows' icons and their trailing words are that far in too.
-        assert_eq!((gx - px, px + pw - (hx + hw)), (inset, inset), "{corner:?} open");
+        assert_eq!(
+            (gx - px, px + pw - (hx + hw)),
+            (inset, inset),
+            "{corner:?} open"
+        );
         // The open header is the waveform and the time alone: no bare ✕
         // beside them, so the field runs to the wall the time leaves.
         let [fx, _, fw, _] = laid_out(&rt, "meeting-listening-field");
         if corner.is_right() {
-            assert_eq!(tx + tw, hx + hw, "{corner:?}: the time and the hint end apart");
+            assert_eq!(
+                tx + tw,
+                hx + hw,
+                "{corner:?}: the time and the hint end apart"
+            );
         } else {
-            assert_eq!(fx + FIELD_TUCK, gx, "{corner:?}: the field and the icons start apart");
+            assert_eq!(
+                fx + FIELD_TUCK,
+                gx,
+                "{corner:?}: the field and the icons start apart"
+            );
         }
-        assert_eq!(fw, PANEL_WIDTH - REST_PL - REST_PX - METER_GAP - TIMER_WIDTH);
+        assert_eq!(
+            fw,
+            PANEL_WIDTH - REST_PL - REST_PX - METER_GAP - TIMER_WIDTH
+        );
 
         rt.update(|c, tx| {
             c.capture_stopped();
@@ -104,7 +128,11 @@ fn the_header_keeps_the_rows_inset_at_rest_open_and_finished() {
         let [lx, ly, _, lh] = laid_out(&rt, "title");
         assert_eq!(lx - px, inset, "{corner:?} finished");
         let [tx, ty, _, _] = laid_out(&rt, "elapsed");
-        assert_eq!((tx, ty), (lx, ly + lh + 2.), "{corner:?}: the length off the title");
+        assert_eq!(
+            (tx, ty),
+            (lx, ly + lh + 2.),
+            "{corner:?}: the length off the title"
+        );
     }
 }
 
@@ -126,16 +154,28 @@ fn rows_that_can_both_be_filled_are_one_gap_apart() {
         let [_, fy, _, fh] = laid_out(&rt, "open-live");
         assert_eq!([sh, ph, ah], [ROW_HEIGHT; 3]);
         // Every row fills under the pointer, and none at rest.
-        assert_eq!(ay - (py + ph), ROW_GAP, "{corner:?}: the prompt to Copy all");
+        assert_eq!(
+            ay - (py + ph),
+            ROW_GAP,
+            "{corner:?}: the prompt to Copy all"
+        );
         if corner.is_top() {
             assert_eq!(py - (sy + sh), ROW_GAP, "{corner:?}: Stop to the prompt");
-            assert_eq!(fy - (ay + ah), ROW_GAP, "{corner:?}: the copies to the foot");
+            assert_eq!(
+                fy - (ay + ah),
+                ROW_GAP,
+                "{corner:?}: the copies to the foot"
+            );
             assert_eq!(y + h - (fy + fh), PANEL_PAD);
         } else {
             // A bottom corner keeps the copies' order, puts Stop under them
             // and the foot over them, on the panel's free edge.
             assert_eq!(sy - (ay + ah), ROW_GAP, "{corner:?}: the copies to Stop");
-            assert_eq!(py - (fy + fh), ROW_GAP, "{corner:?}: the foot to the copies");
+            assert_eq!(
+                py - (fy + fh),
+                ROW_GAP,
+                "{corner:?}: the foot to the copies"
+            );
             assert_eq!(fy - y, PANEL_PAD);
         }
     }
@@ -149,7 +189,14 @@ fn the_field_widens_with_the_wall_one_whole_column_at_a_time() {
     let wide = PANEL_WIDTH - REST_PL - REST_PX - METER_GAP - TIMER_WIDTH - panel::DISCARD_ROOM;
     // No bare ✕ beside the time leaves the field the whole open header.
     assert_eq!((waveform::WIDTH, wide), (78., 180.));
-    for name in ["whole", "interrupted", "close", "hundred", "notice", "reduced"] {
+    for name in [
+        "whole",
+        "interrupted",
+        "close",
+        "hundred",
+        "notice",
+        "reduced",
+    ] {
         let shots = replayed(name);
         let (mut widest, mut flights) = (0f32, 0);
         for (frame, pair) in shots.windows(2).enumerate() {
@@ -165,10 +212,17 @@ fn the_field_widens_with_the_wall_one_whole_column_at_a_time() {
             }
             widest = widest.max(w);
             // It ends beside the time, which never moves.
-            assert!((x + w + CLOCK_LEAD - tx).abs() < 0.02, "{name} f{frame}: {x} + {w}, time {tx}");
+            assert!(
+                (x + w + CLOCK_LEAD - tx).abs() < 0.02,
+                "{name} f{frame}: {x} + {w}, time {tx}"
+            );
             // At rest it tucks FIELD_TUCK nearer its wall than the rows'
             // icons; open, it starts on their rail.
-            assert!(x - px >= REST_PL - 0.02, "{name} f{frame}: {} from the wall", x - px);
+            assert!(
+                x - px >= REST_PL - 0.02,
+                "{name} f{frame}: {} from the wall",
+                x - px
+            );
             let min_field = if name == "notice" {
                 NOTICE_FIELD_WIDTH
             } else {
@@ -180,16 +234,29 @@ fn the_field_widens_with_the_wall_one_whole_column_at_a_time() {
             );
             let (columns, shift, _) = shot.columns;
             // Whole columns at the dictation HUD's pitch, as many as fit.
-            assert_eq!(columns, (w / pitch + 1e-3).floor() as usize + 1, "{name} f{frame}: {w}");
+            assert_eq!(
+                columns,
+                (w / pitch + 1e-3).floor() as usize + 1,
+                "{name} f{frame}: {w}"
+            );
             let first = shot.first_dot().unwrap();
             let last = first + (columns - 1) as f32 * pitch;
-            assert!(shift >= 0. && shift < pitch / 2. + 1e-3, "{name} f{frame}: {shift}");
+            assert!(
+                shift >= 0. && shift < pitch / 2. + 1e-3,
+                "{name} f{frame}: {shift}"
+            );
             // The dots keep their places from the time's side, and none is
             // drawn outside the field's place, let alone the pill.
-            assert!((last - (x + w)).abs() < 0.02, "{name} f{frame}: last dot at {last}");
+            assert!(
+                (last - (x + w)).abs() < 0.02,
+                "{name} f{frame}: last dot at {last}"
+            );
             // At rest the field tucks FIELD_TUCK nearer its wall, so its
             // first column can stand there.
-            assert!(first > x - 0.02 && first > px + REST_PL - 0.02, "{name} f{frame}: {first}");
+            assert!(
+                first > x - 0.02 && first > px + REST_PL - 0.02,
+                "{name} f{frame}: {first}"
+            );
             let (slack, longer) = if name == "hundred" {
                 (0.25, TIMER_HOUR_WIDTH)
             } else {
@@ -215,21 +282,34 @@ fn the_field_widens_with_the_wall_one_whole_column_at_a_time() {
             }
         }
         match name {
-            "hundred" => assert!((widest - (wide - TIMER_HOUR_WIDTH)).abs() < 0.01, "{widest}"),
+            "hundred" => assert!(
+                (widest - (wide - TIMER_HOUR_WIDTH)).abs() < 0.01,
+                "{widest}"
+            ),
             // Turned round before the surface was a row taller, the ✕'s
             // room had not all arrived.
             "interrupted" => assert!(widest > wide - 1. && widest <= wide, "{widest}"),
             _ => assert!((widest - wide).abs() < 0.01, "{name}: {widest}"),
         }
-        assert!(name == "notice" || name == "reduced" || flights > 12, "{name}: {flights}");
+        assert!(
+            name == "notice" || name == "reduced" || flights > 12,
+            "{name}: {flights}"
+        );
     }
     // Stepping to H:MM:SS costs the open field TIMER_HOUR_WIDTH in columns.
     let columns = |name, rest: usize, open: usize| {
         let shots = replayed(name);
         (shots[rest].columns.0, shots[open].columns.0)
     };
-    assert_eq!(columns("whole", 171, 250), (31, 70));
-    assert_eq!(columns("hundred", 19, 85), (31, 65));
+    let expected = |width: f32| (width / pitch + 1e-3).floor() as usize + 1;
+    assert_eq!(
+        columns("whole", 171, 250),
+        (expected(waveform::WIDTH), expected(wide))
+    );
+    assert_eq!(
+        columns("hundred", 19, 85),
+        (expected(waveform::WIDTH), expected(wide - TIMER_HOUR_WIDTH))
+    );
 }
 
 /// In a left corner the field kept its resting 78 pt in the open header and
@@ -254,12 +334,18 @@ fn a_left_corners_field_fills_the_header_and_the_time_rides_the_wall() {
             let wall = px + pw;
             // The time never passes the inset from a wall on its way, and
             // never moves further in a frame than the wall can.
-            assert!(tx + tw < wall - REST_PX + 0.03, "{name} f{frame}: {tx} + {tw}, wall {wall}");
+            assert!(
+                tx + tw < wall - REST_PX + 0.03,
+                "{name} f{frame}: {tx} + {tw}, wall {wall}"
+            );
             if let Some(tx_was) = was {
                 // Never further in a frame than the wall itself moved.
                 let [wpx, _, wpw, _] = shots[frame - 1].pill.unwrap_or([px, 0., pw, 0.]);
                 let wall_step = (wall - (wpx + wpw)).abs();
-                assert!((tx - tx_was).abs() <= wall_step.max(28.) + 0.05, "{name} f{frame}: {tx_was} → {tx}");
+                assert!(
+                    (tx - tx_was).abs() <= wall_step.max(28.) + 0.05,
+                    "{name} f{frame}: {tx_was} → {tx}"
+                );
             }
             was = Some(tx);
             // While the wall is between its rests the time is its motion,
@@ -276,19 +362,45 @@ fn a_left_corners_field_fills_the_header_and_the_time_rides_the_wall() {
             };
             widest = widest.max(w);
             // The field starts at its tucked inset and ends beside the time.
-            assert!((x - px - REST_PL).abs() < 0.02, "{name} f{frame}: {} from the wall", x - px);
-            assert!((x + w + CLOCK_LEAD - tx).abs() < 0.02, "{name} f{frame}: {x} + {w}, time {tx}");
+            assert!(
+                (x - px - REST_PL).abs() < 0.02,
+                "{name} f{frame}: {} from the wall",
+                x - px
+            );
+            assert!(
+                (x + w + CLOCK_LEAD - tx).abs() < 0.02,
+                "{name} f{frame}: {x} + {w}, time {tx}"
+            );
             let (columns, shift, _) = shot.columns;
-            assert_eq!(columns, (w / pitch + 1e-3).floor() as usize + 1, "{name} f{frame}: {w}");
-            assert!(shift <= 0. && shift > -pitch / 2. - 1e-3, "{name} f{frame}: {shift}");
+            assert_eq!(
+                columns,
+                (w / pitch + 1e-3).floor() as usize + 1,
+                "{name} f{frame}: {w}"
+            );
+            assert!(
+                shift <= 0. && shift > -pitch / 2. - 1e-3,
+                "{name} f{frame}: {shift}"
+            );
             // The dots keep their places from the wall's side.
-            assert!((shot.first_dot().unwrap() - x).abs() < 0.02, "{name} f{frame}");
+            assert!(
+                (shot.first_dot().unwrap() - x).abs() < 0.02,
+                "{name} f{frame}"
+            );
             if let Some((lane, words, shown)) = shot.notice {
                 // What shows of a notice starts where the time ends, and its
                 // words stay where they were, ending at the inset.
-                assert!((lane[0] - (tx + tw)).abs() < 0.02, "{name} f{frame}: {lane:?}");
-                assert!((words[0] + words[2] - (wall - REST_PX)).abs() < 0.02, "{name} f{frame}");
-                assert!(w < halfway(wide) || shown < 0.01, "f{frame}: {shown} beside a field {w} wide");
+                assert!(
+                    (lane[0] - (tx + tw)).abs() < 0.02,
+                    "{name} f{frame}: {lane:?}"
+                );
+                assert!(
+                    (words[0] + words[2] - (wall - REST_PX)).abs() < 0.02,
+                    "{name} f{frame}"
+                );
+                assert!(
+                    w < halfway(wide) || shown < 0.01,
+                    "f{frame}: {shown} beside a field {w} wide"
+                );
             }
         }
         assert!((widest - wide).abs() < 0.01, "{name}: {widest}");
@@ -298,12 +410,17 @@ fn a_left_corners_field_fills_the_header_and_the_time_rides_the_wall() {
     // meeting is published.
     let shots = replayed("left-stop");
     let held = shots[79].elapsed.unwrap()[0];
-    assert!(shots[79..]
-        .iter()
-        .take_while(|s| !matches!(s.phase, "published" | "summary"))
-        .all(|s| (s.elapsed.unwrap()[0] - held).abs() < 0.03));
+    assert!(
+        shots[79..]
+            .iter()
+            .take_while(|s| !matches!(s.phase, "published" | "summary"))
+            .all(|s| (s.elapsed.unwrap()[0] - held).abs() < 0.03)
+    );
     let shots = replayed("left-notice");
-    assert!(shots[19].notice.is_some_and(|n| n.2 == 1.), "a notice at rest");
+    assert!(
+        shots[19].notice.is_some_and(|n| n.2 == 1.),
+        "a notice at rest"
+    );
     assert!(shots[60].notice.is_none(), "the notice under an open field");
     assert!(shots.last().unwrap().notice.is_some_and(|n| n.2 == 1.));
 }
@@ -339,7 +456,11 @@ fn the_field_keeps_its_light_through_the_opening() {
         assert!(lit(shot) > 0.5 * lit(was), "f{frame}");
     }
     assert!(arrived >= 5, "{arrived}");
-    assert_eq!(shots[231].columns.0, 70);
+    let pitch = crate::rune_hud::dot_scope::Tuning::default().spacing;
+    assert_eq!(
+        shots[231].columns.0,
+        (OPEN_FIELD / pitch + 1e-3).floor() as usize + 1
+    );
 }
 
 /// With a notice the resting pill is already the panel's width. The field
@@ -355,19 +476,31 @@ fn the_field_wipes_the_headers_notice_and_never_draws_over_it() {
         let [x, _, w, _] = shot.field_at.unwrap();
         let Some((lane, words, shown)) = shot.notice else {
             // Gone only once the field is across the header.
-            assert!(w > OPEN_FIELD - 0.1, "f{frame}: no notice beside a field {w} wide");
+            assert!(
+                w > OPEN_FIELD - 0.1,
+                "f{frame}: no notice beside a field {w} wide"
+            );
             continue;
         };
         // What shows of it ends where the field begins.
-        assert!((lane[0] + lane[2] - x).abs() < 0.02, "f{frame}: {lane:?} and a field at {x}");
+        assert!(
+            (lane[0] + lane[2] - x).abs() < 0.02,
+            "f{frame}: {lane:?} and a field at {x}"
+        );
         // Its words stay where they were, cut where they were.
         assert_eq!((words[0], words[2]), (rest.1[0], rest.1[2]), "f{frame}");
         // It has gone by the time the field is halfway across.
-        assert!(w < halfway(OPEN_FIELD) || shown < 0.01, "f{frame}: {shown} beside a field {w} wide");
+        assert!(
+            w < halfway(OPEN_FIELD) || shown < 0.01,
+            "f{frame}: {shown} beside a field {w} wide"
+        );
         wiped += usize::from(frame < 90 && shown > 0.05 && shown < 0.95);
         back += usize::from(frame >= 90 && shown > 0.05 && shown < 0.95);
     }
-    assert!(wiped > 2 && back > 2, "{wiped} frames going, {back} coming back");
+    assert!(
+        wiped > 2 && back > 2,
+        "{wiped} frames going, {back} coming back"
+    );
     let last = shots.last().unwrap();
     assert_eq!(last.notice.map(|n| (n.0, n.2)), Some((rest.0, 1.)));
 }
@@ -381,13 +514,19 @@ fn stops_row_has_gone_before_the_heading_arrives_and_neither_moves() {
         let shots = replayed(name);
         let (mut label, mut heading, mut seen) = (None, None, 0);
         for (frame, shot) in shots.iter().enumerate() {
-            if !matches!(shot.phase, "stopping" | "transcribing" | "published" | "summary") {
+            if !matches!(
+                shot.phase,
+                "stopping" | "transcribing" | "published" | "summary"
+            ) {
                 continue;
             }
             let stop = match &shot.label {
                 Some((rect, _)) => {
                     let x = *label.get_or_insert(rect[0]);
-                    assert!((rect[0] - x).abs() < 0.02, "{name} f{frame}: the label moved");
+                    assert!(
+                        (rect[0] - x).abs() < 0.02,
+                        "{name} f{frame}: the label moved"
+                    );
                     shot.shown.2
                 }
                 None => 0.,
@@ -413,9 +552,15 @@ fn stops_row_has_gone_before_the_heading_arrives_and_neither_moves() {
         }
         // Two lines 24 pt apart, and no word ever crosses between them.
         let (label, heading) = (label.unwrap(), heading.unwrap());
-        assert!((label - heading - 24.).abs() < 0.02, "{name}: {label} and {heading}");
+        assert!(
+            (label - heading - 24.).abs() < 0.02,
+            "{name}: {label} and {heading}"
+        );
         // "close" dismisses the meeting a few frames after its title lands.
-        assert!(seen > if name == "close" { 2 } else { 20 }, "{name}: {seen}");
+        assert!(
+            seen > if name == "close" { 2 } else { 20 },
+            "{name}: {seen}"
+        );
     }
 }
 
@@ -464,7 +609,11 @@ fn the_open_recordings_foot_opens_the_live_meeting() {
     rt.state.open_meeting = Some(Arc::new(move |id| record.lock().unwrap().push(id)));
     open_recording(&mut rt);
     // Before the call has words the foot is the plain link.
-    assert!(texts(&rt).contains(&"Open in SOOR".to_string()), "{:?}", texts(&rt));
+    assert!(
+        texts(&rt).contains(&"Open in SOOR".to_string()),
+        "{:?}",
+        texts(&rt)
+    );
     assert!(rt.find("peek").is_none());
     let [_, y, _, h] = laid_out(&rt, "pill");
     assert_eq!(h, panel::open_height_without_notice() + panel::LINK_FOOT);
@@ -483,7 +632,11 @@ fn the_open_recordings_foot_opens_the_live_meeting() {
     landed(&mut rt);
     assert!(rt.find("peek").is_none());
     assert!(texts(&rt).contains(&"Open in SOOR".to_string()));
-    assert!(!texts(&rt).iter().any(|text| text.ends_with("Then let's ship it.")));
+    assert!(
+        !texts(&rt)
+            .iter()
+            .any(|text| text.ends_with("Then let's ship it."))
+    );
     let [_, _, _, h] = laid_out(&rt, "pill");
     assert_eq!(h, panel::open_height_without_notice() + panel::LINK_FOOT);
     tap(&mut rt, "open-live");
@@ -506,7 +659,11 @@ fn an_automatic_recording_wears_its_apps_icon_the_live_dot_and_the_capsules_clos
     assert_eq!(py + ph - (iy + ih), iy - py);
     // The live dot leads "Recording" and never touches the icon.
     let [dx, _, _, _] = laid_out(&rt, "rec-dot");
-    assert!(dx > ix + iw, "the dot at {dx} overlaps the icon ending at {}", ix + iw);
+    assert!(
+        dx > ix + iw,
+        "the dot at {dx} overlaps the icon ending at {}",
+        ix + iw
+    );
     // The ✕ box is as tall as Stop beside it: the banner's 32 pt row, 6 pt
     // in from the right, the top and the bottom.
     let [cx, cy, cw, ch] = laid_out(&rt, "close-box");
@@ -517,7 +674,10 @@ fn an_automatic_recording_wears_its_apps_icon_the_live_dot_and_the_capsules_clos
     assert_eq!((sy, sh), (cy, ch));
     let shown = texts(&rt);
     assert!(shown.contains(&"Recording".to_string()), "{shown:?}");
-    assert!(shown.contains(&"Slack Huddle · 2:30 PM".to_string()), "{shown:?}");
+    assert!(
+        shown.contains(&"Slack Huddle · 2:30 PM".to_string()),
+        "{shown:?}"
+    );
 }
 
 #[test]
@@ -531,13 +691,20 @@ fn elapsed_time_formats_hours_from_sixty_minutes_on() {
 
     let (mut rt, _, _) = runtime(live_recording("hour"), false, true, RECORDING);
     rt.update(|c, tx| {
-        if let State::Recording { recording: shown, .. } = &mut c.state {
+        if let State::Recording {
+            recording: shown, ..
+        } = &mut c.state
+        {
             shown.started = Instant::now() - Duration::from_secs(3_655);
         }
         tx.instant();
     });
     landed(&mut rt);
-    assert!(texts(&rt).contains(&"1:00:55".to_string()), "{:?}", texts(&rt));
+    assert!(
+        texts(&rt).contains(&"1:00:55".to_string()),
+        "{:?}",
+        texts(&rt)
+    );
 
     let Kind::Ready(mut m) = ready_summarized() else {
         unreachable!()
@@ -584,7 +751,10 @@ fn microphone_is_silent_fits_without_truncation_at_rest_and_after_an_hour() {
             let (mut rt, _, _) = runtime(live_recording("silent"), false, true, RECORDING);
             rt.update(move |c, tx| {
                 c.corner = corner;
-                if let State::Recording { recording: shown, .. } = &mut c.state {
+                if let State::Recording {
+                    recording: shown, ..
+                } = &mut c.state
+                {
                     shown.started = Instant::now() - Duration::from_secs(seconds);
                     shown.warning = Some(meeting::TrackWarning::DigitalSilence);
                 }
@@ -592,7 +762,11 @@ fn microphone_is_silent_fits_without_truncation_at_rest_and_after_an_hour() {
             });
             landed(&mut rt);
             let [_, _, nw, _] = laid_out(&rt, "notice");
-            let inner_w = if corner.is_right() { nw - FIELD_TUCK } else { nw };
+            let inner_w = if corner.is_right() {
+                nw - FIELD_TUCK
+            } else {
+                nw
+            };
             assert!(
                 inner_w >= natural_w + 1.,
                 "{corner:?} at {seconds}s: notice box {inner_w} pt < natural {natural_w} pt"
@@ -604,7 +778,10 @@ fn microphone_is_silent_fits_without_truncation_at_rest_and_after_an_hour() {
                 .rfind(|e| e.key.as_deref() == Some("notice"))
                 .unwrap()
                 .rect[2];
-            assert!(open_notice >= natural_w - 0.5, "{corner:?} open: {open_notice}");
+            assert!(
+                open_notice >= natural_w - 0.5,
+                "{corner:?} open: {open_notice}"
+            );
         }
     }
 }

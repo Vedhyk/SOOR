@@ -444,7 +444,7 @@ fn isolated_commands_achieve_high_recall_and_exact_echoes() {
         ("switch to hex", RemoteAction::OpenSession(MruEntry { id: "ses_hex001".into(), label: "SOOR voice remote".into() }), EchoKind::SwitchedTo("SOOR voice remote".into())),
         ("go to my hex session", RemoteAction::OpenSession(MruEntry { id: "ses_hex001".into(), label: "SOOR voice remote".into() }), EchoKind::SwitchedTo("SOOR voice remote".into())),
         ("switch to the hex session", RemoteAction::OpenSession(MruEntry { id: "ses_hex001".into(), label: "SOOR voice remote".into() }), EchoKind::SwitchedTo("SOOR voice remote".into())),
-        ("go to hex voice remote", RemoteAction::OpenSession(MruEntry { id: "ses_hex001".into(), label: "SOOR voice remote".into() }), EchoKind::SwitchedTo("SOOR voice remote".into())),
+        ("go to soor voice remote", RemoteAction::OpenSession(MruEntry { id: "ses_hex001".into(), label: "SOOR voice remote".into() }), EchoKind::SwitchedTo("SOOR voice remote".into())),
         ("go to rune", RemoteAction::OpenSession(MruEntry { id: "ses_rune02".into(), label: "Rune desktop".into() }), EchoKind::SwitchedTo("Rune desktop".into())),
         ("switch to rune", RemoteAction::OpenSession(MruEntry { id: "ses_rune02".into(), label: "Rune desktop".into() }), EchoKind::SwitchedTo("Rune desktop".into())),
         ("go to my Rune session", RemoteAction::OpenSession(MruEntry { id: "ses_rune02".into(), label: "Rune desktop".into() }), EchoKind::SwitchedTo("Rune desktop".into())),

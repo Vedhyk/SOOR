@@ -45,7 +45,7 @@ add_custom_command(TARGET hexspeech POST_BUILD VERBATIM
 # Faster English dictation (Labs): transcribe.cpp at the commit desktop SOOR pins, in a library of its own,
 # libhexenglish.so, loaded only when that switch is on. It vendors its own ggml, which builds whisper.cpp's targets'
 # names, so it is a separate CMake build. The same patch keeps ggml_abort in process, and a second one leaves only
-# Parakeet in transcribe.cpp's model registry, so the linker drops the other families. Either failing to apply fails
+# Parakeet and Silero VAD v6.2 in transcribe.cpp's model registry, so the linker drops the other families. Either failing to apply fails
 # the build.
 include(ExternalProject)
 set(HEXENGLISH_FLAGS "-fvisibility=hidden -ffunction-sections -fdata-sections")

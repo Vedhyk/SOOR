@@ -99,6 +99,10 @@ pub(super) fn tr(source: &str) -> &str {
         "Reduce steady background noise for local Khmer and English dictation." => {
             "កាត់បន្ថយសំឡេងរំខានជាប្រចាំ ពេលបម្លែងសម្ដីខ្មែរ និងអង់គ្លេសជាអក្សរលើម៉ាស៊ីន។"
         }
+        "Include system audio" => "បញ្ចូលសំឡេងប្រព័ន្ធ (Background Audio)",
+        "Mix audio playing on your Mac (such as a video or call) into dictation while holding the shortcut." => {
+            "លាយសំឡេងដែលកំពុងចាក់លើ Mac (ដូចជាវីដេអូ ឬការហៅ) ចូលក្នុងការបម្លែងសម្ដី ពេលហូលប៊ូតុងកាត់ជាប់។"
+        }
         "SOOR Signature" => "SOOR Signature",
         "SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device." => {
             "សូរផ្ញើសំឡេងខ្មែរទៅ Google ដើម្បីបម្លែងជាអក្សរ។ បើភ្ជាប់មិនបាន សូរនឹងបម្លែងលើម៉ាស៊ីនរបស់អ្នក។"
@@ -444,6 +448,10 @@ pub(super) fn tr(source: &str) -> &str {
             "ប្រើ SOOR ASR v2 លើម៉ាស៊ីន 100% សម្រាប់ខ្មែរ-អង់គ្លេស (ឥតគិតថ្លៃ និងគ្មានដែនកំណត់)។"
         }
         "Built for Khmer and English on this device" => "បង្កើតសម្រាប់ភាសាខ្មែរ និងអង់គ្លេសលើម៉ាស៊ីនផ្ទាល់",
+        "Practice dictation" => "ហាត់សាកល្បងនិយាយ",
+        "SOOR is recording from another sound card, not this microphone. Install pipewire-alsa, then restart SOOR." => {
+            "SOOR កំពុងថតពីកាតសំឡេងផ្សេង មិនមែនមីក្រូហ្វូននេះទេ។ សូមដំឡើង pipewire-alsa រួចបើក SOOR ឡើងវិញ។"
+        }
         _ => source,
     }
 }

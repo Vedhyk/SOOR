@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "transcribe.h"
+#include "transcribe/vad.h"
 
 // Faster English dictation (Labs): NVIDIA's Parakeet TDT-CTC 110M through transcribe.cpp, on the CPU only, from the
 // file ModelStore verified. The library is loaded only while that switch is on.
@@ -136,6 +137,162 @@ Java_ly_anoma_hex_speech_Parakeet_decode(JNIEnv *env, jobject, jlong handle, jsh
     auto result = env->NewByteArray(static_cast<jsize>(bytes.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(bytes.size()), reinterpret_cast<const jbyte *>(bytes.data()));
     return result;
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+// Silero VAD v6.2 (pure ggml, MIT weights): optional streaming & offline voice activity detection
+// sharing libhexenglish.so so no extra .so library or runtime dependency is added.
+struct VadHandle {
+    transcribe_model *model = nullptr;
+    transcribe_vad_session *session = nullptr;
+};
+
+static void silence_transcribe_logs() {
+    static const bool quiet = [] {
+        transcribe_log_set([](transcribe_log_level, const char *, void *) {}, nullptr);
+        return true;
+    }();
+    (void) quiet;
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_ly_anoma_hex_speech_SileroVad_open(JNIEnv *env, jobject, jstring file, jint threads) {
+    try {
+        silence_transcribe_logs();
+        const char *path = file ? env->GetStringUTFChars(file, nullptr) : nullptr;
+        if (!path) return 0;
+
+        transcribe_model_load_params load;
+        transcribe_model_load_params_init(&load);
+        load.backend = TRANSCRIBE_BACKEND_CPU;
+
+        transcribe_model *model = nullptr;
+        const transcribe_status mstatus = transcribe_model_load_file(path, &load, &model);
+        env->ReleaseStringUTFChars(file, path);
+        if (mstatus != TRANSCRIBE_OK || !model) {
+            transcribe_model_free(model);
+            return 0;
+        }
+
+        transcribe_vad_session_params sparams;
+        transcribe_vad_session_params_init(&sparams);
+        sparams.n_threads = std::clamp<int>(threads, 1, 2);
+
+        transcribe_vad_session *session = nullptr;
+        const transcribe_status sstatus = transcribe_vad_session_init(model, &sparams, &session);
+        if (sstatus != TRANSCRIBE_OK || !session) {
+            transcribe_vad_session_free(session);
+            transcribe_model_free(model);
+            return 0;
+        }
+
+        auto *handle = new VadHandle{model, session};
+        return reinterpret_cast<jlong>(handle);
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_ly_anoma_hex_speech_SileroVad_close(JNIEnv *, jobject, jlong handle) {
+    try {
+        auto *h = reinterpret_cast<VadHandle *>(handle);
+        if (!h) return;
+        transcribe_vad_session_free(h->session);
+        transcribe_model_free(h->model);
+        delete h;
+    } catch (...) {}
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_ly_anoma_hex_speech_SileroVad_reset(JNIEnv *, jobject, jlong handle) {
+    try {
+        auto *h = reinterpret_cast<VadHandle *>(handle);
+        if (h && h->session) transcribe_vad_stream_reset(h->session);
+    } catch (...) {}
+}
+
+extern "C" JNIEXPORT jfloat JNICALL
+Java_ly_anoma_hex_speech_SileroVad_feed(JNIEnv *env, jobject, jlong handle,
+                                        jshortArray samples, jint offset, jint count) {
+    try {
+        auto *h = reinterpret_cast<VadHandle *>(handle);
+        if (!h || !h->session || !samples || offset < 0 || count <= 0) return -1.0f;
+        const jsize len = env->GetArrayLength(samples);
+        if (offset + count > len) return -1.0f;
+
+        std::vector<float> pcm(count);
+        jshort page[2048];
+        for (int i = 0; i < count; i += 2048) {
+            const int n = std::min(2048, count - i);
+            env->GetShortArrayRegion(samples, offset + i, n, page);
+            if (env->ExceptionCheck()) return -1.0f;
+            for (int j = 0; j < n; ++j) pcm[i + j] = page[j] / 32768.0f;
+        }
+
+        if (transcribe_vad_stream_feed(h->session, pcm.data(), count) != TRANSCRIBE_OK) return -1.0f;
+        transcribe_vad_result result;
+        transcribe_vad_result_init(&result);
+        if (transcribe_vad_get_result(h->session, &result) != TRANSCRIBE_OK || result.n_probs <= 0) return -1.0f;
+        const float *probs = transcribe_vad_probs(h->session);
+        if (!probs) return -1.0f;
+
+        float best = 0.0f;
+        for (int i = 0; i < result.n_probs; ++i) {
+            if (probs[i] > best) best = probs[i];
+        }
+        return best;
+    } catch (...) {
+        return -1.0f;
+    }
+}
+
+extern "C" JNIEXPORT jintArray JNICALL
+Java_ly_anoma_hex_speech_SileroVad_speechSpan(JNIEnv *env, jobject, jlong handle,
+                                              jshortArray samples, jint count,
+                                              jdouble threshold, jint minSpeechMs,
+                                              jint minSilenceMs, jint speechPadMs) {
+    try {
+        auto *h = reinterpret_cast<VadHandle *>(handle);
+        if (!h || !h->session || !samples || count <= 0 || count > env->GetArrayLength(samples)) return nullptr;
+
+        std::vector<float> pcm(count);
+        jshort page[2048];
+        for (int i = 0; i < count; i += 2048) {
+            const int n = std::min(2048, count - i);
+            env->GetShortArrayRegion(samples, i, n, page);
+            if (env->ExceptionCheck()) return nullptr;
+            for (int j = 0; j < n; ++j) pcm[i + j] = page[j] / 32768.0f;
+        }
+
+        transcribe_vad_params params;
+        transcribe_vad_params_init(&params);
+        params.threshold = std::clamp(static_cast<double>(threshold), 0.0, 1.0);
+        params.min_speech_ms = std::max(0, static_cast<int>(minSpeechMs));
+        params.min_silence_ms = std::max(0, static_cast<int>(minSilenceMs));
+        params.speech_pad_ms = std::max(0, static_cast<int>(speechPadMs));
+
+        if (transcribe_vad_run(h->session, pcm.data(), count, &params) != TRANSCRIBE_OK) return nullptr;
+        transcribe_vad_result result;
+        transcribe_vad_result_init(&result);
+        if (transcribe_vad_get_result(h->session, &result) != TRANSCRIBE_OK) return nullptr;
+        if (result.n_segments <= 0) return env->NewIntArray(0);
+
+        transcribe_vad_segment first_seg, last_seg;
+        transcribe_vad_segment_init(&first_seg);
+        transcribe_vad_segment_init(&last_seg);
+        if (transcribe_vad_get_segment(h->session, 0, &first_seg) != TRANSCRIBE_OK) return nullptr;
+        if (transcribe_vad_get_segment(h->session, result.n_segments - 1, &last_seg) != TRANSCRIBE_OK) return nullptr;
+
+        jint span[2] = {
+            static_cast<jint>(std::clamp<int64_t>(first_seg.start_sample, 0, count)),
+            static_cast<jint>(std::clamp<int64_t>(last_seg.end_sample, 0, count)),
+        };
+        jintArray out = env->NewIntArray(2);
+        if (out) env->SetIntArrayRegion(out, 0, 2, span);
+        return out;
     } catch (...) {
         return nullptr;
     }

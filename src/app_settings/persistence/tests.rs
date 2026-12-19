@@ -236,7 +236,7 @@ fn a_removed_catalog_model_falls_back_without_blocking_launch() {
     );
     assert_eq!(
         settings.transcription,
-        TranscriptionSelection::default(),
+        AppSettings::default().transcription,
         "the removed model falls back to the default selection"
     );
     assert!(!settings.sound_effects);
@@ -1214,7 +1214,7 @@ fn launch_publishes_the_saved_selection_before_the_worker_starts() {
     AppSettings::load_for_launch_at(Err(eyre!("settings path unavailable")));
     assert_eq!(
         crate::app_settings::transcription_selection().1,
-        TranscriptionSelection::default()
+        AppSettings::default().transcription
     );
 }
 

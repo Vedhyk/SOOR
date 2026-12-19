@@ -27,6 +27,12 @@ pub(in crate::rune_ui) struct LicensePane {
     copy_reply: Option<Reply<&'static str>>,
 }
 
+impl LicensePane {
+    pub(in crate::rune_ui) fn state(&self) -> &LicenseState {
+        &self.state
+    }
+}
+
 impl Default for LicensePane {
     fn default() -> Self {
         Self {
@@ -240,6 +246,11 @@ impl LicensePane {
         }
         true
     }
+}
+
+/// Prevents read-only snapshot renders from initializing trial state on disk.
+pub(in crate::rune_ui) fn skip_disk_load(ui: &mut Ui) {
+    ui.license.loaded = true;
 }
 
 pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {

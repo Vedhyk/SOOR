@@ -3015,7 +3015,7 @@ mod tests {
                     "annotate-type-to-search",
                     "ses_1",
                 ),
-                ("Fix the capture tap", "hex", "ses_2"),
+                ("Fix the capture tap", "soor", "ses_2"),
                 ("SOOR release notes", "docs", "ses_3"),
             ])
         };
@@ -3031,20 +3031,23 @@ mod tests {
             "any order, any case"
         );
         assert_eq!(
-            search(route(), "hex"),
+            search(route(), "soor"),
             [
                 ("SOOR release notes".into(), "1 h ago".into()),
-                ("Fix the capture tap".into(), "hex · 1 h ago".into()),
+                ("Fix the capture tap".into(), "soor · 1 h ago".into()),
             ],
             "titles first, and a folder match names its folder"
         );
         assert_eq!(
-            names("capture hex"),
+            names("capture soor"),
             ["Fix the capture tap"],
             "title and folder"
         );
         assert_eq!(names("ses_3"), ["SOOR release notes"], "the id");
-        assert!(names("hex search").is_empty(), "every word, in one session");
+        assert!(
+            names("soor search").is_empty(),
+            "every word, in one session"
+        );
     }
 
     #[test]
