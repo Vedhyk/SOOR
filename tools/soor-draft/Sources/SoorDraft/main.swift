@@ -59,6 +59,12 @@ final class Draft: NSObject, NSApplicationDelegate, LocalProcessTerminalViewDele
         // without passing SOOR's service keys or editor overrides through.
         let inherited = ["HOME", "USER", "LOGNAME", "TMPDIR", "__CF_USER_TEXT_ENCODING"]
         var env = ProcessInfo.processInfo.environment.filter { inherited.contains($0.key) }
+        // Only pass loopback ANTIGRAVITY_MIC (e.g. 127.0.0.1:24713) so remote mobile audio
+        // streams straight into `agy` without exposing or accepting non-loopback endpoints.
+        if let mic = ProcessInfo.processInfo.environment["ANTIGRAVITY_MIC"],
+           mic.range(of: #"^127\.0\.0\.1:[0-9]{2,5}$"#, options: .regularExpression) != nil {
+            env["ANTIGRAVITY_MIC"] = mic
+        }
         env["PATH"] = ([bin] + paths).joined(separator: ":")
         env["TERM"] = "xterm-256color"
         env["LANG"] = "en_US.UTF-8"

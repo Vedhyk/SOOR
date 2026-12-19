@@ -59,6 +59,8 @@ struct DictationSettingsPage: View {
     @State private var speechModel = SpeechModelChoice.current
     /// Keep mic warm stays on the page once picked, even Off where it would hide.
     @State private var keepsWarmRow = false
+    /// SOOR Signature (AGY CLI) relay pairing and engine selection.
+    @StateObject private var agyRelayBridge = AgyRelayBridge()
 
     private var showsStyleFormatting: Bool {
         dictation.style != .verbatim
@@ -313,6 +315,11 @@ struct DictationSettingsPage: View {
                 }
             }
             .id(Self.speechModelRow)
+
+            // SOOR Signature (AGY CLI) desktop relay pairing and dictation engine picker.
+            SettingsSectionHeader(title: "SOOR Signature (AGY CLI)")
+
+            AgyRelaySettingsSection(bridge: agyRelayBridge)
 
             // Keep mic warm and the microphone itself, apart from the speech model.
             SettingsSectionHeader(title: "Microphone")
