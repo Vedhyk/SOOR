@@ -317,7 +317,7 @@ struct DictationSettingsPage: View {
             .id(Self.speechModelRow)
 
             // SOOR Signature (AGY CLI) desktop relay pairing and dictation engine picker.
-            SettingsSectionHeader(title: "SOOR Signature (AGY CLI)")
+            SettingsSectionHeader(title: "SOOR voice")
 
             AgyRelaySettingsSection(bridge: agyRelayBridge)
 

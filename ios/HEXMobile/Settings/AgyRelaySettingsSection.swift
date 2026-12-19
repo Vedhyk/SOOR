@@ -1,279 +1,181 @@
 import SwiftUI
 
-/// Settings section for configuring SOOR's desktop AGY Relay pairing and
-/// default dictation engine, styled strictly with `HexTheme` tokens.
+/// Clean, zero-jargon dictation connection card styled with `HexTheme` tokens.
+/// Hides engine plumbing (relay URLs, account IDs, tokens) inside an optional
+/// `Advanced` disclosure group so regular users only see plain SOOR status.
 struct AgyRelaySettingsSection: View {
     @ObservedObject var bridge: AgyRelayBridge
+    @State private var showAdvanced = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            headerRow
-            enginePickerRow
-
-            if let fallbackNotice = fallbackStatusText {
-                Text(fallbackNotice)
-                    .font(.caption)
-                    .foregroundStyle(HexTheme.textMuted)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("SOOR voice")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(HexTheme.textBase)
+                    Text(statusSubtitle)
+                        .font(.footnote)
+                        .foregroundStyle(HexTheme.textMuted)
+                }
+                Spacer()
+                statusPill
             }
 
             Divider()
-                .background(HexTheme.borderWeak)
-
-            pairingFields
-
-            if let error = bridge.lastError, !error.isEmpty {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(HexTheme.danger)
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(HexTheme.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                        .fill(HexTheme.dangerSurface)
-                )
-            }
-
-            actionButtons
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous)
-                .fill(HexTheme.layer01)
-                .overlay(
-                    RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous)
-                        .strokeBorder(HexTheme.borderWeak, lineWidth: 1)
-                )
-        )
-    }
-
-    private var headerRow: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("SOOR Relay")
-                    .font(.headline)
-                    .foregroundStyle(HexTheme.textBase)
-                Text("Route dictation to your paired desktop bridge.")
-                    .font(.caption)
-                    .foregroundStyle(HexTheme.textMuted)
-            }
-
-            Spacer(minLength: 8)
-
-            statusPill
-        }
-    }
-
-    private var statusPill: some View {
-        let info = statusPresentation
-        return HStack(spacing: 6) {
-            HexStatusDot(color: info.color, size: 7)
-            Text(info.label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(info.color)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(
-            Capsule()
-                .fill(info.color.opacity(0.14))
-                .overlay(
-                    Capsule()
-                        .strokeBorder(info.color.opacity(0.28), lineWidth: 1)
-                )
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("SOOR Relay status: \(info.label)")
-    }
-
-    private var enginePickerRow: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Dictation Engine")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(HexTheme.textBase)
+                .overlay(HexTheme.borderWeak)
 
             Menu {
                 ForEach(DictationEngine.allCases) { engine in
                     Button {
-                        bridge.selectedEngine = engine
+                        bridge.settings.selectedEngine = engine
+                        bridge.resolveEffectiveEngine(fallback: nil)
                     } label: {
-                        if bridge.selectedEngine == engine {
-                            Label(engine.displayName, systemImage: "checkmark")
+                        if bridge.settings.selectedEngine == engine {
+                            Label(friendlyName(for: engine), systemImage: "checkmark")
                         } else {
-                            Text(engine.displayName)
+                            Text(friendlyName(for: engine))
                         }
                     }
                 }
             } label: {
-                HStack(spacing: 8) {
-                    Text(bridge.selectedEngine.displayName)
+                HStack {
+                    Text("Voice mode")
                         .font(.subheadline)
-                        .foregroundStyle(HexTheme.textBase)
-                        .lineLimit(1)
+                        .foregroundStyle(HexTheme.textMuted)
                     Spacer()
+                    Text(friendlyName(for: bridge.settings.selectedEngine))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(HexTheme.textBase)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption.weight(.semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(HexTheme.textMuted)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                        .fill(HexTheme.bgBase)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                                .strokeBorder(HexTheme.borderWeak, lineWidth: 1)
-                        )
+                .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+                .overlay(
+                    RoundedRectangle(cornerRadius: HexTheme.controlRadius)
+                        .stroke(HexTheme.borderWeak, lineWidth: 1)
                 )
             }
-            .accessibilityLabel("Dictation engine")
-            .accessibilityValue(bridge.selectedEngine.displayName)
-        }
-    }
 
-    private var pairingFields: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            labeledField(title: "Relay URL") {
-                TextField("wss://relay.example.com", text: $bridge.relayBaseWssURL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                    .font(.subheadline)
-                    .foregroundStyle(HexTheme.textBase)
-            }
-
-            labeledField(title: "Account ID") {
-                TextField("soor-account-id", text: $bridge.accountID)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(.subheadline)
-                    .foregroundStyle(HexTheme.textBase)
-            }
-
-            labeledField(title: "Pairing Token") {
-                SecureField("Token", text: $bridge.token)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(.subheadline)
-                    .foregroundStyle(HexTheme.textBase)
-            }
-        }
-    }
-
-    private func labeledField<Content: View>(
-        title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(HexTheme.textMuted)
-
-            content()
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(
-                    RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                        .fill(HexTheme.bgBase)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                                .strokeBorder(HexTheme.borderWeak, lineWidth: 1)
-                        )
-                )
-        }
-    }
-
-    private var actionButtons: some View {
-        HStack(spacing: 10) {
-            if bridge.isConnected {
-                Button {
-                    bridge.disconnect()
-                } label: {
-                    Text("Disconnect")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(HexTheme.textBase)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                                .fill(HexTheme.bgBase)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                                        .strokeBorder(HexTheme.borderWeak, lineWidth: 1)
-                                )
-                        )
-                }
-                .buttonStyle(.plain)
-            } else {
-                Button {
-                    bridge.connect()
-                } label: {
-                    Text("Connect")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(HexTheme.bgBase)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                                .fill(bridge.isPaired ? HexTheme.success : HexTheme.textMuted)
-                        )
-                }
-                .buttonStyle(.plain)
-                .disabled(!bridge.isPaired)
-            }
-
-            Button {
-                bridge.clearPairing()
-            } label: {
-                Text("Clear Pairing")
-                    .font(.subheadline.weight(.medium))
+            if bridge.status == .signInRequired {
+                Text("Sign in to SOOR on your computer to continue.")
+                    .font(.footnote)
                     .foregroundStyle(HexTheme.danger)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                            .fill(HexTheme.bgBase)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
-                                    .strokeBorder(HexTheme.borderWeak, lineWidth: 1)
-                            )
-                    )
             }
-            .buttonStyle(.plain)
+
+            DisclosureGroup("Connection", isExpanded: $showAdvanced) {
+                VStack(alignment: .leading, spacing: 10) {
+                    TextField("Server address", text: $bridge.settings.relayBaseWssURL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(HexTheme.textBase)
+                        .padding(10)
+                        .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+
+                    TextField("Account", text: $bridge.settings.accountID)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(HexTheme.textBase)
+                        .padding(10)
+                        .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+
+                    SecureField("Passcode", text: $bridge.settings.token)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(HexTheme.textBase)
+                        .padding(10)
+                        .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+
+                    HStack(spacing: 8) {
+                        Button(bridge.isConnected ? "Disconnect" : "Connect") {
+                            if bridge.isConnected {
+                                bridge.disconnect()
+                            } else {
+                                bridge.connect()
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(bridge.isConnected ? HexTheme.textBase : HexTheme.textContrast)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(
+                            bridge.isConnected ? HexTheme.layer02 : HexTheme.bgContrast,
+                            in: RoundedRectangle(cornerRadius: HexTheme.controlRadius)
+                        )
+
+                        Button("Clear") {
+                            bridge.clearPairing()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(HexTheme.danger)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(HexTheme.dangerSurface, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+                    }
+                }
+                .padding(.top, 8)
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(HexTheme.textMuted)
+            .tint(HexTheme.textMuted)
+        }
+        .padding(16)
+        .background(HexTheme.layer01, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
+        .overlay(
+            RoundedRectangle(cornerRadius: HexTheme.cardRadius)
+                .stroke(HexTheme.borderWeak, lineWidth: 1)
+        )
+    }
+
+    private func friendlyName(for engine: DictationEngine) -> String {
+        switch engine {
+        case .agyCli: "Automatic"
+        case .localKhmerOnnx: "Khmer offline"
+        case .localWhisper: "Multilingual offline"
+        case .localParakeet: "English offline"
+        case .cloudflareWhisper: "Cloud"
         }
     }
 
-    private var statusPresentation: (label: String, color: Color) {
+    private var statusSubtitle: String {
         switch bridge.status {
-        case .ready:
-            return ("Ready", HexTheme.success)
-        case .recording:
-            return ("Recording", HexTheme.success)
-        case .finishing:
-            return ("Finishing", HexTheme.textMuted)
-        case .desktopOffline:
-            return ("Desktop offline", HexTheme.textMuted)
-        case .signInRequired:
-            return ("Sign in required", HexTheme.danger)
+        case .ready, .recording, .finishing: "Ready in every app"
+        case .desktopOffline: "Uses offline model when away"
+        case .signInRequired: "Sign in needed on your computer"
         }
     }
 
-    private var fallbackStatusText: String? {
-        guard bridge.selectedEngine == .agyCli,
-              bridge.status != .ready,
-              bridge.status != .recording else {
-            return nil
+    private var statusPill: some View {
+        let color: Color = {
+            switch bridge.status {
+            case .ready, .recording, .finishing: HexTheme.success
+            case .desktopOffline: HexTheme.textMuted
+            case .signInRequired: HexTheme.danger
+            }
+        }()
+        let label: String = {
+            switch bridge.status {
+            case .ready: "Ready"
+            case .recording: "Listening"
+            case .finishing: "Finishing"
+            case .desktopOffline: "Offline"
+            case .signInRequired: "Sign in"
+            }
+        }()
+        return HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(color)
         }
-        if let effective = bridge.effectiveEngine, effective != .agyCli {
-            return "Using fallback engine: \(effective.displayName)."
-        }
-        return "Desktop is offline. Download a local engine to use as a fallback."
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(color.opacity(0.14), in: Capsule())
     }
 }

@@ -25,6 +25,16 @@ enum HexTheme {
     static let warmPearl = Color(red: 0.96, green: 0.94, blue: 0.89)
     static let agentBlue = Color(red: 0.78, green: 0.86, blue: 0.97)
 
+    // Official SOOR Brandkit — Obsidian Ink & Angkor Gold palette.
+    static let obsidianInk = Color(red: 0x09 / 255.0, green: 0x0F / 255.0, blue: 0x1B / 255.0)
+    static let ink900 = Color(red: 0x13 / 255.0, green: 0x17 / 255.0, blue: 0x20 / 255.0)
+    static let ink850 = Color(red: 0x18 / 255.0, green: 0x23 / 255.0, blue: 0x36 / 255.0)
+    static let ink800 = Color(red: 0x20 / 255.0, green: 0x29 / 255.0, blue: 0x3A / 255.0)
+    static let ink700 = Color(red: 0x2B / 255.0, green: 0x36 / 255.0, blue: 0x4A / 255.0)
+    static let angkorGold = Color(red: 0xFF / 255.0, green: 0xD1 / 255.0, blue: 0x75 / 255.0)
+    static let soorBrass = Color(red: 0xE5 / 255.0, green: 0xA9 / 255.0, blue: 0x3B / 255.0)
+    static let goldHighlight = Color(red: 0xFF / 255.0, green: 0xF2 / 255.0, blue: 0xC2 / 255.0)
+
     static let cardRadius: CGFloat = 18
     static let controlRadius: CGFloat = 8.5
     /// The horizontal inset of every full-screen page and sheet in the app.
