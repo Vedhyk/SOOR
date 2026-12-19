@@ -118,6 +118,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
       ../resources
       ../assets
       ../packaging
+      # Khmer quick actions are embedded at compile time.
+      ../docs/khmer-skills/payment-reminder.md
+      ../docs/khmer-skills/meeting-notes.md
       # The Annotate skill the CLI reads into its instructions.
       ../skills
       # The iOS cleaner's instructions and Core ML loader, compared by tests.

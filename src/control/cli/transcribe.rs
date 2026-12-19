@@ -486,18 +486,18 @@ mod tests {
 
         let (code, message) = error(refusal(400, "unknown-model", "parakeet_v2"));
         assert_eq!(code, "unknown-model");
-        assert!(message.contains("hex model list"), "{message}");
+        assert!(message.contains("soor model list"), "{message}");
 
         let (code, message) = error(refusal(409, "model-not-ready", "parakeet_v2"));
         assert_eq!(code, "model-unavailable");
         assert!(
-            message.contains("hex model install parakeet_v2"),
+            message.contains("soor model install parakeet_v2"),
             "{message}"
         );
 
         let (code, message) = error(refusal(409, "model-not-ready", "custom-ab12ab12ab12ab12"));
         assert_eq!(code, "model-unavailable");
-        assert!(!message.contains("hex model install"), "{message}");
+        assert!(!message.contains("soor model install"), "{message}");
 
         let (code, message) = error(refusal(429, "queue-full", "parakeet_v2"));
         assert_eq!(code, "busy");

@@ -550,8 +550,11 @@ fn heard_nothing(
             crate::transcription::models::definition(selection.model).runtime,
             crate::transcription::models::ModelRuntime::Gguf(_)
         )
-        && crate::transcription::models::speech_detector_installed()
-        && !crate::transcription::gguf_session::chunk_may_hold_speech(samples)
+        // A fresh install may not have a detector. Digital silence still
+        // cannot contain speech. Leave quiet, nonzero audio to the detector.
+        && (samples.iter().all(|&sample| sample == 0.0)
+            || (crate::transcription::models::speech_detector_installed()
+                && !crate::transcription::gguf_session::chunk_may_hold_speech(samples)))
 }
 
 /// Transcribes `samples` on a held model, with the model's own timings only
@@ -596,6 +599,21 @@ mod tests {
     use hound::{WavSpec, WavWriter};
 
     use super::*;
+
+    #[test]
+    fn digital_silence_never_reaches_untimed_gguf_inference() {
+        let silence = vec![0.0; 5 * 16_000];
+        for language in ["en", "km"] {
+            let selection = TranscriptionSelection {
+                model: crate::transcription::models::TranscriptionModelId::WhisperLargeV3Turbo,
+                language: language.into(),
+            };
+            assert!(heard_nothing(&selection, &silence, TimestampLevel::None));
+            for timed in [TimestampLevel::Segment, TimestampLevel::Word] {
+                assert!(!heard_nothing(&selection, &silence, timed));
+            }
+        }
+    }
 
     #[test]
     fn wav_decode_downmixes_and_resamples_without_a_duration_limit() {
