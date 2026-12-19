@@ -18,6 +18,7 @@ final class Widget {
     private var buffer = Data()
     private var stableSince: Date?
     private var previous = ""
+    private var lastLive = ""
     private var timer: Timer?
 
     func prepare(_ folder: String, _ env: inout [String: String]) -> Bool {
@@ -57,7 +58,7 @@ final class Widget {
             app.toggle()
         case (.recording, "stop"):
             phase = .finishing
-            deadline = Date().addingTimeInterval(30.0)
+            deadline = Date().addingTimeInterval(15.0)
             app.toggle()
         default:
             // Includes a release before Google connected. Never start it late.
@@ -67,6 +68,39 @@ final class Widget {
 
     private func send(_ value: String) {
         output.write(Data((value + "\n").utf8))
+    }
+
+    private func isChromeLine(_ line: String) -> Bool {
+        line.isEmpty
+            || line.contains("? for shortcuts")
+            || line.contains("esc to discard")
+            || line.contains("enter or f5")
+            || line.contains("Recording")
+            || line.hasPrefix("───")
+            || line.hasPrefix("━━━")
+    }
+
+    private func emitLiveIfChanged(_ lines: [String]) {
+        guard !Self.mock,
+              let index = lines.lastIndex(where: { $0.hasPrefix("> ") }) else {
+            return
+        }
+        var parts: [String] = []
+        for (offset, raw) in lines[index...].enumerated() {
+            if offset > 0 && isChromeLine(raw) { break }
+            let body = offset == 0 ? String(raw.dropFirst(2)) : raw
+            let trimmed = body.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty {
+                parts.append(trimmed)
+            }
+        }
+        let draft = parts.joined(separator: " ")
+        guard !draft.isEmpty, draft != lastLive,
+              let json = try? JSONEncoder().encode(draft) else {
+            return
+        }
+        lastLive = draft
+        send("live:" + String(decoding: json, as: UTF8.self))
     }
 
     private func tick() {
@@ -118,7 +152,9 @@ final class Widget {
             }
         case .recording:
             if !recording { NSApp.terminate(nil) }
+            emitLiveIfChanged(lines)
         case .finishing:
+            emitLiveIfChanged(lines)
             guard !recording, let index = lines.lastIndex(where: { $0.hasPrefix("> ") }),
                   !lines.contains(where: { $0.contains("esc to discard") }) else {
                 stableSince = nil
@@ -128,7 +164,7 @@ final class Widget {
             if previous != prompt || stableSince == nil {
                 previous = prompt
                 stableSince = Date()
-            } else if let since = stableSince, Date().timeIntervalSince(since) >= 0.12 {
+            } else if let since = stableSince, Date().timeIntervalSince(since) >= 0.08 {
                 phase = .reading
                 app.formatDraft()
             }

@@ -1,4 +1,5 @@
 use super::*;
+mod krama;
 type ReadDraft = Box<dyn FnOnce(&[f32]) -> Result<crate::transcription::Heard, String> + Send>;
 pub(super) fn draft(
     hint: Option<&str>,
@@ -79,6 +80,9 @@ pub(super) fn decode(
     } else {
         samples
     };
+    if let Some(heard) = krama::try_transcribe_pure_khmer(&samples, hint) {
+        return Ok(heard);
+    }
     let transcriber = model
         .activate(selection)
         .map_err(|error| error.to_string())?;

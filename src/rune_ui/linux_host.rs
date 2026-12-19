@@ -200,7 +200,7 @@ pub(super) fn validate_hotkey(
     let wayland = crate::linux::session::LinuxSession::detect().is_wayland();
     if binding.key.as_ref().is_some_and(|key| key.is_mouse()) && wayland {
         return Err(tr(
-            "Configure mouse shortcuts in your Wayland desktop using the hex commands",
+            "Configure mouse shortcuts in your Wayland desktop using the soor commands",
         ));
     }
     let hotkey = LinuxHotkey::from(binding);

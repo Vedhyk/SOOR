@@ -579,6 +579,7 @@ mod tests {
                 clock: 0.0,
                 done: 0.0,
                 shift: 0.0,
+                signal: crate::rune_hud::dot_scope::SignalFeedback::Active,
             },
             tuning: Tuning::default(),
             columns: 43,

@@ -57,6 +57,8 @@ fn spawn() -> std::io::Result<Child> {
 /// oldest audio, and its latency cap skips ahead when an app starts.
 fn feed(mut input: ChildStdin) {
     let mut engine = current_tuned_config().build_engine();
+    let mut clear_voice =
+        NeuralClearVoiceChain::new(HEX_MICROPHONE_SAMPLE_RATE, ClearVoiceConfig::default());
     let mut block = [0.0_f32; BLOCK_FRAMES];
     let mut bytes = [[0_u8; 4]; BLOCK_FRAMES];
     loop {
@@ -64,7 +66,7 @@ fn feed(mut input: ChildStdin) {
         while CAPTURE_RING.queued_frames() < BLOCK_FRAMES && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(1));
         }
-        render(&mut engine, &mut block);
+        render(&mut engine, &mut clear_voice, &mut block);
         for (out, sample) in bytes.iter_mut().zip(block) {
             *out = sample.to_le_bytes();
         }

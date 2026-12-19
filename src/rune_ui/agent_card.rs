@@ -34,7 +34,7 @@ const PROMPT_INSET: f32 = 4.0;
 /// How long a row says Copied.
 const COPIED_FOR: Duration = Duration::from_secs(2);
 /// The command the sheet's MCP row copies.
-const MCP_COMMAND: &str = "hex mcp";
+const MCP_COMMAND: &str = "soor mcp";
 
 /// One thing to say to an agent. A press copies [`Prompt::text`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -82,8 +82,8 @@ impl Prompt {
                 tr("Copies agent instructions with anoma.ly/hex/skill.md"),
                 false,
             ),
-            Self::Vocabulary => ("hex history --since 7d · hex vocabulary add", true),
-            Self::Meeting => ("hex meetings show latest", true),
+            Self::Vocabulary => ("soor history --since 7d · soor vocabulary add", true),
+            Self::Meeting => ("soor meetings show latest", true),
         }
     }
 

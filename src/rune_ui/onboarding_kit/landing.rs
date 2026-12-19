@@ -23,10 +23,16 @@ pub(crate) fn title_font(p: Paint) -> TextStyle {
     }
 }
 
+/// Line-height ratio for Khmer script so stacked subscripts (`coeng`) and
+/// above-base vowels/diacritics never clip against adjacent lines.
+pub(crate) fn khmer_line_height(size: f32) -> f32 {
+    (size * 1.65 * 2.0).round() / 2.0
+}
+
 /// Subtitle line under every step's heading.
 pub(crate) const LEAD: TextStyle = TextStyle {
     family: rune::Family::Named("Noto Sans Khmer"),
-    ..TextStyle::new(15.0, 410.0).lh(24.0)
+    ..TextStyle::new(15.0, 410.0).lh(25.0)
 };
 
 /// Product UI spring: `0.30 s`, zero bounce.
@@ -333,4 +339,17 @@ fn menubar_hint(p: Paint, home: Home) -> El {
                 .color(p.muted()),
         );
     k.elevate(strip, &k.elevation.raised)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn khmer_line_height_leaves_headroom_for_stacked_diacritics() {
+        assert!((khmer_line_height(13.0) - 21.5).abs() < 1e-6);
+        assert!((khmer_line_height(14.0) - 23.0).abs() < 1e-6);
+        assert!((khmer_line_height(15.0) - 25.0).abs() < 1e-6);
+        assert!(khmer_line_height(14.0) >= 14.0 * 1.6);
+    }
 }

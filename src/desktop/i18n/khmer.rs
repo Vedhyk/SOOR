@@ -430,8 +430,20 @@ pub(super) fn tr(source: &str) -> &str {
             "ម៉ាស៊ីនសកម្ម៖ Cloud Scribe · ជំនួយការ Selection Pill បើក"
         }
         "Active engine: Local Khmer · Selection Pill on" => {
-            "ម៉ាស៊ីនសកម្ម៖ ម៉ូដែលលើម៉ាស៊ីន · ជំនួយការ Selection Pill បើក"
+            "ម៉ាស៊ីនសកម្ម៖ SOOR ASR v2 (លើម៉ាស៊ីន) · ជំនួយការ Selection Pill បើក"
         }
+        "Active engine: Hybrid Offline · Selection Pill on" => {
+            "ម៉ាស៊ីនសកម្ម៖ SOOR Offline Hybrid · ជំនួយការ Selection Pill បើក"
+        }
+        "Khmer speech engine" => "ម៉ាស៊ីនសំឡេងខ្មែរ",
+        "Offline" => "លើម៉ាស៊ីន",
+        "Live streaming Khmer and English with automatic cleanup (default)." => {
+            "បកប្រែសំឡេងខ្មែរ-អង់គ្លេសផ្ទាល់ និងកែពាក្យស្វ័យប្រវត្តិ (លំនាំដើម)។"
+        }
+        "100% on-device SOOR ASR v2 for Khmer and English. Free and unlimited." => {
+            "ប្រើ SOOR ASR v2 លើម៉ាស៊ីន 100% សម្រាប់ខ្មែរ-អង់គ្លេស (ឥតគិតថ្លៃ និងគ្មានដែនកំណត់)។"
+        }
+        "Built for Khmer and English on this device" => "បង្កើតសម្រាប់ភាសាខ្មែរ និងអង់គ្លេសលើម៉ាស៊ីនផ្ទាល់",
         _ => source,
     }
 }

@@ -1433,6 +1433,11 @@ pub(super) const KEYS: &[Key] = &[
         "Cleanup deadline in milliseconds",
     ),
     key(
+        "smart_cleanup.hybrid_offline",
+        Kind::Bool,
+        "Use SOOR fast pure-Khmer offline path when no English is detected",
+    ),
+    key(
         "cloud_mode",
         Kind::Bool,
         "Send Khmer shortcut audio to ElevenLabs Scribe, with local fallback",

@@ -669,6 +669,7 @@ fn status(host: &dyn Host) -> Result<ControlReply, ControlError> {
         update: super::update_label(&state.update).into(),
         labs: crate::labs::active_names(settings),
         capabilities: crate::rune_ui::capabilities(),
+        diagnostics: Some(super::KhmerDiagnosticsReport::from_settings(settings)),
     })))
 }
 

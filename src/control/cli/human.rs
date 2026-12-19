@@ -387,6 +387,17 @@ pub(super) fn human_status(report: &StatusReport) -> String {
         (None, true) => "open".into(),
         _ => "closed".into(),
     };
+    let khmer = report.diagnostics.as_ref().map_or_else(String::new, |d| {
+        let yn = |on: bool| if on { "on" } else { "off" };
+        format!(
+            "Khmer        cleanup {}, formatting {}, learn {}, {} vocab, {}\n",
+            yn(d.khmer_cleanup),
+            yn(d.khmer_formatting),
+            yn(d.learn_from_corrections),
+            d.vocabulary_entries,
+            if d.pro_unlocked { "pro" } else { "free" },
+        )
+    });
     format!(
         "SOOR {} (pid {}{memory})\n\
          Listener     {}\n\
@@ -398,6 +409,7 @@ pub(super) fn human_status(report: &StatusReport) -> String {
          Permissions  {permission_line}\n\
          Window       {window}\n\
          Update       {}\n\
+         {khmer}\
          Labs         {}\n",
         report.app_version,
         report.pid,

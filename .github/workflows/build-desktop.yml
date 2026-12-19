@@ -102,30 +102,30 @@ jobs:
       - name: Check the glibc floor
         shell: bash
         run: |
-          bash .github/release/check-glibc-floor.sh "$RUNNER_TEMP/dist/hex-$HEX_VERSION-linux-$HEX_LINUX_LABEL" \
+          bash .github/release/check-glibc-floor.sh "$RUNNER_TEMP/dist/soor-$HEX_VERSION-linux-$HEX_LINUX_LABEL" \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install the .deb here and on Debian 12, and the .rpm on Fedora
         run: |
-          base="$RUNNER_TEMP/dist/hex-$HEX_VERSION-linux-$HEX_LINUX_LABEL"
+          base="$RUNNER_TEMP/dist/soor-$HEX_VERSION-linux-$HEX_LINUX_LABEL"
           dpkg-deb --info "$base.deb"
           sudo apt-get update
           sudo apt-get install -y "$base.deb"
-          test "$(/usr/bin/hex --version | awk 'NF { value=$NF } END { print value }')" = "$HEX_VERSION"
-          dpkg-query -S /usr/bin/hex /usr/lib/systemd/user/hex.service /usr/share/applications/anomaly.hex.desktop /usr/share/icons/hicolor/256x256/apps/anomaly.hex.png
-          sudo apt-get remove -y hex
+          test "$(/usr/bin/soor --version | awk 'NF { value=$NF } END { print value }')" = "$HEX_VERSION"
+          dpkg-query -S /usr/bin/soor /usr/lib/systemd/user/soor.service /usr/share/applications/com.soor.app.desktop /usr/share/icons/hicolor/256x256/apps/com.soor.app.png
+          sudo apt-get remove -y soor
           docker run --rm -v "$RUNNER_TEMP/dist:/dist:ro" -e HEX_VERSION -e HEX_LINUX_LABEL fedora:42 sh -euc '
-            dnf install -y -q "/dist/hex-$HEX_VERSION-linux-$HEX_LINUX_LABEL.rpm"
-            test "$(hex --version | awk "NF { value=\$NF } END { print value }")" = "$HEX_VERSION"
-            rpm -qf /usr/bin/hex /usr/lib/systemd/user/hex.service /usr/share/applications/anomaly.hex.desktop /usr/share/icons/hicolor/256x256/apps/anomaly.hex.png'
+            dnf install -y -q "/dist/soor-$HEX_VERSION-linux-$HEX_LINUX_LABEL.rpm"
+            test "$(soor --version | awk "NF { value=\$NF } END { print value }")" = "$HEX_VERSION"
+            rpm -qf /usr/bin/soor /usr/lib/systemd/user/soor.service /usr/share/applications/com.soor.app.desktop /usr/share/icons/hicolor/256x256/apps/com.soor.app.png'
           # The oldest supported distribution: the packaged and bare
           # executables start and answer model-free commands.
           docker run --rm -v "$RUNNER_TEMP/dist:/dist:ro" -e HEX_VERSION -e HEX_LINUX_LABEL debian:12 sh -euc '
             apt-get update -qq
-            apt-get install -y -qq "/dist/hex-$HEX_VERSION-linux-$HEX_LINUX_LABEL.deb" > /dev/null
-            for hex in /usr/bin/hex "/dist/hex-$HEX_VERSION-linux-$HEX_LINUX_LABEL"; do
-              test "$("$hex" --version | awk "NF { value=\$NF } END { print value }")" = "$HEX_VERSION"
-              "$hex" history > /dev/null
-              status=0; "$hex" status > /dev/null 2>&1 || status=$?
+            apt-get install -y -qq "/dist/soor-$HEX_VERSION-linux-$HEX_LINUX_LABEL.deb" > /dev/null
+            for soor in /usr/bin/soor "/dist/soor-$HEX_VERSION-linux-$HEX_LINUX_LABEL"; do
+              test "$("$soor" --version | awk "NF { value=\$NF } END { print value }")" = "$HEX_VERSION"
+              "$soor" history > /dev/null
+              status=0; "$soor" status > /dev/null 2>&1 || status=$?
               test "$status" = 3
             done'
       - name: Check the x86_64 CPU floor
@@ -133,7 +133,7 @@ jobs:
         run: |
           mapfile -t ggml < <(find target/release/build -path '*transcribe-cpp-sys*/out/lib*' -name 'libggml*.a' -type f)
           [ "${#ggml[@]}" -gt 0 ] || { echo "::error::no ggml archives under target/release/build" >&2; exit 1; }
-          bash .github/release/check-x86-baseline.sh "$RUNNER_TEMP/dist/hex-$HEX_VERSION-linux-$HEX_LINUX_LABEL" \
+          bash .github/release/check-x86-baseline.sh "$RUNNER_TEMP/dist/soor-$HEX_VERSION-linux-$HEX_LINUX_LABEL" \
             "${ggml[@]}"
       - id: upload
         uses: ./.github/release/upload
@@ -250,31 +250,31 @@ jobs:
           [ "${#ggml[@]}" -gt 0 ] || { echo "::error::no ggml archives under source/target/x86_64-pc-windows-msvc/release/build" >&2; exit 1; }
           OBJDUMP="$(cygpath -u "$PROGRAMFILES")/LLVM/bin/llvm-objdump.exe" \
             bash source/.github/release/check-x86-baseline.sh \
-            "$(cygpath -u "$RUNNER_TEMP")/dist/hex-$HEX_VERSION-windows-$HEX_WINDOWS_LABEL.exe" \
+            "$(cygpath -u "$RUNNER_TEMP")/dist/soor-$HEX_VERSION-windows-$HEX_WINDOWS_LABEL.exe" \
             "${ggml[@]}"
-      - name: Check the executables need no Visual C++ Redistributable or Vulkan loader, hex.exe is a GUI program and hex.com a console one
+      - name: Check the executables need no Visual C++ Redistributable or Vulkan loader, soor.exe is a GUI program and soor.com a console one
         shell: pwsh
         run: |
           $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -match $env:DUMPBIN_HOST } | Select-Object -First 1
           if (-not $dumpbin) { throw "dumpbin.exe was not found" }
-          $imports = & $dumpbin.FullName /dependents "$env:RUNNER_TEMP/dist/hex-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.exe"
+          $imports = & $dumpbin.FullName /dependents "$env:RUNNER_TEMP/dist/soor-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.exe"
           $imports
           $redist = $imports | Select-String -Pattern 'VCRUNTIME|MSVCP|vcomp'
-          if ($redist) { throw "hex.exe imports Visual C++ runtime DLLs: $redist" }
+          if ($redist) { throw "soor.exe imports Visual C++ runtime DLLs: $redist" }
           # The Vulkan loader comes with the graphics driver: imported at load
-          # time, a missing or Vulkan 1.0 one stops Hex before main (#1240).
+          # time, a missing or Vulkan 1.0 one stops SOOR before main (#1240).
           $static = ($imports -join "`n") -split 'delay load dependencies' | Select-Object -First 1
-          if ($static -match 'vulkan-1\.dll') { throw "hex.exe imports vulkan-1.dll at load time instead of delay-loading it" }
-          # A GUI program, so opening Hex shows no console window (#850).
-          $headers = & $dumpbin.FullName /headers "$env:RUNNER_TEMP/dist/hex-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.exe"
-          if (-not ($headers | Select-String -SimpleMatch 'subsystem (Windows GUI)')) { throw "hex.exe is not a Windows GUI program" }
-          # hex.com, its console entry point, is a console program that shells wait for.
-          $console = "$env:RUNNER_TEMP/dist/hex-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.com"
+          if ($static -match 'vulkan-1\.dll') { throw "soor.exe imports vulkan-1.dll at load time instead of delay-loading it" }
+          # A GUI program, so opening SOOR shows no console window (#850).
+          $headers = & $dumpbin.FullName /headers "$env:RUNNER_TEMP/dist/soor-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.exe"
+          if (-not ($headers | Select-String -SimpleMatch 'subsystem (Windows GUI)')) { throw "soor.exe is not a Windows GUI program" }
+          # soor.com, its console entry point, is a console program that shells wait for.
+          $console = "$env:RUNNER_TEMP/dist/soor-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.com"
           $consoleImports = & $dumpbin.FullName /dependents $console
-          if ($consoleImports | Select-String -Pattern 'VCRUNTIME|MSVCP|vcomp') { throw "hex.com imports Visual C++ runtime DLLs" }
+          if ($consoleImports | Select-String -Pattern 'VCRUNTIME|MSVCP|vcomp') { throw "soor.com imports Visual C++ runtime DLLs" }
           $consoleHeaders = & $dumpbin.FullName /headers $console
-          if (-not ($consoleHeaders | Select-String -SimpleMatch 'subsystem (Windows CUI)')) { throw "hex.com is not a console program" }
+          if (-not ($consoleHeaders | Select-String -SimpleMatch 'subsystem (Windows CUI)')) { throw "soor.com is not a console program" }
       - id: upload
         uses: ./source/.github/release/upload
         with:

@@ -272,8 +272,19 @@ pub(super) fn pane(ui: &Ui, p: Paint) -> El {
             .hex_microphone
             .as_ref()
             .is_some_and(|mic| mic.driver_loaded);
+        let clear_voice = toggle_row(
+            p,
+            "fun-clear-voice",
+            tr("Clear voice"),
+            tr("Cuts fan hum, hiss, and keyboard clicks on SOOR Microphone"),
+            crate::audio::hex_microphone::is_clear_voice_enabled(),
+            |_ui: &mut Ui| {
+                let next = !crate::audio::hex_microphone::is_clear_voice_enabled();
+                crate::audio::hex_microphone::set_clear_voice_enabled(next);
+            },
+        );
         content = content
-            .child(card(p, "fun-hex-microphone", vec![setup]))
+            .child(card(p, "fun-hex-microphone", vec![setup, clear_voice]))
             .child(super::controls::section(
                 p,
                 "effect",

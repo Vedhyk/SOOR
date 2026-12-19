@@ -4,10 +4,11 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 use std::time::Duration;
 use std::time::Instant;
 
+use crate::audio::voice_enhancer::{ClearVoiceConfig, NeuralClearVoiceChain};
 use crate::audio::voice_filter::{
     DictationSpan, HexMicEngine, ModeSpec, StageSpec, VoiceFilterMode,
 };
@@ -181,6 +182,20 @@ static SUPERVISOR_STARTED: AtomicBool = AtomicBool::new(false);
 static SERVICE_HOSTED: AtomicBool = AtomicBool::new(false);
 static PENDING_ENGINE_SWAP: AtomicBool = AtomicBool::new(false);
 static PENDING_ENGINE: OnceLock<Mutex<Option<HexMicEngine>>> = OnceLock::new();
+/// Toggle for the live `ClearVoiceChain` stage on `SOOR Microphone`.
+static CLEAR_VOICE_ENABLED: AtomicBool = AtomicBool::new(true);
+
+/// Enables or bypasses the live `ClearVoiceChain` stage on `SOOR Microphone`.
+#[allow(dead_code)]
+pub fn set_clear_voice_enabled(on: bool) {
+    CLEAR_VOICE_ENABLED.store(on, Ordering::Release);
+}
+
+/// Returns whether the live `ClearVoiceChain` stage is active on `SOOR Microphone`.
+#[allow(dead_code)]
+pub fn is_clear_voice_enabled() -> bool {
+    CLEAR_VOICE_ENABLED.load(Ordering::Acquire)
+}
 
 // Tunable per-mode parameters for the live engine and Voice Filter pane sliders.
 #[derive(Debug, Clone, PartialEq)]
@@ -366,11 +381,16 @@ impl Drop for Dictation {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn dictating() -> bool {
+    false
+}
+
 /// Fills `out` with the next SOOR Microphone audio, from the sink's
 /// real-time callback: adopts a retuned engine, follows the dictation, and
 /// filters the microphone audio queued in the ring.
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn render(engine: &mut HexMicEngine, out: &mut [f32]) {
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn render(engine: &mut HexMicEngine, clear_voice: &mut NeuralClearVoiceChain, out: &mut [f32]) {
     if PENDING_ENGINE_SWAP.load(Ordering::Acquire)
         && let Ok(mut guard) = pending_engine_lock().try_lock()
     {
@@ -382,6 +402,9 @@ fn render(engine: &mut HexMicEngine, out: &mut [f32]) {
     }
     engine.set_dictating(dictating());
     CAPTURE_RING.pop_slice(out);
+    if CLEAR_VOICE_ENABLED.load(Ordering::Relaxed) {
+        clear_voice.process_in_place(out);
+    }
     engine.process_in_place(out);
 }
 
@@ -788,7 +811,7 @@ fn driver_candidate_paths() -> Vec<(DriverLocation, PathBuf)> {
     if let Some(home) = crate::app_paths::home_dir() {
         paths.push((
             DriverLocation::Cache,
-            home.join("Library/Caches/hex-mic/SoorMicrophone.driver"),
+            home.join("Library/Caches/soor-mic/SoorMicrophone.driver"),
         ));
     }
     paths.push((
@@ -847,7 +870,7 @@ fn select_driver_candidate(
         )),
         None if shipped => Err("Bundled SoorMicrophone.driver was not found in SOOR.app".into()),
         None => Err(
-            "SoorMicrophone.driver was not found in SOOR.app or ~/Library/Caches/hex-mic".into(),
+            "SoorMicrophone.driver was not found in SOOR.app or ~/Library/Caches/soor-mic".into(),
         ),
     }
 }
@@ -1060,7 +1083,22 @@ pub fn status() -> HexMicrophoneStatus {
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(target_os = "windows")]
+pub fn status() -> HexMicrophoneStatus {
+    let streaming = SINK_STREAMING.load(Ordering::Acquire);
+    HexMicrophoneStatus {
+        driver_bundle_installed: false,
+        driver_loaded: streaming,
+        installed_version: None,
+        bundled_version: env!("CARGO_PKG_VERSION").to_string(),
+        sink_streaming: streaming,
+        mic_in_use: false,
+        active_apps: Vec::new(),
+        action_state: current_driver_action_state(),
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 pub fn status() -> HexMicrophoneStatus {
     HexMicrophoneStatus {
         driver_bundle_installed: false,
@@ -1083,7 +1121,7 @@ pub fn host_service() {
 }
 
 fn ensure_service_started() {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     {
         if !SERVICE_HOSTED.load(Ordering::Acquire) || !crate::app_settings::hex_microphone_enabled()
         {
@@ -1096,6 +1134,8 @@ fn ensure_service_started() {
         let supervisor = macos_hal::run_sink_supervisor;
         #[cfg(target_os = "linux")]
         let supervisor = pipewire_source::run_supervisor;
+        #[cfg(target_os = "windows")]
+        let supervisor = windows_sink::run_supervisor;
         let _ = thread::Builder::new()
             .name("hex-mic-sink".to_string())
             .spawn(supervisor);
@@ -1452,6 +1492,9 @@ pub(super) mod macos_hal;
 #[cfg(target_os = "linux")]
 mod pipewire_source;
 
+#[cfg(any(target_os = "windows", test))]
+pub(super) mod windows_sink;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1712,7 +1755,7 @@ mod tests {
         let mismatch_status = HexMicrophoneStatus {
             driver_bundle_installed: true,
             driver_loaded: true,
-            installed_version: Some("1.0.0".into()),
+            installed_version: Some("0.0.1".into()),
             bundled_version: env!("CARGO_PKG_VERSION").into(),
             sink_streaming: true,
             mic_in_use: false,
@@ -1733,7 +1776,7 @@ mod tests {
     #[test]
     fn a_shipped_build_installs_only_a_valid_bundle_copy() {
         let bundle = PathBuf::from("/Applications/SOOR.app/Contents/Library/SoorMicrophone.driver");
-        let cache = PathBuf::from("/Users/example/Library/Caches/hex-mic/SoorMicrophone.driver");
+        let cache = PathBuf::from("/Users/example/Library/Caches/soor-mic/SoorMicrophone.driver");
         let select = |candidates: Vec<(DriverLocation, PathBuf, DriverCandidate)>, shipped| {
             select_driver_candidate(candidates, shipped)
         };

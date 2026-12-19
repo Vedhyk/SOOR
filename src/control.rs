@@ -744,6 +744,32 @@ pub struct StatusReport {
     /// A command for one it can't do answers `unsupported`.
     #[serde(default)]
     pub capabilities: std::collections::BTreeMap<String, bool>,
+    /// Privacy-safe local Khmer intelligence and audio diagnostics.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diagnostics: Option<KhmerDiagnosticsReport>,
+}
+
+/// Privacy-safe local Khmer intelligence and licensing diagnostics.
+/// Never records dictated text, vocabulary terms, or license keys.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KhmerDiagnosticsReport {
+    pub khmer_cleanup: bool,
+    pub khmer_formatting: bool,
+    pub learn_from_corrections: bool,
+    pub vocabulary_entries: usize,
+    pub pro_unlocked: bool,
+}
+
+impl KhmerDiagnosticsReport {
+    pub fn from_settings(settings: &crate::app_settings::AppSettings) -> Self {
+        Self {
+            khmer_cleanup: crate::labs::Feature::KhmerCleanup.on(settings),
+            khmer_formatting: crate::labs::Feature::KhmerFormatting.on(settings),
+            learn_from_corrections: settings.learn_from_corrections,
+            vocabulary_entries: settings.vocabulary.len(),
+            pro_unlocked: crate::license::current_entitlements().pro_unlocked,
+        }
+    }
 }
 
 /// `StatusReport::update` for an updater status.

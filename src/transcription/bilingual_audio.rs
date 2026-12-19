@@ -83,7 +83,7 @@ pub(super) fn sentences(samples: &[f32], offset: usize) -> Vec<Span> {
 
 // A long Khmer window can hide a shorter English phrase. Score overlapping
 // frames and combine adjacent English evidence before decoding anything.
-pub(super) fn spans(samples: &[f32], conversational: bool) -> Vec<Span> {
+pub(crate) fn spans(samples: &[f32], conversational: bool) -> Vec<Span> {
     let width = 3 * SECOND;
     if samples.len() <= width {
         return vec![(0..samples.len(), english(samples))];

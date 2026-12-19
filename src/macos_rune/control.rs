@@ -1012,6 +1012,7 @@ fn status(
         update: control::update_label(&published.update_status).into(),
         labs: crate::labs::active_names(settings),
         capabilities: crate::rune_ui::capabilities(),
+        diagnostics: Some(control::KhmerDiagnosticsReport::from_settings(settings)),
     })))
 }
 

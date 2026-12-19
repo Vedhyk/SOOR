@@ -1047,7 +1047,7 @@ const DIFFERENCES: &[(&str, Difference)] = &[
     (
         "cli_link",
         Difference::OsPattern(
-            "hex stays inside SOOR.app on macOS; the Linux and Windows installers put it on PATH",
+            "soor stays inside SOOR.app on macOS; the Linux and Windows installers put it on PATH",
         ),
     ),
 ];

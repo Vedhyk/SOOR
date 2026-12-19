@@ -197,6 +197,21 @@ pub(super) fn observation_mask() -> u64 {
     OBSERVATION_MASK
 }
 
+/// Keeps the event-tap thread at macOS User-Interactive QoS so WindowServer
+/// input callbacks are never starved behind background inference or UI work,
+/// preventing `EVENT_TAP_DISABLED_BY_TIMEOUT` stalls across other apps.
+fn elevate_tap_thread_qos() {
+    const QOS_CLASS_USER_INTERACTIVE: u32 = 0x21;
+    unsafe extern "C" {
+        fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
+    }
+    // SAFETY: Configures QoS for the current dedicated event-tap thread.
+    let status = unsafe { pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) };
+    if status != 0 {
+        tracing::debug!(status, "could not elevate event-tap thread QoS");
+    }
+}
+
 pub(super) fn run_event_tap(
     sender: Sender<ObservedInputEvent>,
     activity: InputActivity,
@@ -206,6 +221,7 @@ pub(super) fn run_event_tap(
     ready: SyncSender<Result<()>>,
     wake: ListenerWake,
 ) {
+    elevate_tap_thread_qos();
     let sink = Arc::new(InputSink::new(sender, pending, wake));
     super::secure_input::attach(&sink);
     let mut context = Box::new(EventTapContext {

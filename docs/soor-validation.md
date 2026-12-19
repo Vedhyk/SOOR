@@ -70,6 +70,33 @@ runs. Never infer regional performance from unknown accent code zero.
 The JSON records the number of test terms and aggregate scores only.
 A small group may still reveal information about a participant.
 
+## Native-speaker review and fine-tuning comparison
+
+For native-speaker corpora and candidate fine-tuned checkpoints, pass
+`--native` alongside `--split dev` or `--split holdout`. Each consented row
+must declare `"native_khmer": true`, `"reviewed": true`, an independent
+`"reviewer"` code distinct from `"speaker"`, an exact `"review_reference"`
+agreement, a `"domain"` (`conversation`, `mixed`, `name`, `address`,
+`business`, or `number`), and a `"focus"` target phrase for `name`, `address`,
+`business`, and `number` clips.
+
+Audio deduplication hashes decoded 16 kHz mono 16-bit PCM frames rather than
+container metadata, preventing retagged recordings from crossing splits. Check
+a manifest before loading any model with `--audit`:
+
+```sh
+python3 scripts/khmer_validation.py "$PRIVATE_MANIFEST" --split dev --native --audit
+python3 scripts/khmer_validation.py "$PRIVATE_MANIFEST" target/khmer/soor-khmer.gguf \
+  "$FINETUNED_MODEL" --split holdout --native --conversation --retry \
+  --output "$REPORTS/finetune-comparison.json"
+```
+
+Native reports compute `speaker_mean_cer` (equal weight per participant),
+`target_hits` / `targets` for focus phrases, and per-domain groups, while
+suppressing any subgroup with fewer than three speakers. Pass
+`--short-windows` with `--conversation` to A/B-test the previous window
+planner against the balanced 12-second quiet-cut planner.
+
 ## Controlled beta protocol
 
 Recruit willing adult speakers for private testing. Before collecting clips,

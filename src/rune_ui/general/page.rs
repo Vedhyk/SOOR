@@ -61,6 +61,8 @@ fn signature_hero(ui: &Ui, p: Paint, needs_permissions: bool) -> El {
         tr("Active engine: SOOR Signature · Selection Pill on")
     } else if ui.settings.cloud_mode {
         tr("Active engine: Cloud Scribe · Selection Pill on")
+    } else if ui.settings.smart_cleanup.hybrid_offline {
+        tr("Active engine: Hybrid Offline · Selection Pill on")
     } else {
         tr("Active engine: Local Khmer · Selection Pill on")
     };
@@ -269,7 +271,7 @@ pub(super) fn cancel_rows(ui: &Ui, p: Paint) -> (&'static str, Vec<CardRow>) {
         Some(crate::desktop::host::DesktopShortcuts::Portal(_))
     ) {
         let description =
-            tr("Bind hex dictation cancel to a key in your desktop's keyboard shortcuts");
+            tr("Bind soor dictation cancel to a key in your desktop's keyboard shortcuts");
         return (
             description,
             vec![

@@ -177,6 +177,7 @@ const RING_REPORT_INTERVAL: Duration = Duration::from_secs(60);
 
 struct IoContext {
     engine: HexMicEngine,
+    clear_voice: NeuralClearVoiceChain,
 }
 
 unsafe extern "C" fn sink_io_proc(
@@ -211,11 +212,15 @@ unsafe extern "C" fn sink_io_proc(
         unsafe { std::slice::from_raw_parts_mut(buf.m_data.cast::<f32>(), total_samples) };
 
     if channels == 1 {
-        render(&mut ctx.engine, out_slice);
+        render(&mut ctx.engine, &mut ctx.clear_voice, out_slice);
     } else {
         let mut mono_buf = [0.0_f32; 2048];
         let count = frames.min(mono_buf.len());
-        render(&mut ctx.engine, &mut mono_buf[..count]);
+        render(
+            &mut ctx.engine,
+            &mut ctx.clear_voice,
+            &mut mono_buf[..count],
+        );
         for f in 0..count {
             let s = mono_buf[f];
             for c in 0..channels {
@@ -255,6 +260,10 @@ pub(super) fn run_sink_supervisor() {
         let cfg = current_tuned_config();
         let mut io_ctx = Box::new(IoContext {
             engine: cfg.build_engine(),
+            clear_voice: NeuralClearVoiceChain::new(
+                HEX_MICROPHONE_SAMPLE_RATE,
+                ClearVoiceConfig::default(),
+            ),
         });
 
         let mut proc_id: AudioDeviceIOProcID = ptr::null_mut();

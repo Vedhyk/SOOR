@@ -140,10 +140,62 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
     let s = &ui.settings.smart_cleanup;
     let mut rows = Vec::new();
     #[cfg(target_os = "macos")]
-    rows.push(icon_toggle_row(p, "soor-antigravity", &WAVE, tr("SOOR Signature"),
-        tr("SOOR sends Khmer speech to Google for transcription. If Google is unavailable, SOOR works on your device."), ui.settings.labs.antigravity_dictation, |ui| {
-            ui.update(|s| crate::labs::Feature::AntigravityDictation.set(s, !s.labs.antigravity_dictation));
-        }).into());
+    {
+        let selected_engine = usize::from(!ui.settings.labs.antigravity_dictation);
+        let engine_labels = [tr("SOOR Signature"), tr("Offline")];
+        let engine_desc = if selected_engine == 0 {
+            tr("Live streaming Khmer and English with automatic cleanup (default).")
+        } else {
+            tr("100% on-device SOOR ASR v2 for Khmer and English. Free and unlimited.")
+        };
+        let picker = controls::segmented(
+            p,
+            "soor-khmer-engine-picker",
+            &engine_labels,
+            selected_engine,
+            |ui, idx| {
+                ui.update(|s| {
+                    s.cloud_mode = false;
+                    let signature = idx == 0;
+                    crate::labs::Feature::AntigravityDictation.set(s, signature);
+                    s.smart_cleanup.hybrid_offline = false;
+                });
+            },
+        );
+        rows.push(
+            icon_row(
+                p,
+                "soor-antigravity",
+                &WAVE,
+                tr("Khmer speech engine"),
+                Some(engine_desc),
+                picker,
+            )
+            .into(),
+        );
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        rows.push(
+            icon_row(
+                p,
+                "soor-antigravity",
+                &WAVE,
+                tr("Khmer speech engine"),
+                Some(tr(
+                    "100% on-device SOOR ASR v2 for Khmer and English. Free and unlimited.",
+                )),
+                controls::segmented(
+                    p,
+                    "soor-khmer-engine-picker",
+                    &[tr("Offline")],
+                    0,
+                    |_, _| {},
+                ),
+            )
+            .into(),
+        );
+    }
     #[cfg(target_os = "macos")]
     if ui.settings.labs.antigravity_dictation {
         if let Some(action) = crate::antigravity::setup_action() {
@@ -208,7 +260,13 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
             tr("Send Khmer shortcut audio to ElevenLabs Scribe. If unavailable, use the local model."),
             ui.settings.cloud_mode,
             |ui| {
-                ui.update(|s| { s.cloud_mode = !s.cloud_mode; if s.cloud_mode {s.labs.antigravity_dictation=false;} });
+                ui.update(|s| {
+                    s.cloud_mode = !s.cloud_mode;
+                    if s.cloud_mode {
+                        s.labs.antigravity_dictation = false;
+                        s.smart_cleanup.hybrid_offline = false;
+                    }
+                });
             },
         ).into(),
     );

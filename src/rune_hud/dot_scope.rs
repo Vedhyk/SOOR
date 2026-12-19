@@ -493,6 +493,43 @@ impl AutoLevel {
     }
 }
 
+/// Real-time microphone signal classification for floating HUD feedback and
+/// diagnostics, using the same dBFS scale and `noise_floor` as [`AutoLevel`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SignalFeedback {
+    /// Listening has just started; waiting for the first syllable.
+    Waiting,
+    /// Microphone input stayed at or below the noise floor long enough to
+    /// indicate a muted or unselected microphone.
+    NoInput,
+    /// Healthy speech level above the room noise floor.
+    Active,
+    /// Input is peaking near 0 dBFS and may distort transcription.
+    Clipping,
+}
+
+/// Minimum continuous recording duration (seconds) before silent input is
+/// flagged as [`SignalFeedback::NoInput`].
+pub const NO_INPUT_GRACE_SECS: f32 = 1.2;
+/// Loudness threshold (dBFS) above which input is considered clipping.
+pub const CLIPPING_DBFS: f32 = -3.0;
+
+/// Classifies the current microphone `loudness_db` relative to `noise_floor`
+/// and elapsed `recording_secs`.
+pub fn signal_feedback(loudness_db: f32, noise_floor: f32, recording_secs: f32) -> SignalFeedback {
+    if loudness_db >= CLIPPING_DBFS {
+        return SignalFeedback::Clipping;
+    }
+    if loudness_db > noise_floor + AUTO_ROOM_MARGIN {
+        return SignalFeedback::Active;
+    }
+    if recording_secs >= NO_INPUT_GRACE_SECS {
+        SignalFeedback::NoInput
+    } else {
+        SignalFeedback::Waiting
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -506,6 +543,18 @@ mod tests {
         assert_eq!((t.phosphor, t.shimmer_pass), (0.42, 0.55));
         assert_eq!((t.transition, t.bounce), (0.3, 0.15));
         assert_eq!(t.clamped(), t, "every default sits inside its knob");
+    }
+
+    #[test]
+    fn signal_feedback_detects_waiting_no_input_active_and_clipping() {
+        let floor = Tuning::default().noise_floor;
+        assert_eq!(signal_feedback(floor, floor, 0.4), SignalFeedback::Waiting);
+        assert_eq!(
+            signal_feedback(floor + 2.0, floor, NO_INPUT_GRACE_SECS),
+            SignalFeedback::NoInput
+        );
+        assert_eq!(signal_feedback(-32.0, floor, 0.2), SignalFeedback::Active);
+        assert_eq!(signal_feedback(-1.5, floor, 0.8), SignalFeedback::Clipping);
     }
 
     #[test]

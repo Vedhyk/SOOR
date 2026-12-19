@@ -1107,12 +1107,20 @@ impl Owner {
                 // Short taps and shortcut chords never reach the model; the
                 // stream starts with the backlog once the hold counts. Only
                 // hotkey captures stream; programmatic ones need no speed-up.
+                // Skip local Whisper prewarm and pause-chunk inference while
+                // SOOR Signature (Antigravity) owns the Khmer capture: those
+                // local chunks would be discarded and cause GPU/CPU contention.
+                #[cfg(target_os = "macos")]
+                let antigravity_owns = crate::antigravity::owns_capture();
+                #[cfg(not(target_os = "macos"))]
+                let antigravity_owns = false;
                 if matches!(
                     self.slot,
                     CaptureSlot::Recording {
                         kind: CaptureKind::Hotkey
                     }
                 ) && self.capture.is_intentional()
+                    && !antigravity_owns
                     && !crate::dictation::screen_vocabulary::awaiting_read()
                     && let Some(engine) = &self.engine
                 {

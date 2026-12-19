@@ -315,6 +315,20 @@ mod tests {
     }
 
     #[test]
+    fn cambodian_businesses_and_addresses_respect_personal_overrides() {
+        let raw = "ផ្ទេរ អេ ស៊ី លី ដា ទៅ បឹងកេងកង ភ្នំពេញ តាម ផាសអាប់។";
+        assert_eq!(
+            process(raw, &[], true, true),
+            "ផ្ទេរ ACLEDA ទៅ បឹងកេងកង ភ្នំពេញ តាម PassApp។"
+        );
+        assert_eq!(
+            process(raw, &[entry("Acleda Bank", "អេស៊ីលីដា")], true, true),
+            "ផ្ទេរ Acleda Bank ទៅ បឹងកេងកង ភ្នំពេញ តាម PassApp។"
+        );
+        assert_eq!(clean(raw, &[]), raw);
+    }
+
+    #[test]
     fn khmer_cleanup_is_opt_in() {
         let mut settings = crate::app_settings::AppSettings::default();
         let feature = crate::labs::Feature::KhmerCleanup;

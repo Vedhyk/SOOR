@@ -477,10 +477,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                 move |ui, _| {
                     let payload = khqr_copy.clone();
                     match background("soor-copy-khqr", move || {
-                        arboard::Clipboard::new()
-                            .and_then(|mut cb| cb.set_text(payload))
-                            .map(|_| "KHQR copied.")
-                            .map_err(|e| e.to_string())
+                        copy_clipboard_text(payload).map(|_| "KHQR copied.")
                     }) {
                         Ok(reply) => ui.license.copy_reply = Some(reply),
                         Err(_) => ui.license.notice = Some(tr("Could not copy KHQR.").into()),
@@ -593,9 +590,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                         };
                         match background("soor-copy-backup", move || {
                             let code = secret?;
-                            arboard::Clipboard::new()
-                                .and_then(|mut cb| cb.set_text(code))
-                                .map_err(|e| e.to_string())?;
+                            copy_clipboard_text(code)?;
                             Ok("Backup copied. Keep it private.")
                         }) {
                             Ok(reply) => ui.license.copy_reply = Some(reply),

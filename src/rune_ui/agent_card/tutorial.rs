@@ -86,7 +86,7 @@ fn step_rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
             "agent-step-install",
             1,
             true,
-            tr("hex command and skill installed"),
+            tr("soor command and skill installed"),
             (!ready.is_empty()).then(|| ready.join(", ")),
             None,
             install,
@@ -97,7 +97,7 @@ fn step_rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
             "agent-step-install",
             1,
             false,
-            tr("Install the hex command and skill"),
+            tr("Install the soor command and skill"),
             Some(tr("Lets your agent read history, meetings and settings").to_owned()),
             None,
             install,
@@ -183,7 +183,7 @@ fn done_rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
         "agent-ready",
         &rune_theme_opencode::icons::CHECK,
         &title,
-        Some(tr("hex command and skill installed")),
+        Some(tr("soor command and skill installed")),
         manage_action(p),
     );
     let pick = state.pick.unwrap_or(match state.copied {
@@ -480,8 +480,8 @@ fn pill_label(prompt: Prompt) -> &'static str {
 /// The commands a prompt has the agent run. Commands are never translated.
 const fn commands(prompt: Prompt) -> &'static [&'static str] {
     match prompt {
-        Prompt::Teach => &["hex status --json", "hex settings list --json"],
-        Prompt::Vocabulary => &["hex history --since 7d", "hex vocabulary add"],
-        Prompt::Meeting => &["hex meetings show latest"],
+        Prompt::Teach => &["soor status --json", "soor settings list --json"],
+        Prompt::Vocabulary => &["soor history --since 7d", "soor vocabulary add"],
+        Prompt::Meeting => &["soor meetings show latest"],
     }
 }

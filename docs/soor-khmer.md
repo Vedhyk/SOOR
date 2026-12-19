@@ -217,5 +217,15 @@ With **Clean up Khmer** enabled in Labs, bilingual Whisper dictation can
 retry one window per clip if decoding yields an incomplete character.
 SOOR splits near a quiet point and requires usable text from both halves.
 Short windows without enough audio on each side cannot be retried.
-This can increase latency. See the [Phase 4C measurements](soor-validation-results.md)
+This can increase latency. See the [Phase 4C measurements](soor-validation-results.md),
+[Phase 4F accuracy results](soor-model-accuracy-results.md),
 and [local comparison instructions](soor-validation.md).
+
+## Cambodian businesses and locations
+
+When **Khmer speech formatting** is enabled, built-in hints include common
+Cambodian businesses (`ABA`, `KHQR`, `ACLEDA`, `Cellcard`, `Metfone`,
+`PassApp`, `Wing`, `Smart`, `Grab`) and major locations (`ភ្នំពេញ`, `សៀមរាប`,
+`បាត់ដំបង`, `ព្រះសីហនុ`, `កំពត`, `បឹងកេងកង`, `ទួលគោក`, `សែនសុខ`).
+Hint-only entries guide decoder prompting without substituting ordinary Khmer
+words, and personal Vocabulary entries always take precedence.

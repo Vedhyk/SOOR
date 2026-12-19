@@ -93,7 +93,7 @@ pub(crate) const ADAM: Notice = Notice {
     from: "Adam",
     person: None,
     place: Some("#hex"),
-    body: "hex just typed my standup into figma",
+    body: "SOOR just typed my standup into figma",
     field: "Reply in thread",
 };
 

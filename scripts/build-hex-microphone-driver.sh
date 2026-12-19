@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_DIR="$ROOT_DIR/macos/HexMicrophoneDriver"
-OUT_DIR="${1:-$HOME/Library/Caches/hex-mic}"
+OUT_DIR="${1:-$HOME/Library/Caches/soor-mic}"
 BUNDLE_DIR="$OUT_DIR/SoorMicrophone.driver"
 VERSION="${HEX_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT_DIR/Cargo.toml" | head -1)}"
 BUILD_NUMBER="${HEX_BUILD_NUMBER:-$(printf '%s\n' "${VERSION%%-*}" | awk -F. '{ print ($1 * 10000) + ($2 * 100) + $3 }')}"

@@ -65,13 +65,30 @@ impl Entry {
 
 pub(super) fn entries(ui: &Ui, language: &str, models: &[PickerModel]) -> Vec<Entry> {
     let details = picker::benchmark_details_on(ui);
+    let has_soor_asr_v2 = language == "km"
+        && models
+            .iter()
+            .any(|(def, _)| def.id.is_custom() && def.name.eq_ignore_ascii_case("SOOR ASR v2"));
     models
         .iter()
-        .map(|(def, recommendation)| Entry {
-            recommendation: picker::shown_recommendation(*recommendation, def, language, details),
-            supports: def.supports_language(language),
-            state: state(ui, def, language),
-            def: def.clone(),
+        .map(|(def, recommendation)| {
+            let effective_rec = if has_soor_asr_v2 {
+                if def.id.is_custom() && def.name.eq_ignore_ascii_case("SOOR ASR v2") {
+                    Some(Recommendation::Recommended)
+                } else if *recommendation == Some(Recommendation::Recommended) {
+                    None
+                } else {
+                    *recommendation
+                }
+            } else {
+                *recommendation
+            };
+            Entry {
+                recommendation: picker::shown_recommendation(effective_rec, def, language, details),
+                supports: def.supports_language(language),
+                state: state(ui, def, language),
+                def: def.clone(),
+            }
         })
         .collect()
 }
@@ -109,6 +126,9 @@ const TALK_SECONDS: f32 = 30.0;
 pub(super) fn wait(def: &ModelDefinition) -> Option<f32> {
     if def.streams {
         return Some(0.0);
+    }
+    if def.id.is_custom() && def.name.eq_ignore_ascii_case("SOOR ASR v2") {
+        return Some(1.0);
     }
     def.realtime_factor().map(|factor| TALK_SECONDS / factor)
 }
@@ -234,6 +254,9 @@ pub(super) fn blurb(def: &ModelDefinition) -> &'static str {
         M::KbWhisperMedium => tr("Whisper, tuned for Swedish by its National Library"),
         M::GraniteSpeech5 => tr("IBM's model for seven languages, with punctuation"),
         M::AppleSpeech => tr("Apple's speech recognition, kept up to date by macOS"),
+        M::Custom(_) if def.name.eq_ignore_ascii_case("SOOR ASR v2") => {
+            tr("Built for Khmer and English on this device")
+        }
         M::Custom(_) => "",
     }
 }

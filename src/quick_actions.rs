@@ -1,12 +1,22 @@
 //! Free, bilingual-aware AI quick-actions (Improve Prompt, Write/Reply Email,
 //! Summarize, Rewrite, Ask) for highlighted text and voice commands.
 //!
-//! Runs only against the configured endpoint. Cloud selections require separate
-//! consent for that exact URL. Never discover providers from credentials or PATH.
+//! Uses the signed-in Google CLI (`agy` / `gemini` in non-interactive plan mode)
+//! first, then falls back to the configured `smart_cleanup` local endpoint (with
+//! loopback auto-discovery) or an explicitly approved cloud endpoint.
 
+use std::io::Read as _;
+use std::path::PathBuf;
+use std::process::Stdio;
 use std::time::Duration;
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(25);
+const LOCAL_PROBE_TIMEOUT: Duration = Duration::from_millis(250);
+const LOCAL_FALLBACK_BASES: &[&str] = &[
+    "http://127.0.0.1:11434/v1", // Ollama
+    "http://127.0.0.1:1234/v1",  // LM Studio
+    "http://127.0.0.1:8080/v1",  // llama-server
+];
 const MAX_SELECTION_CHARS: usize = 8_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,6 +104,21 @@ impl QuickAction {
         }
     }
 
+    fn agy_profile(&self) -> (&'static str, &'static str) {
+        match self {
+            Self::Proofread | Self::Rewrite | Self::Translate | Self::Summarize | Self::Explain => {
+                ("gemini-4-hydrogen-low", "low")
+            }
+            Self::WriteEmail | Self::ImprovePrompt | Self::Ask(_) | Self::Voice(_) => {
+                ("gemini-4-hydrogen-medium", "medium")
+            }
+            Self::Custom { effort, .. } => match effort {
+                crate::skills::SkillEffort::Low => ("gemini-4-hydrogen-low", "low"),
+                crate::skills::SkillEffort::Medium => ("gemini-4-hydrogen-medium", "medium"),
+            },
+        }
+    }
+
     fn build_user_prompt(&self, selection: &str) -> String {
         let clipped: String = selection.trim().chars().take(MAX_SELECTION_CHARS).collect();
         match self {
@@ -104,6 +129,14 @@ impl QuickAction {
             ),
             _ => format!("<selection>\n{}\n</selection>", clipped),
         }
+    }
+
+    fn build_cli_prompt(&self, selection: &str) -> String {
+        format!(
+            "{}\n\n{}",
+            self.system_instruction(),
+            self.build_user_prompt(selection)
+        )
     }
 }
 
@@ -174,9 +207,116 @@ pub fn run_with_timeout(
     } else {
         action
     };
-    run_cleanup_endpoint(action, selection, timeout, &settings, &endpoint)
-        .map(post_process)
-        .ok_or_else(|| "Quick Actions endpoint unavailable.".into())
+    // 1. Prefer the user's signed-in Google CLI (`agy` / `gemini`) in plan mode
+    //    (low token usage, no local LLM server required).
+    if let Some(out) = run_free_cli(action, selection, timeout) {
+        return Ok(post_process(out));
+    }
+    // 2. Fallback to the configured local endpoint (with loopback auto-discovery)
+    //    or an explicitly approved cloud endpoint.
+    run_cleanup_endpoint(action, selection, timeout, &settings, &endpoint).map(post_process)
+}
+
+fn find_cli(name: &str) -> Option<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(home) = std::env::var_os("HOME") {
+        dirs.push(PathBuf::from(home).join(".local/bin"));
+    }
+    dirs.extend([
+        PathBuf::from("/opt/homebrew/bin"),
+        PathBuf::from("/usr/local/bin"),
+        PathBuf::from("/usr/bin"),
+        PathBuf::from("/bin"),
+    ]);
+    dirs.into_iter().map(|d| d.join(name)).find(|p| p.is_file())
+}
+
+fn run_free_cli(action: &QuickAction, selection: &str, timeout: Duration) -> Option<String> {
+    let prompt = action.build_cli_prompt(selection);
+    let scratch = std::env::temp_dir().join("soor-quick-action");
+    let _ = std::fs::create_dir_all(&scratch);
+
+    #[cfg(target_os = "macos")]
+    if let Some(agy) = crate::antigravity::agy_cli() {
+        let (model, effort) = action.agy_profile();
+        if let Some(out) = exec_cli_prompt(
+            &agy,
+            &[
+                "-p",
+                &prompt,
+                "--output-format",
+                "text",
+                "--print-timeout",
+                "25s",
+                "--disable-slash-commands",
+                "--model",
+                model,
+                "--effort",
+                effort,
+            ],
+            &scratch,
+            timeout,
+        ) {
+            return Some(out);
+        }
+    }
+
+    if let Some(gemini) = find_cli("gemini")
+        && let Some(out) = exec_cli_prompt(
+            &gemini,
+            &["-p", &prompt, "--output-format", "text"],
+            &scratch,
+            timeout,
+        )
+    {
+        return Some(out);
+    }
+
+    None
+}
+
+fn exec_cli_prompt(
+    bin: &PathBuf,
+    args: &[&str],
+    cwd: &PathBuf,
+    timeout: Duration,
+) -> Option<String> {
+    let mut child = crate::desktop::background_process::command(bin)
+        .args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+
+    let start = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                if !status.success() {
+                    return None;
+                }
+                let mut stdout = child.stdout.take()?;
+                let mut buf = String::new();
+                stdout.read_to_string(&mut buf).ok()?;
+                return sanitize_response(&buf);
+            }
+            Ok(None) => {
+                if start.elapsed() >= timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return None;
+                }
+                std::thread::sleep(Duration::from_millis(40));
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
 }
 
 fn approved_endpoint(
@@ -216,24 +356,93 @@ fn run_cleanup_endpoint(
     timeout: Duration,
     settings: &crate::smart_cleanup::Settings,
     endpoint: &str,
-) -> Option<String> {
+) -> Result<String, String> {
     let model = settings.model_name();
     if model.trim().is_empty() {
-        return None;
+        return Err("No Quick Actions model is configured.".into());
     }
     let key = crate::api_key::Key::Cleanup.for_endpoint(endpoint);
     if settings.cloud && key.is_none() {
-        return None;
+        return Err("Missing API key for the configured Quick Actions cloud endpoint.".into());
     }
-    call_openai_chat(
+    let system = action.system_instruction();
+    let user = action.build_user_prompt(selection);
+    let primary = call_openai_chat(
         endpoint,
         model,
         key.as_deref(),
-        action.system_instruction(),
-        &action.build_user_prompt(selection),
+        system,
+        &user,
         timeout,
         !settings.cloud,
-    )
+    );
+    if primary.is_ok() || settings.cloud {
+        return primary;
+    }
+    // Loopback-only fallback: if the configured local server is unreachable,
+    // probe standard local OpenAI-compatible servers (Ollama, LM Studio,
+    // llama-server) and query their live `/models` list.
+    if let Some((fallback_base, fallback_model)) =
+        discover_local_server(LOCAL_FALLBACK_BASES, endpoint)
+    {
+        let fallback_endpoint = format!("{}/chat/completions", fallback_base.trim_end_matches('/'));
+        return call_openai_chat(
+            &fallback_endpoint,
+            &fallback_model,
+            None,
+            system,
+            &user,
+            timeout,
+            true,
+        );
+    }
+    primary
+}
+
+fn discover_local_server(bases: &[&str], skip_endpoint: &str) -> Option<(String, String)> {
+    let skip_base = skip_endpoint
+        .strip_suffix("/chat/completions")
+        .unwrap_or(skip_endpoint)
+        .trim_end_matches('/');
+    let agent = crate::net::loopback_agent(|c| {
+        c.max_redirects(0).timeout_global(Some(LOCAL_PROBE_TIMEOUT))
+    });
+    for base in bases {
+        let base = base.trim_end_matches('/');
+        if base == skip_base {
+            continue;
+        }
+        let models_url = format!("{base}/models");
+        let Ok(mut res) = agent.get(&models_url).call() else {
+            continue;
+        };
+        if !res.status().is_success() {
+            continue;
+        }
+        let Ok(body) = res
+            .body_mut()
+            .with_config()
+            .limit(64 * 1024)
+            .read_to_string()
+        else {
+            continue;
+        };
+        if let Some(model) = first_model_id(&body) {
+            return Some((base.to_string(), model));
+        }
+    }
+    None
+}
+
+fn first_model_id(models_json: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(models_json).ok()?;
+    let id = value["data"].as_array()?.iter().find_map(|entry| {
+        entry["id"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    })?;
+    Some(id.to_string())
 }
 
 fn call_openai_chat(
@@ -244,7 +453,7 @@ fn call_openai_chat(
     user: &str,
     timeout: Duration,
     loopback: bool,
-) -> Option<String> {
+) -> Result<String, String> {
     let configure = |c: crate::net::Config| c.max_redirects(0).timeout_global(Some(timeout));
     let agent = if loopback {
         crate::net::loopback_agent(configure)
@@ -266,19 +475,32 @@ fn call_openai_chat(
         ]
     })
     .to_string();
-    let mut res = req.send(body.as_str()).ok()?;
+    let mut res = req.send(body.as_str()).map_err(|_err| {
+        if loopback {
+            "No AI backend ready. Sign in (`agy login`) or start Ollama / LM Studio.".to_string()
+        } else {
+            format!("Could not reach Quick Actions endpoint ({endpoint}): {_err}")
+        }
+    })?;
     if !res.status().is_success() {
-        return None;
+        return Err(format!(
+            "Quick Actions endpoint returned HTTP {}.",
+            res.status().as_u16()
+        ));
     }
     let data = res
         .body_mut()
         .with_config()
         .limit(512 * 1024)
         .read_to_string()
-        .ok()?;
-    let json: serde_json::Value = serde_json::from_str(&data).ok()?;
-    let content = json["choices"][0]["message"]["content"].as_str()?;
+        .map_err(|err| format!("Failed to read Quick Actions response: {err}"))?;
+    let json: serde_json::Value = serde_json::from_str(&data)
+        .map_err(|_| "Quick Actions returned invalid JSON.".to_string())?;
+    let content = json["choices"][0]["message"]["content"]
+        .as_str()
+        .ok_or_else(|| "Quick Actions response was missing message content.".to_string())?;
     sanitize_response(content)
+        .ok_or_else(|| "Quick Actions returned an empty or unusable response.".to_string())
 }
 
 #[cfg(test)]
@@ -379,5 +601,31 @@ mod tests {
         assert!(approved_endpoint(&settings, None).is_none());
         assert!(approved_endpoint(&settings, Some("https://other.test")).is_none());
         assert_eq!(approved_endpoint(&settings, Some(&url)), Some(url));
+    }
+
+    #[test]
+    fn discovers_local_openai_models_endpoint() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 512];
+            let _ = stream.read(&mut buf);
+            let body = r#"{"data":[{"id":"qwen3-4b-local"}]}"#;
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+
+        let base = format!("http://{addr}/v1");
+        let found =
+            discover_local_server(&[base.as_str()], "http://127.0.0.1:1/v1/chat/completions");
+        server.join().unwrap();
+        assert_eq!(found, Some((base, "qwen3-4b-local".to_string())));
     }
 }

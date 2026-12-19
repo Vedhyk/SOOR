@@ -279,7 +279,7 @@ pub(in crate::rune_ui) fn search_copy(
         _ if key.starts_with("agent-prompt") => (
             crate::rune_ui::agent_card::first_row_key(ui),
             Some(tr("Use SOOR from your coding agent")),
-            Some(tr("Install the hex command and skill")),
+            Some(tr("Install the soor command and skill")),
         ),
         _ => return None,
     })

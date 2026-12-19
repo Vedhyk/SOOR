@@ -103,6 +103,8 @@ pub struct Pose {
     /// only while a field held by one end is between whole columns
     /// ([`Scope::span`]).
     pub shift: f32,
+    /// Real-time microphone signal classification while recording.
+    pub signal: super::SignalFeedback,
 }
 
 /// The end of the field that stays where it is as its width changes.
@@ -400,6 +402,8 @@ pub struct Scope {
     auto: AutoLevel,
     /// The level the voice follows, 0–1, before the gain.
     level: f32,
+    /// Most recent microphone loudness (dBFS) while recording.
+    last_loudness: f32,
     voices: [Voice; 2],
     traces: [Trace; 2],
     live: f32,
@@ -444,6 +448,7 @@ impl Scope {
             flow_turn: 0.0,
             auto: AutoLevel::default(),
             level: 0.0,
+            last_loudness: -120.0,
             voices: [Voice::default(); 2],
             traces: [
                 Trace::new([0.1, 1.7, 3.3, 4.6]),
@@ -627,6 +632,11 @@ impl Scope {
             },
             done: if self.stage == Stage::Done { 1.0 } else { 0.0 },
             shift: self.shift,
+            signal: if self.stage == Stage::Recording {
+                super::signal_feedback(self.last_loudness, self.tuning.noise_floor, self.elapsed)
+            } else {
+                super::SignalFeedback::Waiting
+            },
         }
     }
 
@@ -660,6 +670,7 @@ impl Scope {
         let tuning = self.tuning;
         let recording = self.stage == Stage::Recording && frame.visible;
         let level = if recording {
+            self.last_loudness = frame.loudness;
             self.level = if tuning.auto_level {
                 self.auto
                     .step(frame.loudness, h, tuning.auto_release, tuning.noise_floor)
@@ -668,6 +679,7 @@ impl Scope {
             };
             (self.level * tuning.gain).clamp(0.0, 1.0)
         } else {
+            self.last_loudness = -120.0;
             self.level = 0.0;
             0.0
         };

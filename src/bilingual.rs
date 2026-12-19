@@ -89,19 +89,22 @@ mod tests {
 /// profile. Explicit saved model choices continue to win on subsequent runs.
 pub(crate) fn default_model() -> crate::transcription::models::TranscriptionSelection {
     use crate::transcription::{custom_models, models};
-    for model in custom_models::imported() {
-        let definition = &model.definition;
-        if model.architecture == "whisper"
-            && definition.name.eq_ignore_ascii_case("SOOR Khmer")
-            && definition.supports_language("km")
-            && definition.supports_language("en")
-            && let models::TranscriptionModelId::Custom(id) = definition.id
-            && custom_models::usable(id)
-        {
-            return models::TranscriptionSelection {
-                model: definition.id,
-                language: "km".into(),
-            };
+    let imported = custom_models::imported();
+    for preferred in ["SOOR ASR v2", "SOOR Khmer"] {
+        for model in &imported {
+            let definition = &model.definition;
+            if model.architecture == "whisper"
+                && definition.name.eq_ignore_ascii_case(preferred)
+                && definition.supports_language("km")
+                && definition.supports_language("en")
+                && let models::TranscriptionModelId::Custom(id) = definition.id
+                && custom_models::usable(id)
+            {
+                return models::TranscriptionSelection {
+                    model: definition.id,
+                    language: "km".into(),
+                };
+            }
         }
     }
     models::recommended_selection("km")

@@ -43,6 +43,8 @@ mod stream;
 mod stream_clock;
 pub(crate) mod system_idle;
 mod transport;
+#[allow(dead_code)]
+pub(crate) mod voice_enhancer;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 pub(crate) mod voice_filter;
 #[cfg(target_os = "macos")]

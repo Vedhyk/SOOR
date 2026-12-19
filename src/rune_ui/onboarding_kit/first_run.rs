@@ -23,7 +23,7 @@ use super::flight::{Flight, caret_x, ember_tone, flicker, flying, typeset};
 use super::flows::continue_button;
 use super::hex_meter::hex_meter;
 use super::hud_stage::{flow_box, frame_slot, voice_or_idle_slot};
-use super::landing::{LEAD, arrives, keys, ready, title_font};
+use super::landing::{LEAD, arrives, keys, khmer_line_height, ready, title_font};
 use super::live::Live;
 use super::login::{self, Login, LoginCopy, login_ask};
 use super::mic_line::mic_capsule;
@@ -999,7 +999,7 @@ fn interactive_try_stage(p: Paint, s: &Onboard) -> El {
             .child(rune::icon(&crate::rune_ui::controls::soor::ANGKOR_MARK, 14.0).color(p.accent()))
             .child(
                 text("សាកនិយាយ ១៥ វិនាទី៖ «សួស្ដី team, ថ្ងៃនេះយើងមាន meeting ម៉ោង ២ ដើម្បី review design ថ្មី»")
-                    .font(p.k.ty.body.lh(19.0))
+                    .font(p.k.ty.body.lh(khmer_line_height(p.k.ty.body.size)))
                     .color(p.muted())
                     .wrap()
                     .grow(1.0)

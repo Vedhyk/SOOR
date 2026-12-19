@@ -250,6 +250,10 @@ fn update_bounds(x: f32, y: f32, w: f32, h: f32) {
     }
 }
 
+fn should_dismiss_on_release(down_in_pill: bool, up_in_pill: bool) -> bool {
+    !down_in_pill && !up_in_pill
+}
+
 fn point_inside_pill(global_x: f32, global_y_top: f32) -> bool {
     let Some(lock) = LAST_BOUNDS.get() else {
         return false;
@@ -338,9 +342,6 @@ fn visible_menu_rows(state: &PillState) -> Vec<(Option<&'static Icon>, String, Q
         }
     }
     for skill in state.skills.iter().filter(|s| s.pinned) {
-        if items.len() >= 3 {
-            break;
-        }
         if !chosen_ids.contains(&skill.id.as_str()) {
             chosen_ids.push(skill.id.as_str());
             items.push((
@@ -364,7 +365,8 @@ fn visible_menu_rows(state: &PillState) -> Vec<(Option<&'static Icon>, String, Q
 
 fn menu_height(row_count: usize) -> f32 {
     // 6px top + 28px input + rows * (28px + 2px gap) + 1px divider + 28px footer + 6px bottom
-    (76.0 + row_count as f32 * (METRICS.row_h_compact + CAPSULE.row_gap)).clamp(136.0, 376.0)
+    // + 12px breathing room so Khmer ascenders/descenders and TextInput chrome never clip the footer.
+    (88.0 + row_count as f32 * (METRICS.row_h_compact + CAPSULE.row_gap)).clamp(148.0, 400.0)
 }
 
 fn stage_size(state: &PillState, stage: &Stage) -> (f32, f32) {
@@ -372,7 +374,7 @@ fn stage_size(state: &PillState, stage: &Stage) -> (f32, f32) {
         Stage::Trigger => (TRIGGER_SIZE, TRIGGER_SIZE),
         Stage::Menu => (MENU_W, menu_height(visible_menu_rows(state).len())),
         Stage::Skills => {
-            let count = (state.skills.len() + 2).min(10);
+            let count = (state.skills.len() + built_in_menu_entries().len()).min(10);
             (MENU_W, menu_height(count))
         }
         Stage::Listening => (228.0, LOADING_H),
@@ -419,9 +421,18 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
             level: OverlayLevel::AboveOverlays,
             ..Default::default()
         })
-        .on_key(|_: &mut PillState, e: &KeyEvent, _: &mut Tx| {
+        .on_key(|s: &mut PillState, e: &KeyEvent, _: &mut Tx| {
             if matches!(e.key, Key::Escape) {
-                hide_pill();
+                match s.stage {
+                    Stage::Skills
+                    | Stage::Listening
+                    | Stage::Result { .. }
+                    | Stage::Error { .. } => {
+                        s.followup_open = false;
+                        set_stage(s, Stage::Menu);
+                    }
+                    _ => hide_pill(),
+                }
                 true
             } else {
                 false
@@ -714,15 +725,17 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .build(p.k),
                 );
             let divider = row().w_full().h(p.hair).fill(p.k.c.border_weak);
-            let mut content = col()
-                .key("pill-menu")
+            let mut list = col()
                 .gap(CAPSULE.row_gap)
-                .px(CAPSULE.row_inset)
-                .py(CAPSULE.row_inset)
-                .w(MENU_W)
-                .child(ask_row);
+                .w_full()
+                .grow(1.0)
+                .shrink()
+                .min_h(0.0)
+                .scroll(ScrollSpec {
+                    stick_bottom: false,
+                });
             for (icon, label, action) in rows {
-                content = content.child(menu_item(icon, label, action));
+                list = list.child(menu_item(icon, label, action));
             }
             let footer = row()
                 .w_full()
@@ -750,11 +763,22 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                         .on_press(move |_: &mut PillState| hide_for_app(pid))
                         .build(p.k),
                 );
-            content = content.child(divider).child(footer);
+            let content = col()
+                .key("pill-menu")
+                .gap(CAPSULE.row_gap)
+                .px(CAPSULE.row_inset)
+                .py(CAPSULE.row_inset)
+                .w(MENU_W)
+                .h(h)
+                .child(ask_row)
+                .child(list)
+                .child(divider)
+                .child(footer);
             dress_card(content, CAPSULE.radius, h).transition(panel_transition(reduced))
         }
         Stage::Skills => {
-            let count = (state.skills.len() + 2).min(10);
+            let built_ins = built_in_menu_entries();
+            let count = (state.skills.len() + built_ins.len()).min(10);
             let h = menu_height(count);
             let header = row()
                 .w_full()
@@ -788,10 +812,7 @@ fn view(state: &PillState, cx: &mut Cx<PillState>) -> El {
                     custom_action(skill),
                 ));
             }
-            for (icon, label, action) in [
-                (&ICON_RETRY, "Rewrite", QuickAction::Rewrite),
-                (&ICON_SPARKLE, "Explain", QuickAction::Explain),
-            ] {
+            for (icon, label, action) in built_ins {
                 list = list.child(menu_item(Some(icon), label.to_string(), action));
             }
             let content = col()
@@ -1111,6 +1132,7 @@ fn spawn_selection_watcher() {
             let own_pid = std::process::id() as i32;
             let mut prev_down = false;
             let mut down_pt = (0.0_f64, 0.0_f64);
+            let mut down_in_pill = false;
             let mut last_release_at: Option<Instant> = None;
             let mut last_release_pt = (0.0_f64, 0.0_f64);
 
@@ -1120,6 +1142,12 @@ fn spawn_selection_watcher() {
                 if pressed && !prev_down {
                     let pt = NSEvent::mouseLocation();
                     down_pt = (pt.x, pt.y);
+                    down_in_pill = if VISIBLE.load(Ordering::Relaxed) {
+                        let primary_h = unsafe { CGDisplayBounds(CGMainDisplayID()).size.height };
+                        point_inside_pill(pt.x as f32, (primary_h - pt.y) as f32)
+                    } else {
+                        false
+                    };
                 } else if !pressed && prev_down {
                     let pt = NSEvent::mouseLocation();
                     let release_pt = (pt.x, pt.y);
@@ -1135,7 +1163,12 @@ fn spawn_selection_watcher() {
                     last_release_at = Some(Instant::now());
                     last_release_pt = release_pt;
 
-                    if dist > 8.0 || is_double_click {
+                    if down_in_pill {
+                        // Click started inside the pill/menu: never dismiss on release
+                        // (the click handler itself may have just shrunk LAST_BOUNDS
+                        // from Menu to Loading) and never re-trigger selection polling.
+                        down_in_pill = false;
+                    } else if dist > 8.0 || is_double_click {
                         std::thread::sleep(Duration::from_millis(75));
                         if let Some((pid, app_context, primary_h, screen_bounds)) =
                             active_foreign_app_and_screen(own_pid, release_pt)
@@ -1164,7 +1197,10 @@ fn spawn_selection_watcher() {
                         let primary_h = unsafe { CGDisplayBounds(CGMainDisplayID()).size.height };
                         let global_x = release_pt.0 as f32;
                         let global_y_top = (primary_h - release_pt.1) as f32;
-                        if !point_inside_pill(global_x, global_y_top) {
+                        if should_dismiss_on_release(
+                            down_in_pill,
+                            point_inside_pill(global_x, global_y_top),
+                        ) {
                             hide_pill();
                         }
                     }
@@ -1319,6 +1355,65 @@ mod tests {
         VOICE_COMMAND_ARMED.store(true, Ordering::Release);
         assert!(!consume_voice_command("   "));
         VOICE_COMMAND_ARMED.store(false, Ordering::Release);
+    }
+
+    #[test]
+    fn click_started_inside_pill_never_dismisses_on_release() {
+        // When a row click transitions Menu -> Loading, LAST_BOUNDS shrinks before
+        // mouse-up polling runs, so up_in_pill is false even though the user clicked inside.
+        assert!(!should_dismiss_on_release(true, false));
+        assert!(!should_dismiss_on_release(true, true));
+        assert!(!should_dismiss_on_release(false, true));
+        assert!(should_dismiss_on_release(false, false));
+    }
+
+    #[test]
+    fn code_or_ai_keeps_all_pinned_skills_visible() {
+        let mk = |id: &str, name: &str, pinned: bool| crate::skills::UserSkill {
+            id: id.into(),
+            name: name.into(),
+            description: String::new(),
+            prompt: "test".into(),
+            effort: crate::skills::SkillEffort::Low,
+            pinned,
+        };
+        let state = PillState {
+            app_context: AppContext::CodeOrAi,
+            skills: vec![
+                mk("husband-to-wife", "Husband → Wife", true),
+                mk("prompt-polisher", "Prompt Polisher", true),
+                mk("telegram-reply", "Telegram Quick Reply", true),
+                mk("formal-khmer", "ភាសាផ្លូវការ · Formal Khmer", true),
+                mk("khmer-proofread", "កែអក្ខរាវិរុទ្ធ · Khmer Fix", false),
+            ],
+            ..Default::default()
+        };
+        let labels: Vec<String> = visible_menu_rows(&state)
+            .into_iter()
+            .map(|(_, label, _)| label)
+            .collect();
+        assert_eq!(labels[0], "Prompt Polisher");
+        assert_eq!(labels[1], "កែអក្ខរាវិរុទ្ធ · Khmer Fix");
+        for expected in [
+            "Husband → Wife",
+            "Telegram Quick Reply",
+            "ភាសាផ្លូវការ · Formal Khmer",
+            "Improve Prompt",
+            "Proofread",
+            "Write Email",
+            "Summarize",
+            "Translate",
+        ] {
+            assert!(
+                labels.iter().any(|l| l == expected),
+                "missing {expected} in {labels:?}"
+            );
+        }
+        assert!(menu_height(8) >= 313.0 + 12.0);
+        assert_eq!(
+            stage_size(&state, &Stage::Skills).1,
+            menu_height((state.skills.len() + built_in_menu_entries().len()).min(10))
+        );
     }
 
     #[test]

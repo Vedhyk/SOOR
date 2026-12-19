@@ -91,10 +91,10 @@ jobs:
           }
           foreach ($arch in 'x86_64', 'aarch64') {
             $label = if ($arch -eq 'x86_64') { 'x64' } else { 'arm64' }
-            $exe = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "hex-$env:HEX_VERSION-windows-$label.exe")
-            if ($exe.Count -ne 1) { throw "Expected one hex-$env:HEX_VERSION-windows-$label.exe, found $($exe.Count)." }
-            $console = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "hex-$env:HEX_VERSION-windows-$label.com")
-            if ($console.Count -ne 1) { throw "Expected one hex-$env:HEX_VERSION-windows-$label.com, found $($console.Count)." }
+            $exe = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "soor-$env:HEX_VERSION-windows-$label.exe")
+            if ($exe.Count -ne 1) { throw "Expected one soor-$env:HEX_VERSION-windows-$label.exe, found $($exe.Count)." }
+            $console = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "soor-$env:HEX_VERSION-windows-$label.com")
+            if ($console.Count -ne 1) { throw "Expected one soor-$env:HEX_VERSION-windows-$label.com, found $($console.Count)." }
             $arguments = @{
               Executable = $exe[0].FullName
               Console = $console[0].FullName
@@ -105,7 +105,7 @@ jobs:
             if ($engine) { $arguments.SignedEngineDir = $engine }
             scripts/build-windows-installer.ps1 @arguments
           }
-          Get-ChildItem $out | Where-Object { $_.Name -notlike 'hex-setup-*.exe' } | Remove-Item -Recurse -Force
+          Get-ChildItem $out | Where-Object { $_.Name -notlike 'soor-setup-*.exe' } | Remove-Item -Recurse -Force
       - id: upload
         uses: ./.github/release/upload
         with:
@@ -141,9 +141,9 @@ jobs:
       - name: Install, reinstall, install over another version, and uninstall silently
         shell: pwsh
         run: |
-          $exe = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "hex-$env:HEX_VERSION-windows-${{ matrix.label }}.exe")[0].FullName
-          $console = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "hex-$env:HEX_VERSION-windows-${{ matrix.label }}.com")[0].FullName
-          $setup = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "hex-setup-$env:HEX_VERSION-windows-${{ matrix.label }}.exe")[0].FullName
+          $exe = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "soor-$env:HEX_VERSION-windows-${{ matrix.label }}.exe")[0].FullName
+          $console = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "soor-$env:HEX_VERSION-windows-${{ matrix.label }}.com")[0].FullName
+          $setup = @(Get-ChildItem "$env:RUNNER_TEMP/in" -Recurse -Filter "soor-setup-$env:HEX_VERSION-windows-${{ matrix.label }}.exe")[0].FullName
           $arguments = @{ Installer = $setup; Executable = $exe; Console = $console; Version = $env:HEX_VERSION }
           if ($env:SIGNED_ENGINE -eq 'true') { $arguments.SignedEngine = $true }
           scripts/test-windows-installer.ps1 @arguments

@@ -221,7 +221,10 @@ unsafe extern "C" fn deliver(
     let captured_through = captured_at
         .checked_add(duration_for_frames(count, sample_rate))
         .unwrap_or(captured_at);
-    if let Ok(mut feed) = context.feed.lock()
+    // Use non-blocking `try_lock` on AVAudioEngine's real-time render thread
+    // so the tap callback can never park on a mutex. Swift's gate already
+    // serializes callbacks and installs `feed` before starting the engine.
+    if let Ok(mut feed) = context.feed.try_lock()
         && let Some(feed) = feed.as_mut()
     {
         feed.push(mono);

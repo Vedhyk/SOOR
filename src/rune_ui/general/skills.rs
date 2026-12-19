@@ -151,10 +151,7 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
                 if ui.skills.worker.is_some() {
                     return;
                 }
-                let clip = arboard::Clipboard::new()
-                    .ok()
-                    .and_then(|mut cb| cb.get_text().ok())
-                    .unwrap_or_default();
+                let clip = read_clipboard_text().unwrap_or_default();
                 if clip.trim().is_empty() {
                     ui.skills.notice =
                         Some("Copy a shared SOOR skill first, then click Paste skill.".into());
@@ -306,9 +303,7 @@ fn filtered_rows(ui: &Ui, p: Paint, query: &str) -> Vec<CardRow> {
                 move |ui, _| {
                     let md = skill_md.clone();
                     std::thread::spawn(move || {
-                        if let Ok(mut cb) = arboard::Clipboard::new() {
-                            let _ = cb.set_text(md);
-                        }
+                        write_clipboard_text(md);
                     });
                     ui.skills.notice = Some(format!(
                         "Copied \"{skill_name_copy}\" — share in Telegram or Paste skill in SOOR."

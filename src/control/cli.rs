@@ -1512,5 +1512,35 @@ mod tests {
         json.as_object_mut().unwrap().remove("labs");
         let older: StatusReport = serde_json::from_value(json).unwrap();
         assert!(older.labs.is_empty());
+        assert!(older.diagnostics.is_none());
+    }
+
+    #[test]
+    fn status_reports_privacy_safe_khmer_diagnostics() {
+        let mut settings = crate::app_settings::AppSettings::default();
+        crate::labs::Feature::KhmerCleanup.set(&mut settings, true);
+        crate::labs::Feature::KhmerFormatting.set(&mut settings, true);
+        settings
+            .vocabulary
+            .push(crate::dictation::vocabulary::VocabularyEntry {
+                term: "SecretClientName".into(),
+                sounds_like: vec!["សម្ងាត់".into()],
+            });
+        let diag = crate::control::KhmerDiagnosticsReport::from_settings(&settings);
+        assert!(diag.khmer_cleanup);
+        assert!(diag.khmer_formatting);
+        assert_eq!(diag.vocabulary_entries, 1);
+
+        let report = StatusReport {
+            diagnostics: Some(diag),
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&report).unwrap();
+        assert!(!json.contains("SecretClientName"));
+        assert!(!json.contains("សម្ងាត់"));
+
+        let text = human_status(&report);
+        assert!(text.contains("Khmer        cleanup on, formatting on,"));
+        assert!(text.contains("1 vocab"));
     }
 }

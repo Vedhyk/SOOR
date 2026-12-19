@@ -14,5 +14,7 @@
   {"category":"technical","hypothesis":"សូមផ្ញើ ភី ឌី អេហ្វ តាម តេលេក្រាម។","reference":"សូមផ្ញើ PDF តាម Telegram។"},
   {"category":"technical","hypothesis":"ពិនិត្យ អេភីអាយ និង ឃ្យូអារ។","reference":"ពិនិត្យ API និង QR។"},
   {"category":"business","hypothesis":"អេ ប៊ី អេ និង ខេអេចឃ្យូអារ","reference":"ABA និង KHQR"},
+  {"category":"business","hypothesis":"ផ្ទេរតាម អេ ស៊ី លី ដា ឬ ផាសអាប់។","reference":"ផ្ទេរតាម ACLEDA ឬ PassApp។"},
+  {"category":"business","hypothesis":"ប្រើ សែលកាត និង មិត្តហ្វូន នៅ ភ្នំពេញ។","reference":"ប្រើ Cellcard និង Metfone នៅ ភ្នំពេញ។"},
   {"category":"mixed","hypothesis":"សូមsend invoice តម្លៃ សាមសិប ដុល្លារ។","reference":"សូម send invoice តម្លៃ $30។"}
 ]
