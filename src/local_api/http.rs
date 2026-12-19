@@ -273,12 +273,16 @@ pub(super) fn read_request_until(
             host = Some(value.trim().to_owned());
         } else if name.eq_ignore_ascii_case("authorization") {
             authorization = Some(value.trim().to_owned());
-        } else if name.eq_ignore_ascii_case("x-hex-dictation-token") {
+        } else if name.eq_ignore_ascii_case("x-hex-dictation-token")
+            || name.eq_ignore_ascii_case("x-soor-dictation-token")
+        {
             if dictation_token.is_some() {
                 return Err(RequestReadError::Invalid);
             }
             dictation_token = Some(value.trim().to_owned());
-        } else if name.eq_ignore_ascii_case("x-hex-stream-token") {
+        } else if name.eq_ignore_ascii_case("x-hex-stream-token")
+            || name.eq_ignore_ascii_case("x-soor-stream-token")
+        {
             if stream_token.is_some() {
                 return Err(RequestReadError::Invalid);
             }

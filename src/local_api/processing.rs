@@ -266,8 +266,11 @@ pub(super) mod tests {
         connection
             .set_read_timeout(Some(Duration::from_secs(10)))
             .unwrap();
-        connection.write_all(request.as_bytes()).unwrap();
-        connection.write_all(body).unwrap();
+        // A gate may reject the headers immediately. Send the small test payload
+        // with them so a second write cannot race the server closing the socket.
+        connection
+            .write_all(&[request.as_bytes(), body].concat())
+            .unwrap();
         let mut response = Vec::new();
         connection.read_to_end(&mut response).unwrap();
         let response = String::from_utf8(response).unwrap();

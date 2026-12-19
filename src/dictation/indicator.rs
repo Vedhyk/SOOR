@@ -561,7 +561,14 @@ mod tests {
 
     #[test]
     fn an_island_spreads_the_field_across_it_at_the_same_spacing() {
-        let tuning = Tuning::default();
+        // Pin the geometry for the fade calculation. The denser default hits
+        // the renderer's dot budget on this island and clamps both dimensions.
+        let tuning = Tuning {
+            rows: 11.0,
+            spacing: 2.6,
+            height: 31.2,
+            ..Tuning::default()
+        };
         assert_eq!(fill_island(tuning, None), tuning);
         let island = Island {
             notch: [185.0, 32.0],
@@ -570,6 +577,9 @@ mod tests {
             top: -64.0,
             ears: false,
         };
+        let dense = fill_island(Tuning::default(), Some(island)).clamped();
+        assert!(dense.columns * dense.rows <= crate::rune_hud::dot_scope::MAX_DOTS as f32);
+        assert!(dense.width <= island.plate_width());
         let filled = fill_island(tuning, Some(island)).clamped();
         assert_eq!((filled.columns, filled.rows), (84.0, tuning.rows));
         assert_eq!(filled.width, filled.processing_width);

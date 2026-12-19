@@ -1,6 +1,7 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import SwiftUI
 
 /// Installed-app authorization. No client secret is embedded in the app.
 enum GoogleOAuth {

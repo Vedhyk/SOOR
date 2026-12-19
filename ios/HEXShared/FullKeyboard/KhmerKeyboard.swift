@@ -95,7 +95,7 @@ final class KhmerPredictor {
     private let learnedWordsKey = "soor.khmer.learnedWords.v1"
     private let learnedBigramsKey = "soor.khmer.learnedBigrams.v1"
 
-    init(defaults: UserDefaults = UserDefaults(suiteName: "group.ly.anoma.hex") ?? .standard) {
+    init(defaults: UserDefaults = UserDefaults(suiteName: "group.anomaly.hex.mobile") ?? .standard) {
         self.defaults = defaults
         loadPersistedLearning()
     }
@@ -359,4 +359,13 @@ final class KhmerPredictor {
         let prefix = String(String.UnicodeScalarView(scalars[i..<scalars.count]))
         return KhmerTailContext(previousWord: prev, activePrefix: prefix)
     }
+}
+
+@MainActor
+enum KhmerCompletions {
+    static let predictor: KhmerPredictor = {
+        let predictor = KhmerPredictor.shared
+        predictor.loadBundled()
+        return predictor
+    }()
 }
