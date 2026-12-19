@@ -1,0 +1,64 @@
+{
+  "brand": "SOOR",
+  "version": 1,
+  "defaultLocale": "km",
+  "fallbackLocale": "en",
+  "locales": ["km", "en"],
+  "tokens": {
+    "background": "#191f2a",
+    "surface": "#222938",
+    "accent": "#d4a843",
+    "textPrimary": "#f4f1ea",
+    "textMuted": "#c8c2b4"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "slug": "voice-typing",
+      "eyebrow": {
+        "km": "SOOR វាយអក្សរដោយសំឡេង",
+        "en": "SOOR Voice Typing"
+      },
+      "title": {
+        "km": "និយាយខ្មែរ បំប្លែងជាអក្សរភ្លាមៗ",
+        "en": "Speak Khmer, type it instantly"
+      },
+      "subtitle": {
+        "km": "ចាប់យកសំឡេងបានច្បាស់ និងវាយចូលគ្រប់កម្មវិធីដោយរលូន",
+        "en": "Fast, accurate Khmer and English dictation inside every app."
+      }
+    },
+    {
+      "index": 2,
+      "slug": "khmer-keyboard",
+      "eyebrow": {
+        "km": "ក្តារចុចខ្មែរ",
+        "en": "Khmer Keyboard"
+      },
+      "title": {
+        "km": "ក្តារចុចខ្មែរ និងអង់គ្លេសក្នុងតែមួយ",
+        "en": "Khmer and English in one keyboard"
+      },
+      "subtitle": {
+        "km": "ប្តូរភាសារហ័ស វាយងាយ និងភ្ជាប់សំឡេងផ្ទាល់ពីក្តារចុច",
+        "en": "Switch languages quickly and dictate directly from your keyboard."
+      }
+    },
+    {
+      "index": 3,
+      "slug": "privacy-local",
+      "eyebrow": {
+        "km": "ឯកជនភាពនៅលើឧបករណ៍",
+        "en": "Local-First Privacy"
+      },
+      "title": {
+        "km": "សំឡេងរបស់អ្នក នៅលើឧបករណ៍របស់អ្នក",
+        "en": "Your voice stays on your device"
+      },
+      "subtitle": {
+        "km": "ដំណើរការក្នុងម៉ាស៊ីន ដោយមិនចាំបាច់ផ្ញើសំឡេងទៅខាងក្រៅ",
+        "en": "Built to process speech locally with no hidden audio uploads."
+      }
+    }
+  ]
+}
