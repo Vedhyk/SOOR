@@ -185,6 +185,13 @@ androidComponents {
 }
 
 kotlin.compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+// JVM unit tests use JDK 21 so java.text.BreakIterator supports TR29 emoji grapheme clusters (JDK-8292387),
+// matching Android's ICU behavior while keeping compiled bytecode at JVM 17.
+tasks.withType<Test>().configureEach {
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    })
+}
 tasks.matching { it.name in setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle", "bundleRelease", "assembleRelease") }
     .configureEach { dependsOn(requireUploadKey) }
 tasks.matching { it.name in setOf("packagePreview", "assemblePreview") }.configureEach { dependsOn(requirePreviewKey) }
