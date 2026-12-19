@@ -1,5 +1,10 @@
 import { AgyRelayRoom } from "./agy-relay-room";
 import {
+  deriveGoogleAccountId,
+  parseAllowedClientIds,
+  verifyGoogleIdToken,
+} from "./src/agy-relay-google-auth";
+import {
   createPairingCredentials,
   isValidAccountId,
   parsePairingRequest,
@@ -12,6 +17,7 @@ export { AgyRelayRoom };
 interface Env {
   AGY_RELAY: DurableObjectNamespace;
   AGY_RELAY_SECRET?: string;
+  GOOGLE_CLIENT_IDS?: string;
 }
 
 const PAIR_HEADERS: Record<string, string> = {
@@ -19,7 +25,7 @@ const PAIR_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
@@ -78,6 +84,79 @@ export default {
 
     if (url.pathname === "/health") {
       return Response.json({ ok: true, service: "soor-agy-relay" });
+    }
+
+    if (url.pathname === "/v1/auth/config") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: PAIR_HEADERS });
+      }
+      const allowed = parseAllowedClientIds(env.GOOGLE_CLIENT_IDS);
+      return pairJson({
+        ok: true,
+        googleEnabled: allowed.length > 0,
+        relayWssUrl: `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}`,
+      });
+    }
+
+    if (url.pathname === "/v1/auth/google") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: PAIR_HEADERS });
+      }
+      if (request.method !== "POST") {
+        return pairJson(
+          { ok: false, error: "Method not allowed" },
+          405,
+          { Allow: "POST, OPTIONS" },
+        );
+      }
+      if (!allowPairRequest(request)) {
+        return pairJson(
+          { ok: false, error: "Too many sign-in attempts" },
+          429,
+          { "Retry-After": "60" },
+        );
+      }
+      if (!env.AGY_RELAY_SECRET || env.AGY_RELAY_SECRET.length < 16) {
+        return pairJson(
+          { ok: false, error: "Relay secret is not configured" },
+          503,
+        );
+      }
+      const allowedClientIds = parseAllowedClientIds(env.GOOGLE_CLIENT_IDS);
+      if (allowedClientIds.length === 0) {
+        return pairJson(
+          { ok: false, error: "Google sign-in is not configured on this relay yet" },
+          503,
+        );
+      }
+      let idToken = "";
+      try {
+        const body = (await request.json()) as { idToken?: unknown };
+        if (typeof body?.idToken === "string") {
+          idToken = body.idToken.trim();
+        }
+      } catch {
+        return pairJson({ ok: false, error: "Invalid JSON body" }, 400);
+      }
+      const identity = await verifyGoogleIdToken(idToken, { allowedClientIds });
+      if (!identity) {
+        return pairJson({ ok: false, error: "Invalid Google ID token" }, 401);
+      }
+      const account = await deriveGoogleAccountId(identity.sub);
+      const credentials = await createPairingCredentials(account, env.AGY_RELAY_SECRET);
+      if (!credentials) {
+        return pairJson({ ok: false, error: "Unable to create session credentials" }, 500);
+      }
+      return pairJson({
+        ok: true,
+        account: credentials.account,
+        token: credentials.token,
+        email: identity.email,
+        name: identity.name ?? null,
+        picture: identity.picture ?? null,
+        desktopUrl: buildRelayUrl(url, credentials.account, "desktop", credentials.token),
+        mobileUrl: buildRelayUrl(url, credentials.account, "mobile", credentials.token),
+      });
     }
 
     if (url.pathname === "/v1/pair") {

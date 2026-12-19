@@ -11,7 +11,13 @@ final class AgyRelaySettings {
         static let accountID = "soor.agyRelay.accountID"
         static let token = "soor.agyRelay.token"
         static let selectedEngine = "soor.agyRelay.selectedEngine"
+        static let userEmail = "soor.agyRelay.userEmail"
+        static let userName = "soor.agyRelay.userName"
+        static let googleClientID = "soor.agyRelay.googleClientID"
     }
+
+    static let defaultRelayWssURL = "wss://soor-agy-relay.soor-kh.workers.dev"
+    static let defaultRelayHttpsURL = "https://soor-agy-relay.soor-kh.workers.dev"
 
     private let defaults: UserDefaults
 
@@ -40,10 +46,29 @@ final class AgyRelaySettings {
         set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.token) }
     }
 
-    var selectedEngine: DictationEngine {
+    var userEmail: String {
+        get { defaults.string(forKey: Keys.userEmail) ?? "" }
+        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.userEmail) }
+    }
+
+    var userName: String {
+        get { defaults.string(forKey: Keys.userName) ?? "" }
+        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.userName) }
+    }
+
+    var googleClientID: String {
+        get { defaults.string(forKey: Keys.googleClientID) ?? "" }
+        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.googleClientID) }
+    }
+
+    var isSignedIn: Bool {
+        !userEmail.isEmpty && isPaired
+    }
+
+    var selectedEngine: AgyRelayEngine {
         get {
             guard let raw = defaults.string(forKey: Keys.selectedEngine),
-                  let engine = DictationEngine(rawValue: raw) else {
+                  let engine = AgyRelayEngine(rawValue: raw) else {
                 return .agyCli
             }
             return engine
@@ -64,10 +89,12 @@ final class AgyRelaySettings {
         return url.lowercased().hasPrefix("wss://")
     }
 
-    /// Removes stored relay pairing credentials while keeping the user's selected engine intact.
+    /// Removes stored relay pairing credentials and Google account info while keeping engine choice intact.
     func clearPairing() {
         defaults.removeObject(forKey: Keys.relayBaseWssURL)
         defaults.removeObject(forKey: Keys.accountID)
         defaults.removeObject(forKey: Keys.token)
+        defaults.removeObject(forKey: Keys.userEmail)
+        defaults.removeObject(forKey: Keys.userName)
     }
 }

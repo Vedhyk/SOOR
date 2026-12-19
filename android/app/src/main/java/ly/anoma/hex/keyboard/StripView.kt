@@ -135,6 +135,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         // Everything centres on the line Gboard's toolbar icons sit on, a little above the middle.
         setPadding(0, 0, 0, (stripHeight - 2 * centre).coerceAtLeast(0))
         clipChildren = false
+        clipToPadding = false
 
         statusText.apply {
             useInter(500); setTextColor(quiet); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f); maxLines = 1; ellipsize = TextUtils.TruncateAt.END

@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// Clean, zero-jargon dictation connection card styled with `HexTheme` tokens.
-/// Hides engine plumbing (relay URLs, account IDs, tokens) inside an optional
-/// `Advanced` disclosure group so regular users only see plain SOOR status.
+/// Shows a one-tap "Sign in with Google" entry (opening `SoorLoginView`) and
+/// hides manual connection fields inside a collapsed disclosure group.
 struct AgyRelaySettingsSection: View {
     @ObservedObject var bridge: AgyRelayBridge
+    @State private var showLoginSheet = false
     @State private var showAdvanced = false
+
+    private let settings = AgyRelaySettings()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -22,16 +25,38 @@ struct AgyRelaySettingsSection: View {
                 statusPill
             }
 
+            Button {
+                showLoginSheet = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: settings.isSignedIn ? "person.crop.circle.fill" : "g.circle.fill")
+                        .font(.body)
+                    Text(settings.isSignedIn ? settings.userEmail : "Continue with Google")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                }
+                .foregroundStyle(settings.isSignedIn ? HexTheme.textBase : HexTheme.obsidianInk)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    settings.isSignedIn ? HexTheme.ink850 : HexTheme.angkorGold,
+                    in: RoundedRectangle(cornerRadius: HexTheme.controlRadius)
+                )
+            }
+
             Divider()
                 .overlay(HexTheme.borderWeak)
 
             Menu {
-                ForEach(DictationEngine.allCases) { engine in
+                ForEach(AgyRelayEngine.allCases) { engine in
                     Button {
-                        bridge.settings.selectedEngine = engine
+                        bridge.selectedEngine = engine
                         bridge.resolveEffectiveEngine(fallback: nil)
                     } label: {
-                        if bridge.settings.selectedEngine == engine {
+                        if bridge.selectedEngine == engine {
                             Label(friendlyName(for: engine), systemImage: "checkmark")
                         } else {
                             Text(friendlyName(for: engine))
@@ -44,7 +69,7 @@ struct AgyRelaySettingsSection: View {
                         .font(.subheadline)
                         .foregroundStyle(HexTheme.textMuted)
                     Spacer()
-                    Text(friendlyName(for: bridge.settings.selectedEngine))
+                    Text(friendlyName(for: bridge.selectedEngine))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(HexTheme.textBase)
                     Image(systemName: "chevron.up.chevron.down")
@@ -60,15 +85,15 @@ struct AgyRelaySettingsSection: View {
                 )
             }
 
-            if bridge.status == .signInRequired {
-                Text("Sign in to SOOR on your computer to continue.")
+            if bridge.status == .signInRequired && !settings.isSignedIn {
+                Text("Sign in with Google on your phone and computer to sync voice typing.")
                     .font(.footnote)
-                    .foregroundStyle(HexTheme.danger)
+                    .foregroundStyle(HexTheme.textMuted)
             }
 
             DisclosureGroup("Connection", isExpanded: $showAdvanced) {
                 VStack(alignment: .leading, spacing: 10) {
-                    TextField("Server address", text: $bridge.settings.relayBaseWssURL)
+                    TextField("Server address", text: $bridge.relayBaseWssURL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.footnote.monospaced())
@@ -76,7 +101,7 @@ struct AgyRelaySettingsSection: View {
                         .padding(10)
                         .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
 
-                    TextField("Account", text: $bridge.settings.accountID)
+                    TextField("Account", text: $bridge.accountID)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.footnote.monospaced())
@@ -84,7 +109,7 @@ struct AgyRelaySettingsSection: View {
                         .padding(10)
                         .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
 
-                    SecureField("Passcode", text: $bridge.settings.token)
+                    SecureField("Passcode", text: $bridge.token)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.footnote.monospaced())
@@ -131,9 +156,12 @@ struct AgyRelaySettingsSection: View {
             RoundedRectangle(cornerRadius: HexTheme.cardRadius)
                 .stroke(HexTheme.borderWeak, lineWidth: 1)
         )
+        .sheet(isPresented: $showLoginSheet) {
+            SoorLoginView(bridge: bridge)
+        }
     }
 
-    private func friendlyName(for engine: DictationEngine) -> String {
+    private func friendlyName(for engine: AgyRelayEngine) -> String {
         switch engine {
         case .agyCli: "Automatic"
         case .localKhmerOnnx: "Khmer offline"
@@ -147,7 +175,7 @@ struct AgyRelaySettingsSection: View {
         switch bridge.status {
         case .ready, .recording, .finishing: "Ready in every app"
         case .desktopOffline: "Uses offline model when away"
-        case .signInRequired: "Sign in needed on your computer"
+        case .signInRequired: "Sign in to connect your computer"
         }
     }
 
@@ -156,7 +184,7 @@ struct AgyRelaySettingsSection: View {
             switch bridge.status {
             case .ready, .recording, .finishing: HexTheme.success
             case .desktopOffline: HexTheme.textMuted
-            case .signInRequired: HexTheme.danger
+            case .signInRequired: HexTheme.angkorGold
             }
         }()
         let label: String = {

@@ -232,6 +232,15 @@ struct FullKeyboardSnapshotStage: View {
             case "accents": "한"
             default: "10분 늦어요. "
             }
+        case .khmer:
+            return switch state {
+            case "inserted": "សួស្តី បង! ខ្ញុំកំពុងធ្វើដំណើរទៅផ្ទះ។"
+            case "numbers": "ម៉ោង ៧:៣០"
+            case "shift": "សួស្តី។ "
+            case "typing": "ខ្ញុំកំពុងធ"
+            case "accents": "អ"
+            default: "សួស្តី "
+            }
         case .english:
             break
         }

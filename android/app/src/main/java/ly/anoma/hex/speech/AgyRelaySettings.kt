@@ -27,6 +27,21 @@ internal class AgyRelaySettings(context: Context) {
             prefs.edit().putString(KEY_TOKEN, value.trim()).apply()
         }
 
+    var userEmail: String
+        get() = prefs.getString(KEY_USER_EMAIL, "").orEmpty().trim()
+        set(value) {
+            prefs.edit().putString(KEY_USER_EMAIL, value.trim()).apply()
+        }
+
+    var userName: String
+        get() = prefs.getString(KEY_USER_NAME, "").orEmpty().trim()
+        set(value) {
+            prefs.edit().putString(KEY_USER_NAME, value.trim()).apply()
+        }
+
+    val isSignedIn: Boolean
+        get() = userEmail.isNotBlank() && isPaired()
+
     var selectedEngine: DictationEngine
         get() = DictationEngine.fromId(prefs.getString(KEY_SELECTED_ENGINE, DictationEngine.DEFAULT.id))
         set(value) {
@@ -49,15 +64,21 @@ internal class AgyRelaySettings(context: Context) {
             .remove(KEY_RELAY_BASE_WSS_URL)
             .remove(KEY_ACCOUNT_ID)
             .remove(KEY_TOKEN)
+            .remove(KEY_USER_EMAIL)
+            .remove(KEY_USER_NAME)
             .apply()
     }
 
     companion object {
         const val PREFS_NAME = "soor_agy_relay"
+        const val DEFAULT_RELAY_WSS_URL = "wss://soor-agy-relay.soor-kh.workers.dev"
+        const val DEFAULT_RELAY_HTTPS_URL = "https://soor-agy-relay.soor-kh.workers.dev"
         private const val WSS_SCHEME = "wss://"
         private const val KEY_RELAY_BASE_WSS_URL = "relay_base_wss_url"
         private const val KEY_ACCOUNT_ID = "account_id"
         private const val KEY_TOKEN = "token"
+        private const val KEY_USER_EMAIL = "user_email"
+        private const val KEY_USER_NAME = "user_name"
         private const val KEY_SELECTED_ENGINE = "selected_engine"
     }
 }
