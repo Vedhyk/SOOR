@@ -332,15 +332,27 @@ mod tests {
             ),
             language: "en".into(),
         };
-        let (sender, answer) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = sender.send(retranscribe(&recording, selection));
-        });
-        let answered = answer.recv_timeout(Duration::from_secs(60));
+        let run = || {
+            let (sender, answer) = std::sync::mpsc::channel();
+            let recording = recording.clone();
+            let selection = selection.clone();
+            std::thread::spawn(move || {
+                let _ = sender.send(retranscribe(&recording, selection));
+            });
+            answer
+                .recv_timeout(Duration::from_secs(60))
+                .expect("Transcribe again never answered")
+        };
+        // Digital silence finishes without needing a model. Real speech must
+        // still exercise the missing-model error and shut down its worker.
+        assert_eq!(run(), Ok(String::new()));
+        fs::write(
+            &recording,
+            include_bytes!("../../tests/fixtures/vocabulary/audio/term-hex-1.wav"),
+        )
+        .unwrap();
+        let answered = run();
         let _ = fs::remove_dir_all(&directory);
-        assert!(
-            answered.expect("Transcribe again never answered").is_err(),
-            "a missing model cannot transcribe"
-        );
+        assert!(answered.is_err(), "a missing model cannot transcribe");
     }
 }
