@@ -108,7 +108,7 @@ pub fn start_virtual_sink() -> Result<WindowsVirtualSink, String> {
     let stream = match supported.sample_format() {
         SampleFormat::F32 => device
             .build_output_stream(
-                &config,
+                config,
                 move |data: &mut [f32], _| {
                     fill_interleaved_f32(&mut engine, &mut clear_voice, channels, data);
                 },
@@ -118,7 +118,7 @@ pub fn start_virtual_sink() -> Result<WindowsVirtualSink, String> {
             .map_err(|err| format!("failed to build f32 output stream: {err}"))?,
         SampleFormat::I16 => device
             .build_output_stream(
-                &config,
+                config,
                 move |data: &mut [i16], _| {
                     fill_interleaved_i16(&mut engine, &mut clear_voice, channels, data);
                 },
