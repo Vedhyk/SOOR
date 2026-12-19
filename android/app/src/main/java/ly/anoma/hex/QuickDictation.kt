@@ -1,6 +1,7 @@
 package ly.anoma.hex
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.ClipboardManager
@@ -96,6 +97,7 @@ class QuickDictationTile : TileService() {
         if (isLocked) unlockAndRun(::open) else open()
     }
 
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun open() {
         val intent = Intent(this, QuickDictationActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

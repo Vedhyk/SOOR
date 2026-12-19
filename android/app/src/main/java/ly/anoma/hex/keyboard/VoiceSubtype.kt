@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
+import androidx.annotation.RequiresApi
 import ly.anoma.hex.R
 
 /** Labs › Keyboard › Voice-only mode: a "voice" subtype other keyboards switch to for dictation alone.
@@ -58,12 +59,14 @@ internal object VoiceOnly {
     }
 
     /** Android 14's explicit list: Hex's full keyboard subtype and the voice subtype, or the implicit set. */
+    @RequiresApi(34)
     private fun setExplicitlyEnabled(context: Context, enabled: Boolean) {
         if (!enabled) { setExplicit(context, intArrayOf()); return }
         val manager = context.getSystemService(InputMethodManager::class.java) ?: return
         setExplicit(context, enabledSubtypes(manager, context) ?: return)
     }
 
+    @RequiresApi(34)
     private fun setExplicit(context: Context, hashes: IntArray) {
         val manager = context.getSystemService(InputMethodManager::class.java) ?: return
         try {

@@ -17,7 +17,7 @@ final class AgyRelayBridge: ObservableObject {
         didSet { settings.token = token }
     }
 
-    @Published var selectedEngine: DictationEngine {
+    @Published var selectedEngine: AgyRelayEngine {
         didSet {
             settings.selectedEngine = selectedEngine
             refreshEffectiveEngine()
@@ -29,9 +29,9 @@ final class AgyRelayBridge: ObservableObject {
     @Published private(set) var liveText: String = ""
     @Published private(set) var finalText: String = ""
     @Published private(set) var lastError: String?
-    @Published private(set) var effectiveEngine: DictationEngine?
+    @Published private(set) var effectiveEngine: AgyRelayEngine?
 
-    var downloadedFallback: DictationEngine? {
+    var downloadedFallback: AgyRelayEngine? {
         didSet { refreshEffectiveEngine() }
     }
 
@@ -45,7 +45,7 @@ final class AgyRelayBridge: ObservableObject {
     init(
         settings: AgyRelaySettings = AgyRelaySettings(),
         client: AgyRelayClient = AgyRelayClient(),
-        downloadedFallback: DictationEngine? = nil
+        downloadedFallback: AgyRelayEngine? = nil
     ) {
         self.settings = settings
         self.client = client
@@ -149,7 +149,7 @@ final class AgyRelayBridge: ObservableObject {
     /// When the selected engine is `agyCli` and the paired desktop is offline, this returns
     /// the downloaded fallback engine if one is configured.
     @discardableResult
-    func resolveEffectiveEngine(fallback: DictationEngine? = nil) -> DictationEngine? {
+    func resolveEffectiveEngine(fallback: AgyRelayEngine? = nil) -> AgyRelayEngine? {
         let resolved = AgyRelayRouting.effectiveEngine(
             selected: selectedEngine,
             relayStatus: status,

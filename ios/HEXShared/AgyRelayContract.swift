@@ -4,14 +4,14 @@ import Foundation
 /// `agyCli` is the default engine, routed to the user's paired desktop SOOR bridge
 /// via the Cloudflare Worker + Durable Object WebSocket relay (`site/agy-relay-worker.ts`).
 /// Downloadable local models stay selectable and act as offline fallbacks.
-enum DictationEngine: String, CaseIterable, Codable, Identifiable {
+enum AgyRelayEngine: String, CaseIterable, Codable, Identifiable {
     case agyCli = "agy-cli"
     case localKhmerOnnx = "local-khmer-onnx"
     case localWhisper = "local-whisper"
     case localParakeet = "local-parakeet"
     case cloudflareWhisper = "cf-whisper"
 
-    static let `default`: DictationEngine = .agyCli
+    static let `default`: AgyRelayEngine = .agyCli
 
     var id: String { rawValue }
 
@@ -60,10 +60,10 @@ enum AgyRelayRouting {
     /// Uses `agyCli` when the paired desktop is ready; otherwise uses the user's
     /// downloaded local fallback if available.
     static func effectiveEngine(
-        selected: DictationEngine,
+        selected: AgyRelayEngine,
         relayStatus: AgyRelayStatus,
-        downloadedFallback: DictationEngine?
-    ) -> DictationEngine? {
+        downloadedFallback: AgyRelayEngine?
+    ) -> AgyRelayEngine? {
         guard selected == .agyCli else { return selected }
         if relayStatus == .ready || relayStatus == .recording {
             return .agyCli

@@ -2,6 +2,7 @@ import Foundation
 
 /// Lightweight WebSocket client for the SOOR Cloudflare Worker AGY relay (`site/agy-relay-worker.ts`).
 /// Zero external dependencies — works inside both `HEXMobile` and `HEXKeyboard` (with Full Access).
+@MainActor
 final class AgyRelayClient {
     enum Event {
         case status(AgyRelayStatus)
@@ -55,7 +56,8 @@ final class AgyRelayClient {
     func sendAudio(_ pcm: Data) {
         guard !pcm.isEmpty, pcm.count <= 65_536, let task else { return }
         task.send(.data(pcm)) { [weak self] error in
-            if error != nil {
+            guard error != nil else { return }
+            Task { @MainActor [weak self] in
                 self?.onEvent?(.disconnected)
             }
         }
@@ -68,7 +70,8 @@ final class AgyRelayClient {
             return
         }
         task.send(.string(text)) { [weak self] error in
-            if error != nil {
+            guard error != nil else { return }
+            Task { @MainActor [weak self] in
                 self?.onEvent?(.disconnected)
             }
         }
@@ -77,15 +80,17 @@ final class AgyRelayClient {
     private func receiveNext() {
         guard let task else { return }
         task.receive { [weak self] result in
-            guard let self else { return }
-            switch result {
-            case .failure:
-                self.onEvent?(.disconnected)
-            case .success(.string(let text)):
-                self.handleText(text)
-                self.receiveNext()
-            case .success:
-                self.receiveNext()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                switch result {
+                case .failure:
+                    self.onEvent?(.disconnected)
+                case .success(.string(let text)):
+                    self.handleText(text)
+                    self.receiveNext()
+                case .success:
+                    self.receiveNext()
+                }
             }
         }
     }

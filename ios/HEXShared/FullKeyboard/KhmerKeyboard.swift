@@ -45,6 +45,7 @@ struct KhmerTailContext: Equatable {
 }
 
 /// Zero-space Khmer prefix, tail-segmentation, and bigram next-word predictor.
+@MainActor
 final class KhmerPredictor {
     static let shared = KhmerPredictor()
 
@@ -311,7 +312,25 @@ final class KhmerPredictor {
         return nil
     }
 
+    private func isKhmerContinuation(_ scalar: UnicodeScalar) -> Bool {
+        // Coeng (U+17D2), dependent vowels (U+17B6..U+17C5), and signs (U+17C6..U+17D1, U+17D3).
+        let v = scalar.value
+        return v >= 0x17B6 && v <= 0x17D3
+    }
+
+    private func isValidKhmerBoundary(in scalars: [UnicodeScalar], at index: Int) -> Bool {
+        guard index > 0 && index < scalars.count else { return true }
+        // Never split immediately after coeng (U+17D2, attaching the trailing consonant)
+        // or right before a KCC continuation scalar.
+        if scalars[index - 1].value == 0x17D2 { return false }
+        if isKhmerContinuation(scalars[index]) { return false }
+        return true
+    }
+
     private func findSpacelessSplit(in run: String, vocab: Set<String>) -> KhmerTailContext? {
+        // If the full run is already a known word, keep it intact as activePrefix.
+        if vocab.contains(run) { return nil }
+
         // Greedy forward longest-match segmentation (classic Khmer word-break pattern):
         // consumes complete known words from the left while leaving the active prefix at the tail.
         let scalars = Array(run.unicodeScalars)
@@ -324,9 +343,9 @@ final class KhmerPredictor {
             var matched: Int?
             if maxLen >= 1 {
                 for len in stride(from: maxLen, through: 1, by: -1) {
+                    guard isValidKhmerBoundary(in: scalars, at: i + len) else { continue }
                     let word = String(String.UnicodeScalarView(scalars[i..<(i + len)]))
                     if vocab.contains(word) {
-                        // Prefer skipping 1-scalar matches unless no longer word starts inside the rest.
                         matched = len
                         lastWord = word
                         break

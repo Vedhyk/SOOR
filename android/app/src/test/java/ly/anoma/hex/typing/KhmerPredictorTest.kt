@@ -88,4 +88,25 @@ class KhmerPredictorTest {
         assertEquals("រៀបចំ", reader.suggest(prefix = "", previousWord = "ខ្ញុំ").firstOrNull())
         assertEquals("រៀបចំ", reader.suggest(prefix = "រៀ", previousWord = "ខ្ញុំ").firstOrNull())
     }
+
+    @Test
+    fun doesNotSplitKnownWordsOrBreakKhmerClusters() {
+        val predictor = KhmerPredictor()
+        predictor.loadFromTsv(
+            """
+            កម្ពុជា	5000
+            """.trimIndent()
+        )
+
+        // Known whole words must not be split into a broken tail.
+        assertEquals(KhmerTailContext(previousWord = null, activePrefix = "សួស្តី"), predictor.segmentTail("សួស្តី"))
+        assertEquals(KhmerTailContext(previousWord = null, activePrefix = "កម្ពុជា"), predictor.segmentTail("កម្ពុជា"))
+
+        // Must not split right before a dependent vowel or coeng sign.
+        assertEquals(KhmerTailContext(previousWord = null, activePrefix = "បងា"), predictor.segmentTail("បងា"))
+        assertEquals(KhmerTailContext(previousWord = null, activePrefix = "បង្ក"), predictor.segmentTail("បង្ក"))
+
+        // Valid cluster boundary split still works ("ខ្ញុំស្រ" -> "ខ្ញុំ" + "ស្រ").
+        assertEquals(KhmerTailContext(previousWord = "ខ្ញុំ", activePrefix = "ស្រ"), predictor.segmentTail("ខ្ញុំស្រ"))
+    }
 }

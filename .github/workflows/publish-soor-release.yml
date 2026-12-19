@@ -46,13 +46,27 @@ jobs:
             -name 'soor-*-linux-arm64' \
           \) -exec cp -f {} "$RUNNER_TEMP/upload/" \;
           echo "=== FILES TO UPLOAD ==="
-          ls -lh "$RUNNER_TEMP/upload/"
           cd "$RUNNER_TEMP/upload"
-          gh release upload "$TAG" * -R mengkhy/soor-releases --clobber
+          set -- *
+          if [ ! -e "$1" ]; then
+            echo "ERROR: no matching release artifacts found to upload" >&2
+            exit 1
+          fi
+          sha256sum "$@" > SHA256SUMS
+          ls -lh "$RUNNER_TEMP/upload/"
+          gh release upload "$TAG" "$@" SHA256SUMS -R mengkhy/soor-releases
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          {
+            printf 'SOOR %s — Bilingual Khmer & English desktop voice keyboard.\n\n' "$TAG"
+            for dmg in *.dmg; do
+              if [ -e "$dmg" ]; then
+                printf -- '- **macOS (Apple Silicon):** `%s`\n' "$dmg"
+                break
+              fi
+            done
+            printf -- '- **Windows (x64 & ARM64):** `soor-setup-1.0.0-windows-x64.exe`, `soor-setup-1.0.0-windows-arm64.exe` (plus standalone `.exe` / `.com`)\n'
+            printf -- '- **Linux (x64 & ARM64):** `soor-1.0.0-linux-x64.deb`, `soor-1.0.0-linux-x64.rpm`, `soor-1.0.0-linux-arm64.deb`, `soor-1.0.0-linux-arm64.rpm` (plus standalone binaries)\n'
+          } > "$notes_file"
           gh release edit "$TAG" -R mengkhy/soor-releases \
             --title "SOOR $TAG" \
-            --notes "SOOR $TAG — Bilingual Khmer & English desktop voice keyboard.
-
-          - **macOS (Apple Silicon):** \`SOOR-1.0.0-macos-arm64.dmg\`
-          - **Windows (x64 & ARM64):** \`soor-setup-1.0.0-windows-x64.exe\`, \`soor-setup-1.0.0-windows-arm64.exe\` (plus standalone \`.exe\` / \`.com\`)
-          - **Linux (x64 & ARM64):** \`soor-1.0.0-linux-x64.deb\`, \`soor-1.0.0-linux-x64.rpm\`, \`soor-1.0.0-linux-arm64.deb\`, \`soor-1.0.0-linux-arm64.rpm\` (plus standalone binaries)"
+            --notes-file "$notes_file"

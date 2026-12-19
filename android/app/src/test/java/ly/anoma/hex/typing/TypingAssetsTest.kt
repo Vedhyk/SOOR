@@ -10,7 +10,7 @@ class TypingAssetsTest {
     @Test fun everyMappedTypingFileIsStoredUncompressed() {
         val line = File("build.gradle.kts").readLines().single { "noCompress" in it }
         val stored = Regex("\"([a-z0-9]+)\"").findAll(line).map { it.groupValues[1] }.toSet()
-        val read = setOf("never-suggest.tsv", "SHA256SUMS") // Streamed with open(), or not read at all.
+        val read = setOf("never-suggest.tsv", "SHA256SUMS", "km.freq.tsv", "km.freq.LICENSE") // Streamed with open(), or not read at all.
         val mapped = File("src/main/assets/typing").listFiles().orEmpty().map { it.name }.filter { it !in read }
         assertTrue(mapped.isNotEmpty())
         for (name in mapped) assertTrue("$name would be compressed; add its extension to noCompress",

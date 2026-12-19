@@ -1,6 +1,4 @@
-//! French (fr) interface strings; not yet reviewed by a native speaker.
-//! Terms: dictation is "dictée", shortcut "raccourci", vocabulary
-//! "vocabulaire", Settings "Réglages", and meetings "réunions".
+//! French (fr) interface strings (not yet reviewed by a native speaker): dictation "dictée", shortcut "raccourci", vocabulary "vocabulaire", Settings "Réglages", meetings "réunions".
 
 use std::{collections::HashMap, sync::OnceLock};
 
@@ -1498,10 +1496,7 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Also stop an offered or by-hand call recording 30 s after its call app leaves the microphone, even with Stop when the call ends off", "Arrête aussi un enregistrement lancé depuis une proposition ou à la main 30 s après que son app d'appel libère le micro, même avec « Arrêter à la fin de l'appel » désactivé"),
     ("Meeting status in the API", "État des réunions dans l'API"),
     ("Apps that use SOOR's local API can read a recording meeting's microphone and system audio levels, and how far its transcript has got", "Les apps qui utilisent l'API locale de SOOR peuvent lire les niveaux du micro et du son du système d'une réunion en cours d'enregistrement, et l'avancement de sa transcription"),
-    ("Suggested", "Suggestions"),
-    ("Recent", "Récents"),
-    ("Search sessions…", "Rechercher des sessions…"),
-    ("Clear voice", "Voix claire"),
-    ("Cuts fan hum, hiss, and keyboard clicks on SOOR Microphone", "Réduit le ronronnement du ventilateur, le souffle et les clics du clavier sur SOOR Microphone"),
-    ("Khmer shortcut", "Raccourci khmer"),
+    ("Suggested", "Suggestions"), ("Recent", "Récents"),
+    ("Search sessions…", "Rechercher des sessions…"), ("Clear voice", "Voix claire"),
+    ("Cuts fan hum, hiss, and keyboard clicks on SOOR Microphone", "Réduit le ronronnement du ventilateur, le souffle et les clics du clavier sur SOOR Microphone"), ("Khmer shortcut", "Raccourci khmer"),
 ];

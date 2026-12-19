@@ -1,6 +1,4 @@
-//! Brazilian Portuguese (pt-BR) interface strings; not yet reviewed by a
-//! native speaker. Terms: dictation is "ditado", vocabulary "vocabulário",
-//! replacements "substituições", and meetings "reuniões".
+//! Brazilian Portuguese (pt-BR) interface strings (not yet reviewed by a native speaker): dictation "ditado", vocabulary "vocabulário", replacements "substituições", meetings "reuniões".
 
 use std::{collections::HashMap, sync::OnceLock};
 
@@ -1498,10 +1496,7 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Also stop an offered or by-hand call recording 30 s after its call app leaves the microphone, even with Stop when the call ends off", "Também para uma gravação iniciada por oferta ou à mão 30 s depois que o app da chamada deixa o microfone, mesmo com «Parar quando a chamada terminar» desligado"),
     ("Meeting status in the API", "Estado da reunião na API"),
     ("Apps that use SOOR's local API can read a recording meeting's microphone and system audio levels, and how far its transcript has got", "Apps que usam a API local do SOOR podem ler os níveis do microfone e do áudio do sistema de uma reunião em gravação, e quanto da transcrição já foi feito"),
-    ("Suggested", "Sugestões"),
-    ("Recent", "Recentes"),
-    ("Search sessions…", "Buscar sessões…"),
-    ("Clear voice", "Voz clara"),
-    ("Cuts fan hum, hiss, and keyboard clicks on SOOR Microphone", "Reduz o zumbido do ventilador, o chiado e os cliques do teclado no SOOR Microphone"),
-    ("Khmer shortcut", "Atalho de khmer"),
+    ("Suggested", "Sugestões"), ("Recent", "Recentes"),
+    ("Search sessions…", "Buscar sessões…"), ("Clear voice", "Voz clara"),
+    ("Cuts fan hum, hiss, and keyboard clicks on SOOR Microphone", "Reduz o zumbido do ventilador, o chiado e os cliques do teclado no SOOR Microphone"), ("Khmer shortcut", "Atalho de khmer"),
 ];

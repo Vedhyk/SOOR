@@ -1,6 +1,7 @@
 package ly.anoma.hex.keyboard
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.ClipboardManager
 import android.content.Context
@@ -474,6 +475,7 @@ class HexKeyboard : InputMethodService() {
         inlineGeneration++
         view?.inlineSuggestions(emptyList(), emptyList())
     }
+    @SuppressLint("RestrictedApi")
     override fun onCreateInlineSuggestionsRequest(uiExtras: Bundle): InlineSuggestionsRequest? {
         // The voice-only bar has no strip to show chips in: asking would put Android in inline mode
         // where nothing shows them, so the system's own autofill UI would never appear either.
@@ -487,9 +489,7 @@ class HexKeyboard : InputMethodService() {
         // UiVersions they know; its text follows the strip's. The chip's background is set too,
         // tinted with the key colour: left out, the service draws its own white pill, and the
         // strip's light dark-mode text on it was unreadable (#2888).
-        val chip = ViewStyle.Builder().setBackground(
-            Icon.createWithResource(this, R.drawable.autofill_chip).setTint(getColor(R.color.key)))
-            .build()
+        val chip = ViewStyle.Builder().setBackgroundColor(getColor(R.color.key)).build()
         val style = InlineSuggestionUi.newStyleBuilder()
             .setChipStyle(chip)
             .setTitleStyle(TextViewStyle.Builder().setTextColor(getColor(R.color.ink))

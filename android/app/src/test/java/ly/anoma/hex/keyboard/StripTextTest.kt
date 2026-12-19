@@ -201,10 +201,10 @@ class StripTextTest {
         val done = Diagnostics.Speed.Done(listOf(run(1, top), run(2, top.copy(cpuset = "/foreground"))), 11.0)
         val steady = Diagnostics.Speed.Done(listOf(run(1, top, 0), run(2, top, 0)), 11.0)
         assertEquals("""
-            Hex diagnostics
+            SOOR diagnostics
             Build: Hex 0.2.2 (build 5), preview
 
-            Last dictation (durations only, held in memory until Hex's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed): none since Hex started
+            Last dictation (durations only, held in memory until SOOR's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed): none since SOOR started
 
             Speed test in the app: bundled 11.0 s English clip, downloaded model
               same for every run: cgroup 0::/uid_*/pid_*, cpus allowed 0-7, nice 0
@@ -233,7 +233,7 @@ class StripTextTest {
     @Test fun diagnosticsReportTheLastDictationsSteps() {
         val timings = longArrayOf(30_000, 6_100_000, 3_300_000, 0, 80_000, 0, 4, 0xF0)
         assertEquals("""
-            Last dictation (durations only, held in memory until Hex's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
+            Last dictation (durations only, held in memory until SOOR's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
               in the keyboard, 10.4 s recorded, 9.8 s kept; standard dictation; 4 threads kept ready on cpu 4-7, encoder window full; model still loading at ✓, ready 1240 ms after
               after ✓: recording stopped 31 ms, decode started 52 ms, decode finished 9870 ms, text inserted 9884 ms
               decode 9818 ms; encoder 6100 ms, decoder 3330 ms, prompt 80 ms, other 308 ms; processor 30436 ms, 3.1× the decode's wall time
@@ -242,7 +242,7 @@ class StripTextTest {
             true, 31, 52, 9_870, 9_884, 30_436, timings)))
         // Stopped at 1 minute without ✓, the model loaded by the decode, no text, and nothing readable from the decode.
         assertEquals("""
-            Last dictation (durations only, held in memory until Hex's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
+            Last dictation (durations only, held in memory until SOOR's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
               on Home, 60.0 s recorded, 58.2 s kept; standard dictation; model loaded after the 1-minute stop
               after the 1-minute stop: recording stopped 0 ms, decode started 1250 ms, decode finished 1300 ms, no text inserted
               decode 50 ms; processor not readable
@@ -251,7 +251,7 @@ class StripTextTest {
             false, 0, 1_250, 1_300, null, -1, null)))
         // Faster English dictation: no encoder/decoder split, its own thread count.
         assertEquals("""
-            Last dictation (durations only, held in memory until Hex's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
+            Last dictation (durations only, held in memory until SOOR's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
               in the keyboard, 11.0 s recorded, 10.6 s kept; faster English dictation; 4 threads; model loaded while you spoke
               after ✓: recording stopped 30 ms, decode started 41 ms, decode finished 231 ms, text inserted 240 ms
               decode 190 ms; processor 697 ms, 3.7× the decode's wall time
@@ -264,7 +264,7 @@ class StripTextTest {
             "4.8 s kept; standard dictation, as the phone was low on memory for faster English dictation; 4 threads kept ready on cpu 4-7, encoder window full;"))
         // A prompted decode that repeated itself, decoded again without the words: both decodes' times, then the second's.
         assertEquals("""
-            Last dictation (durations only, held in memory until Hex's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
+            Last dictation (durations only, held in memory until SOOR's process ends; a dictation discarded with ✕ isn't counted; nothing said or typed):
               in the keyboard, 3.0 s recorded, 2.2 s kept; standard dictation; 4 threads kept ready on any core, encoder window 320; model already loaded
               after ✓: recording stopped 40 ms, decode started 41 ms, decode finished 3421 ms, text inserted 3433 ms
               decode 3380 ms; encoder 2150 ms, decoder 1230 ms, prompt 0 ms, other 0 ms; processor 9800 ms, 2.9× the decode's wall time

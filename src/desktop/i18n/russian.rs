@@ -1,6 +1,4 @@
-//! Russian (ru) interface strings; not yet reviewed by a native speaker.
-//! Terms: dictation is "диктовка", shortcut "сочетание клавиш", Settings
-//! "Настройки", meetings "встречи", and vocabulary "словарь".
+//! Russian (ru) interface strings (not yet reviewed by a native speaker): dictation "диктовка", shortcut "сочетание клавиш", Settings "Настройки", meetings "встречи", vocabulary "словарь".
 
 use std::{collections::HashMap, sync::OnceLock};
 
@@ -1498,10 +1496,7 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Also stop an offered or by-hand call recording 30 s after its call app leaves the microphone, even with Stop when the call ends off", "Также останавливает запись, начатую по предложению или вручную, через 30 с после того, как её приложение звонка отпускает микрофон, даже если «Останавливать по окончании звонка» выключено"),
     ("Meeting status in the API", "Состояние встреч в API"),
     ("Apps that use SOOR's local API can read a recording meeting's microphone and system audio levels, and how far its transcript has got", "Приложения, использующие локальный API SOOR, могут читать уровни микрофона и системного звука записываемой встречи и узнавать, насколько продвинулась её расшифровка"),
-    ("Suggested", "Предложенные"),
-    ("Recent", "Недавние"),
-    ("Search sessions…", "Искать сессии…"),
-    ("Clear voice", "Чистый голос"),
-    ("Cuts fan hum, hiss, and keyboard clicks on SOOR Microphone", "Убирает гул вентилятора, шипение и щелчки клавиатуры в SOOR Microphone"),
-    ("Khmer shortcut", "Сочетание для кхмерского"),
+    ("Suggested", "Предложенные"), ("Recent", "Недавние"),
+    ("Search sessions…", "Искать сессии…"), ("Clear voice", "Чистый голос"),
+    ("Cuts fan hum, hiss, and keyboard clicks on SOOR Microphone", "Убирает гул вентилятора, шипение и щелчки клавиатуры в SOOR Microphone"), ("Khmer shortcut", "Сочетание для кхмерского"),
 ];

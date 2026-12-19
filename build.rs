@@ -470,7 +470,21 @@ fn compile_swift_bridge(
     swift
         .arg(String::from_utf8_lossy(&sdk.stdout).trim())
         .args(["-target", target]);
-    if std::env::var_os("SOOR_SDK15").is_some() {
+    let use_sdk15 = std::env::var_os("SOOR_SDK15").is_some()
+        || Command::new("xcrun")
+            .args(["--sdk", "macosx", "--show-sdk-version"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .trim()
+                    .split('.')
+                    .next()
+                    .and_then(|major| major.parse::<u32>().ok())
+            })
+            .is_some_and(|major| major < 26);
+    if use_sdk15 {
         swift.args(["-D", "SOOR_SDK15"]);
     }
     for framework in without_autolink {

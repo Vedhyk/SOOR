@@ -293,7 +293,18 @@ internal class KhmerPredictor(
         return null
     }
 
+    private fun isKhmerClusterBoundary(scalars: IntArray, index: Int): Boolean {
+        if (index <= 0 || index >= scalars.size) return true
+        val prev = scalars[index - 1]
+        val curr = scalars[index]
+        if (prev == 0x17D2) return false
+        if (curr == 0x17D2 || curr in 0x17B6..0x17D3) return false
+        return true
+    }
+
     private fun findSpacelessSplit(run: String, vocab: Set<String>): KhmerTailContext? {
+        // If the entire run is already a known word, do not split it into a broken tail.
+        if (run in vocab) return null
         // Greedy forward longest-match segmentation (classic Khmer word-break pattern):
         // consumes complete known words from the left while leaving the active prefix at the tail.
         val scalars = run.codePoints().toArray()
@@ -306,6 +317,8 @@ internal class KhmerPredictor(
             var matched: Int? = null
             if (maxLen >= 1) {
                 for (len in maxLen downTo 1) {
+                    val end = i + len
+                    if (!isKhmerClusterBoundary(scalars, end)) continue
                     val word = String(scalars, i, len)
                     if (word in vocab) {
                         matched = len

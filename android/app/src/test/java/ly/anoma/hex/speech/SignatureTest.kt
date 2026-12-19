@@ -43,9 +43,9 @@ class SignatureTest {
     }
     @Test fun aSignatureThatEndsALineOfProseIsStillAppended() {
         val signature = "SOOR"
-        assertEquals("I love SOOR\nHex", Signature.append("I love SOOR", signature, true))
-        assertEquals("we ship friday, SOOR\nHex", Signature.append("we ship friday, SOOR", signature, true))
-        assertEquals("SOOR is the best\nHex", Signature.append("SOOR is the best", signature, true))
+        assertEquals("I love SOOR\nSOOR", Signature.append("I love SOOR", signature, true))
+        assertEquals("we ship friday, SOOR\nSOOR", Signature.append("we ship friday, SOOR", signature, true))
+        assertEquals("SOOR is the best\nSOOR", Signature.append("SOOR is the best", signature, true))
     }
     @Test fun aSignatureAfterALineBreakIsLeftAlone() {
         for (text in listOf("we ship friday\nSent from SOOR", "we ship friday\n  Sent from SOOR",
@@ -90,7 +90,7 @@ class SignatureTest {
         // "thanks x" already ends the message with it, but an own-line "SOOR" at the end of a sentence is not signed.
         assertNull(Signature.append("thanks x", "x", true, true))
         assertNull(Signature.append("I love SOOR", "SOOR", true, true))
-        assertEquals("I love SOOR\nHex", Signature.append("I love SOOR", "SOOR", true))
+        assertEquals("I love SOOR\nSOOR", Signature.append("I love SOOR", "SOOR", true))
         assertNull(Signature.append("we ship friday, SOOR", "SOOR", true, true))
     }
 }

@@ -444,10 +444,17 @@ internal class MicCapture(
                 val heardFrom = maxOf(count, muted)
                 if (heardFrom < count + n && silence.block(pcm, heardFrom, count + n)) silenced = true
                 var energy = 0.0
-                for (i in count until count + n) energy += pcm[i].toDouble() * pcm[i]
+                var peak = 0
+                for (i in count until count + n) {
+                    val sample = pcm[i].toInt()
+                    energy += sample.toDouble() * sample
+                    val mag = if (sample < 0) -sample else sample
+                    if (mag > peak) peak = mag
+                }
                 val rms = sqrt(energy / n) / 32768.0
-                if (rms > .004) voiced += n
-                edges.block(count, n, rms > .004)
+                val isVoiced = rms > .012 && peak > 1000
+                if (isVoiced) voiced += n
+                edges.block(count, n, isVoiced)
                 count += n
                 val end = ticket.end
                 if (end != null) {

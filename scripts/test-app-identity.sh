@@ -5,18 +5,19 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 export HEX_TEAM_ID=TESTTEAM00
 temporary=$(mktemp -d "${TMPDIR:-/tmp}/hex-app-identity.XXXXXX")
 trap 'rm -rf "$temporary"' EXIT HUP INT TERM
-bundle="$temporary/Hex.app"
+bundle="$temporary/SOOR.app"
 mkdir -p "$bundle/Contents"
 plist="$bundle/Contents/Info.plist"
 cp "$root/app/Info.plist" "$plist"
 
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = anomaly.hex ]
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")" = hex ]
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = Hex ]
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$plist")" = Hex ]
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = com.soor.app ]
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")" = soor ]
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = SOOR ]
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$plist")" = SOOR ]
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$plist")" = soor ]
 
 expect_rejection() {
-  if output=$(sh "$root/scripts/validate-app.sh" "$bundle" Hex.app 2.1.0 20100 2>&1); then
+  if output=$(sh "$root/scripts/validate-app.sh" "$bundle" SOOR.app 2.1.0 20100 2>&1); then
     echo "Unexpectedly accepted an incompatible app." >&2
     exit 1
   fi
@@ -31,15 +32,15 @@ expect_rejection 'wrong bundle identifier'
 expect_rejection 'wrong bundle identifier'
 /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.kitlangton.hex2' "$plist"
 expect_rejection 'wrong bundle identifier'
-/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier anomaly.hex' "$plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.soor.app' "$plist"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable hex-watch' "$plist"
 expect_rejection 'wrong executable name'
-/usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable hex' "$plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable soor' "$plist"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 2.1.0' "$plist"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 20100' "$plist"
 mkdir -p "$bundle/Contents/MacOS"
-printf '#!/bin/sh\n' >"$bundle/Contents/MacOS/hex"
-chmod +x "$bundle/Contents/MacOS/hex"
+printf '#!/bin/sh\n' >"$bundle/Contents/MacOS/soor"
+chmod +x "$bundle/Contents/MacOS/soor"
 expect_rejection 'scrawl-helper is missing'
 
 for script in build-app.sh build-service-app.sh release-app.sh; do
