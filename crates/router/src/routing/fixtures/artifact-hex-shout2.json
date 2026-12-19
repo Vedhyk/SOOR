@@ -109,7 +109,7 @@
       "mode": "display",
       "app": "Brave Browser",
       "bundleId": "com.brave.Browser",
-      "windowTitle": "SOOR hero · Shout v2",
+      "windowTitle": "Hex hero · Shout v2",
       "displayId": 3,
       "frame": {
         "x": 0.0,
@@ -351,7 +351,7 @@
             "shout"
           ]
         },
-        "note": "window title \"SOOR hero · Shout v2\""
+        "note": "window title \"Hex hero · Shout v2\""
       },
       {
         "source": "speech",

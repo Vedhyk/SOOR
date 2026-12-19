@@ -53,7 +53,7 @@
       "mode": "display",
       "app": "Brave Browser",
       "bundleId": "com.brave.Browser",
-      "windowTitle": "SOOR Motion & Metal Rendering — Before / After",
+      "windowTitle": "Hex Motion & Metal Rendering — Before / After",
       "displayId": 3,
       "frame": {
         "x": 0.0,
@@ -382,7 +382,7 @@
             "rendering"
           ]
         },
-        "note": "window title \"SOOR Motion & Metal Rendering — Before / After\""
+        "note": "window title \"Hex Motion & Metal Rendering — Before / After\""
       },
       {
         "source": "speech",
