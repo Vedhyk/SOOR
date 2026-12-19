@@ -16,6 +16,7 @@ struct SoorGoogleAuthSession: Decodable, Equatable {
 struct SoorAuthConfig: Decodable, Equatable {
     let ok: Bool
     let googleEnabled: Bool
+    let googleIosClientId: String?
     let relayWssUrl: String
 }
 

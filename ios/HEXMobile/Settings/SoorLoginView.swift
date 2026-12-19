@@ -224,12 +224,15 @@ struct SoorLoginView: View {
                 errorMessage = SoorAuthError.notConfigured.errorDescription
                 return
             }
-            if googleClientID.isEmpty {
+            let resolvedClientID = googleClientID.isEmpty
+                ? (config.googleIosClientId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                : googleClientID
+            if resolvedClientID.isEmpty {
                 errorMessage = "Add the Google OAuth iOS Client ID to finish sign-in setup."
                 return
             }
             statusMessage = "Opening Google sign-in..."
-            let token = try await GoogleOAuth.idToken(clientID: googleClientID, browser: browser)
+            let token = try await GoogleOAuth.idToken(clientID: resolvedClientID, browser: browser)
             statusMessage = nil
             await completeSignIn(idToken: token)
         } catch {

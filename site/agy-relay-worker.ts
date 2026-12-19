@@ -18,6 +18,7 @@ interface Env {
   AGY_RELAY: DurableObjectNamespace;
   AGY_RELAY_SECRET?: string;
   GOOGLE_CLIENT_IDS?: string;
+  GOOGLE_IOS_CLIENT_ID?: string;
 }
 
 const PAIR_HEADERS: Record<string, string> = {
@@ -91,9 +92,11 @@ export default {
         return new Response(null, { status: 204, headers: PAIR_HEADERS });
       }
       const allowed = parseAllowedClientIds(env.GOOGLE_CLIENT_IDS);
+      const iosClientId = env.GOOGLE_IOS_CLIENT_ID?.trim() || null;
       return pairJson({
         ok: true,
         googleEnabled: allowed.length > 0,
+        googleIosClientId: iosClientId,
         relayWssUrl: `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}`,
       });
     }
