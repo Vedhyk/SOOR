@@ -19,6 +19,7 @@ internal enum class Spoken(val code: String, val label: String, val hasModel: Bo
     Swedish("sv", "Svenska", hasModel = false), Turkish("tr", "Türkçe", hasModel = false),
     // Apple's Arabic keyboard's rows and holds, as iPhone Hex draws them (iOS KeyboardLanguage.swift, #2433):
     // Arabic writes without capitals, so shift types the same letters, and its digits are Eastern Arabic.
+    Khmer("km", "ខ្មែរ", hasModel = false),
     Arabic("ar", "العربية", hasModel = false, labs = true);
 
     // Whisper calls Bokmål "no"; the keyboard and its model use BCP 47 "nb".
@@ -48,7 +49,8 @@ internal enum class DictationLanguage(val code: String, val label: String, val l
     // keys, Hungarian its QWERTZ, Swedish its QWERTY and Turkish its Q, but none of them has a typing model yet, so
     // their letters type as tapped.
     Polish("pl", "Polski", null), Russian("ru", "Русский", Spoken.Russian), Hungarian("hu", "Magyar", Spoken.Hungarian),
-    Swedish("sv", "Svenska", Spoken.Swedish), Turkish("tr", "Türkçe", Spoken.Turkish);
+    Swedish("sv", "Svenska", Spoken.Swedish), Turkish("tr", "Türkçe", Spoken.Turkish),
+    Khmer("km", "ខ្មែរ", Spoken.Khmer);
 
     companion object {
         fun matching(code: String?): DictationLanguage? = when (code) {

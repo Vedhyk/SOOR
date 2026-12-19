@@ -411,6 +411,13 @@ final class FullKeyboardEngine {
         }
     }
 
+    private var khmerContext: String?
+    private static let khmerCompletions: KhmerPredictor = {
+        let predictor = KhmerPredictor.shared
+        predictor.loadBundled()
+        return predictor
+    }()
+
     var stripDecodeUs = 0
     var spaceDecodeUs = 0
 
@@ -432,6 +439,15 @@ final class FullKeyboardEngine {
         }
         autocorrect.decoderTaps = currentTokenTaps
         let before = stripBefore
+        khmerContext = nil
+        if language == .khmer {
+            guard field.takesWords, target.autocorrectionType != .no,
+                  let before, !before.isEmpty else { publishSuggestions([]); return }
+            khmerContext = before
+            let matches = Self.khmerCompletions.suggestForContext(beforeCursor: before)
+            publishSuggestions(matches.map { KeyboardSuggestion(displayText: $0, replacement: $0, kind: .secondary) })
+            return
+        }
         syncTypingLM(before: before)
         let field = field
         let type = target.autocorrectionType
@@ -508,6 +524,18 @@ final class FullKeyboardEngine {
     }
 
     func acceptSuggestion(_ suggestion: KeyboardSuggestion) {
+        if language == .khmer {
+            guard field.takesWords, let before = khmerContext, before == textBefore,
+                  suggestions.contains(suggestion) else { return }
+            let prefix = Self.khmerCompletions.segmentTail(beforeCursor: before).activePrefix
+            let scalars = suggestion.replacement.unicodeScalars
+            guard before.unicodeScalars.suffix(prefix.unicodeScalars.count).elementsEqual(prefix.unicodeScalars),
+                  scalars.starts(with: prefix.unicodeScalars) else { return }
+            let suffix = String(scalars.dropFirst(prefix.unicodeScalars.count))
+            if !suffix.isEmpty { target.insertText(suffix) }
+            refreshSuggestions()
+            return
+        }
         // `typeHeldSpace` asks `spacePending`, so the record stays until the pick's own insert
         // replaces it; every delete below counts the token in the host's text (`textBefore`).
         typeHeldSpace(before: suggestion)

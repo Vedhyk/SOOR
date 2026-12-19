@@ -47,6 +47,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
+        GIDClientID: "$(SOOR_GOOGLE_IOS_CLIENT_ID)"
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: anomaly.hex.mobile.keyboard-session
@@ -232,6 +233,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
+        GIDClientID: "$(SOOR_GOOGLE_IOS_CLIENT_ID)"
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: anomaly.hex.mobile.keyboard-session

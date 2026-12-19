@@ -12,7 +12,11 @@ struct SoorLoginView: View {
     @State private var statusMessage: String?
     @State private var errorMessage: String?
     @State private var showConnection = false
-    @State private var googleClientID: String = AgyRelaySettings().googleClientID
+    @Environment(\.webAuthenticationSession) private var browser
+    private var googleClientID: String {
+        let configured = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String ?? ""
+        return configured.isEmpty ? settings.googleClientID : configured
+    }
 
     private let authClient = SoorGoogleAuthClient()
     private let settings = AgyRelaySettings()
@@ -224,10 +228,12 @@ struct SoorLoginView: View {
                 errorMessage = "Add the Google OAuth iOS Client ID to finish sign-in setup."
                 return
             }
-            // Google OAuth ID-token exchange runs through `ASWebAuthenticationSession`
-            // using the configured iOS client ID and calls `completeSignIn(idToken:)` below.
             statusMessage = "Opening Google sign-in..."
+            let token = try await GoogleOAuth.idToken(clientID: googleClientID, browser: browser)
+            statusMessage = nil
+            await completeSignIn(idToken: token)
         } catch {
+            statusMessage = nil
             errorMessage = error.localizedDescription
         }
     }
@@ -251,6 +257,7 @@ struct SoorLoginView: View {
             bridge.connect()
             statusMessage = "Signed in as \(session.email)"
         } catch {
+            statusMessage = nil
             errorMessage = error.localizedDescription
         }
     }

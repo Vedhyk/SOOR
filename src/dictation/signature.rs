@@ -140,15 +140,15 @@ mod tests {
         let signature = "SOOR";
         assert_eq!(
             append("I love SOOR", signature, true),
-            Some("I love SOOR\nHex".to_owned())
+            Some("I love SOOR\nSOOR".to_owned())
         );
         assert_eq!(
             append("we ship friday, SOOR", signature, true),
-            Some("we ship friday, SOOR\nHex".to_owned())
+            Some("we ship friday, SOOR\nSOOR".to_owned())
         );
         assert_eq!(
             append("SOOR is the best", signature, true),
-            Some("SOOR is the best\nHex".to_owned())
+            Some("SOOR is the best\nSOOR".to_owned())
         );
     }
 
@@ -239,7 +239,7 @@ mod tests {
         );
         assert_eq!(
             append("I love SOOR", "SOOR", true),
-            Some("I love SOOR\nHex".to_owned())
+            Some("I love SOOR\nSOOR".to_owned())
         );
         assert_eq!(
             append_with("we ship friday, SOOR", "SOOR", true, true),

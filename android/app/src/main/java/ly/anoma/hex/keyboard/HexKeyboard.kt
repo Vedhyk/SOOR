@@ -148,6 +148,7 @@ class HexKeyboard : InputMethodService() {
             { SpatialDecoder(TypingModel.sharedAsset(assets, it)) },
             readPersonal = { PersonalWords.read(contentResolver, it, if (feedback.importedWords) ImportedWords.read(this) else emptyList()) },
             background = words,
+            khmerDictionary = { assets.open("typing/km.freq.tsv").bufferedReader().use { it.readText() } },
             emoji = EmojiWords(assets, words),
             learned = { if (preferences.learnFixes) fixes.record(it) },
             adaptiveTouch = { if (feedback.adaptiveTouch) AdaptiveTouchStore.get(this) else null },

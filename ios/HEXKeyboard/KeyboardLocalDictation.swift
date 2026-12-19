@@ -10,6 +10,8 @@ import WebKit
 /// (`keyboard-capture-probe.log`) to measure permission and memory limits.
 @MainActor
 final class KeyboardLocalDictation {
+    var relayAccess: () -> Bool = { false }
+    var relayLanguage: () -> String? = { nil }
     /// The job being captured or transcribed, shared with its transcription task: whether the
     /// keyboard hid before it finished (its text is then held in the App Group for the next
     /// keyboard, `KeyboardHeldDictation`) and the field it was started in.
@@ -1168,7 +1170,16 @@ final class KeyboardLocalDictation {
             defer { Self.transcribingJobs.remove(job.id) }
             let started = Date()
             do {
-                let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
+                let code = self?.relayLanguage() ?? LanguageSettings().effectiveDictationLanguage ?? "en"
+                let (heard, language, engine): (String, SpeechLanguage, String)
+                if let result = try await KeyboardAgyRelay.transcribeRecording(
+                    url, language: code, fullAccess: self?.relayAccess() == true && !job.interrupted
+                ) {
+                    (heard, language, engine) = (result, SpeechLanguage(locale: Locale(identifier: code), module: .dictation), "agy-cli")
+                } else {
+                    try Task.checkCancellation()
+                    (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
+                }
                 // A recording left for the next keyboard stays until its text is held.
                 if !job.interrupted { try? FileManager.default.removeItem(at: url) }
                 let locale = language.identifier

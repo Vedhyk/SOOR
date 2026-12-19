@@ -336,6 +336,15 @@ internal class MicCapture(
             decoding = ticket
             try {
                 if (ticket.cancelled) return@execute
+                if (place == DictationPlace.Keyboard) {
+                    val remote = keyboardRelay(context, pcm, ticket.options.spoken.code) { ticket.cancelled }
+                    if (ticket.cancelled) return@execute
+                    if (remote != null) {
+                        if (remote.isBlank()) complete(ticket, "No speech heard")
+                        else complete(ticket, note, remote, remote, ticket.options)
+                        return@execute
+                    }
+                }
                 val heard = recognizer.decode(pcm, count, ticket.options, ticket.job)
                 ticket.spent = recognizer.spent(ticket.job)
                 if (ticket.cancelled) return@execute
@@ -497,7 +506,7 @@ internal class MicCapture(
             complete(ticket, MIC_MUTED_NOTE, failed = true)
             return
         }
-        if (voiced < rate / 10 || count < rate / 4) {
+        if (voiced < rate / 10 || count < rate / 4 || stationaryInput(pcm, count, rate)) {
             complete(ticket, "No speech heard")
             return
         }

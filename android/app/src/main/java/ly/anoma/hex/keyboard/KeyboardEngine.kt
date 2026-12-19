@@ -97,6 +97,7 @@ internal class KeyboardEngine(
     /** Labs › Keyboard › Looser fast taps while it is on, else null. */
     private val fastTaps: () -> FastTaps? = { null },
     /** Labs › Keyboard › Learn new words: adds a spelling (and its model's language) to Android's personal dictionary. */
+    private val khmerDictionary: (() -> String)? = null,
     private val learnWord: ((String, String) -> Unit)? = null,
 ) {
     private companion object {
@@ -615,6 +616,7 @@ internal class KeyboardEngine(
         surface?.shown(steady.arrange(token, slots, typed, early))
     /** Any other strip (next words, a swipe's, nothing): the next word's strip is laid out afresh. */
     private fun showStrip(slots: List<Suggestion>) {
+        khmerOptions = null
         steady.forget()
         surface?.suggestions(slots)
     }
@@ -862,7 +864,43 @@ internal class KeyboardEngine(
      * where the strip offers next words ([showPredictions]: nothing letter-like after the cursor, so never
      * inside a word); and a word being typed with a letter after the cursor (Gmail's Smart Compose text)
      * goes in with its space before that text rather than a tap that does nothing. */
+    private val khmer by lazy {
+        ly.anoma.hex.typing.KhmerPredictor().apply {
+            try {
+                khmerDictionary?.invoke()?.let { loadFromTsv(it) }
+            } catch (_: java.io.IOException) {
+                // The built-in vocabulary remains available.
+            }
+        }
+    }
+    private var khmerOptions: Pair<String, Map<String, String>>? = null
+
+    private fun offerKhmer() {
+        if (secure || !wordField || exactField || symbols || layoutLanguage() != Spoken.Khmer) return
+        val context = before()
+        if (context.isEmpty()) return
+        background.execute {
+            val prefix = khmer.segmentTail(context).activePrefix
+            val matches = khmer.suggestForContext(context)
+                .filter { it.startsWith(prefix) && it.length > prefix.length }
+                .associateWith { it.drop(prefix.length) }
+            main?.post {
+                if (secure || !wordField || exactField || symbols || layoutLanguage() != Spoken.Khmer ||
+                    context != before() || !context.endsWith(prefix)) return@post
+                showStrip(matches.keys.map { Suggestion(it, Suggestion.Kind.Word) })
+                khmerOptions = context to matches
+            }
+        }
+    }
+
     fun pickSuggestion(text: String) {
+        if (layoutLanguage() == Spoken.Khmer) {
+            val (context, matches) = khmerOptions ?: return
+            if (!secure && wordField && !exactField && target.selected().isNullOrEmpty() && before() == context) {
+                matches[text]?.let { type(it) }
+            }
+            return
+        }
         val w = word ?: return
         if (pickSwiped(text)) return
         edited()
@@ -1114,6 +1152,7 @@ internal class KeyboardEngine(
         resetTyping()
         val ok = commitToTarget(value)
         showPredictions(if (w != null && ok) advanceBefore(text, 0, value) else null)
+        if (ok && layoutLanguage() == Spoken.Khmer) offerKhmer()
         inputDone()
     }
     fun delete() {

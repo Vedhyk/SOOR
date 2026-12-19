@@ -1345,6 +1345,8 @@ final class KeyboardViewController: UIInputViewController {
             }
             KeyboardProbeLog.shared.write("\(change) \(KeyboardProbeLog.memory())")
         }
+        localDictation.relayAccess = { [weak self] in self?.hasFullAccess == true }
+        localDictation.relayLanguage = { [weak self] in self?.fullKeyboard?.engine.language.rawValue }
         let wasAvailable = localDictationAvailable
         localDictationAvailable = available
         viewModel.onLocalDictateTap = available ? { [weak self] in

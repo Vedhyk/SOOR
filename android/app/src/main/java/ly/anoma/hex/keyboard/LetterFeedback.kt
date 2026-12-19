@@ -1,5 +1,7 @@
 package ly.anoma.hex.keyboard
 
+import ly.anoma.hex.typing.KhmerKeyboardLayout
+
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -201,6 +203,14 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
          * Keyboard › SwiftKey layout) the symbol is SwiftKey's instead ([swiftKeySymbol]), the digit still first. */
         fun holds(c: Char, language: String, digit: Char?, symbolsOnLetters: Boolean = false,
                   topRow: Boolean = false, currency: Char? = null, swiftKey: Boolean = false): List<String> {
+            if (language == "km") {
+                val key = c.toString()
+                val rows = KhmerKeyboardLayout.baseRows
+                val row = rows.indexOfFirst { key in it }
+                val alternate = if (row < 0) null else KhmerKeyboardLayout.shiftedRows[row][rows[row].indexOf(key)]
+                return (listOfNotNull(alternate) + KhmerKeyboardLayout.holds[key].orEmpty() +
+                    listOfNotNull(digit?.toString())).distinct()
+            }
             val accents = options(c, language)
             val symbol = when {
                 swiftKey -> swiftKeySymbol(c, topRow, currency)
@@ -258,6 +268,7 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
          * $ it replaced first and the list has no duplicate of itself. العربية's ١ to ٠ also offer the Latin
          * digit they stand for, so a code or a number can still be typed in Hex's Arabic digits' layout. */
         fun symbolHolds(c: Char, currency: Char? = null): List<String> {
+            if (c in '០'..'៩') return listOf(c.toString(), (c - '០').toString())
             arabicDigits[c]?.let { return listOf(c.toString(), it.toString()) }
             val held = if (currency != null && c == currency) "\$" + symbols.getValue('$') else symbols[c].orEmpty()
             return held.filter { it != currency }.map { it.toString() }

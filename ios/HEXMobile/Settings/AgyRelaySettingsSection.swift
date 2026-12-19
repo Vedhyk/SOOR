@@ -50,6 +50,12 @@ struct AgyRelaySettingsSection: View {
             Divider()
                 .overlay(HexTheme.borderWeak)
 
+            Toggle("Send keyboard recordings to my paired desktop", isOn: Binding(
+                get: { settings.keyboardRelayEnabled },
+                set: { settings.keyboardRelayEnabled = $0 }
+            ))
+            .disabled(!bridge.isPaired || bridge.selectedEngine != .agyCli)
+
             Menu {
                 ForEach(AgyRelayEngine.allCases) { engine in
                     Button {

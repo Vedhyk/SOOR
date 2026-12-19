@@ -1,10 +1,10 @@
 import Foundation
 
 /// Persists SOOR AGY Relay pairing credentials and preferred dictation engine
-/// inside the shared App Group (`group.ly.anoma.hex`) when available so both
+/// inside the shared App Group (`group.anomaly.hex.mobile`) when available so both
 /// `HEXMobile` and `HEXKeyboard` read the same configuration.
 final class AgyRelaySettings {
-    static let appGroupID = "group.ly.anoma.hex"
+    static let appGroupID = "group.anomaly.hex.mobile"
 
     private enum Keys {
         static let relayBaseWssURL = "soor.agyRelay.baseWssURL"
@@ -65,6 +65,11 @@ final class AgyRelaySettings {
         !userEmail.isEmpty && isPaired
     }
 
+    var keyboardRelayEnabled: Bool {
+        get { defaults.bool(forKey: "soor.agyRelay.keyboardEnabled") }
+        set { defaults.set(newValue, forKey: "soor.agyRelay.keyboardEnabled") }
+    }
+
     var selectedEngine: AgyRelayEngine {
         get {
             guard let raw = defaults.string(forKey: Keys.selectedEngine),
@@ -91,6 +96,7 @@ final class AgyRelaySettings {
 
     /// Removes stored relay pairing credentials and Google account info while keeping engine choice intact.
     func clearPairing() {
+        keyboardRelayEnabled = false
         defaults.removeObject(forKey: Keys.relayBaseWssURL)
         defaults.removeObject(forKey: Keys.accountID)
         defaults.removeObject(forKey: Keys.token)

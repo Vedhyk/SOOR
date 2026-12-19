@@ -1,9 +1,12 @@
 package ly.anoma.hex.keyboard
 
+import ly.anoma.hex.typing.KhmerKeyboardLayout
+
 /** Each layout's letter rows, lowercase, keyed by the layout's BCP 47 code. A new layout is a new
  * entry here (and its accents in LetterFeedback); anything unknown types on English's rows. */
 internal object KeyboardLetters {
     private val rows = mapOf(
+        "km" to KhmerKeyboardLayout.baseRows.map { it.joinToString("") },
         "en" to listOf("qwertyuiop", "asdfghjkl", "zxcvbnm"),
         "es" to listOf("qwertyuiop", "asdfghjklñ", "zxcvbnm"),
         "nb" to listOf("qwertyuiopå", "asdfghjkløæ", "zxcvbnm"),
@@ -40,7 +43,11 @@ internal object KeyboardLetters {
     const val ARABIC_DIGITS = "١٢٣٤٥٦٧٨٩٠"
 
     /** The digits a layout's ?123 page and number row draw and type: Arabic's own for العربية, else 1 to 0. */
-    fun digits(layoutCode: String) = if (layoutCode == "ar") ARABIC_DIGITS else DIGITS
+    fun digits(layoutCode: String) = when (layoutCode) {
+        "ar" -> ARABIC_DIGITS
+        "km" -> "១២៣៤៥៦៧៨៩០"
+        else -> DIGITS
+    }
 
     /** The letters' key for Labs › Keyboard › Compact German layout. Only the keys and their holds use it; the
      * typing model, suggestions and autocorrect stay German's ("de"). */
