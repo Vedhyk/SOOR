@@ -523,6 +523,13 @@ pub fn voice_isolation() -> bool {
     feature_on(Feature::VoiceIsolation)
 }
 
+/// Mix system audio (videos, calls, background playback) into dictation while
+/// holding the shortcut (macOS; read when each dictation starts).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn dictation_system_audio() -> bool {
+    feature_on(Feature::DictationSystemAudio)
+}
+
 /// Keep a Bluetooth dictation microphone warm across dictations on macOS
 /// instead of closing it on media playback or after the 20 s burst window
 /// (macOS; read at startup and on every owner reconcile pass).

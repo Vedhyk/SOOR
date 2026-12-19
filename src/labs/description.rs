@@ -285,6 +285,9 @@ impl Feature {
             Self::VoiceIsolation => {
                 "Open dictation's microphone through Apple's voice processing, so Control Center's Mic Mode can offer Voice Isolation and background noise is reduced (macOS; falls back to normal capture when voice processing won't start, and may lower other audio)"
             }
+            Self::DictationSystemAudio => {
+                "Capture system audio alongside the microphone while dictating so videos, podcasts, or calls playing in the background are transcribed too (macOS; requires Screen & System Audio Recording permission)"
+            }
             Self::StopAnyCallRecording if !cfg!(target_os = "macos") => {
                 "An offered or by-hand call recording stops on its own 30 s after its call app leaves the microphone, as Always record's Stop when the call ends does, which still governs Always record; a recording started by hand watches the one call app holding the microphone when it starts"
             }

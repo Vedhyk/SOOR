@@ -347,6 +347,9 @@ pub struct LabsSettings {
     /// Control Center's Mic Mode can offer Voice Isolation (macOS, Labs ›
     /// Voice isolation).
     pub voice_isolation: bool,
+    /// Mix system audio (videos, calls, background playback) into dictation
+    /// while holding the shortcut (macOS, Labs › Include system audio).
+    pub dictation_system_audio: bool,
     /// Short standalone spoken commands scroll and switch OpenCode sessions
     /// silently with a brief HUD echo instead of pasting (macOS developer
     /// builds, Labs › Voice remote).
@@ -808,6 +811,7 @@ impl Default for LabsSettings {
             classic_indicator: false,
             rise_and_fall_sounds: false,
             voice_isolation: false,
+            dictation_system_audio: false,
             voice_remote: false,
             annotate_replay: false,
             opencode_in_wsl: false,

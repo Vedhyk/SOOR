@@ -314,6 +314,25 @@ impl DictationClip {
         self.samples.len() as u64 * 1_000 / u64::from(PARAKEET_SAMPLE_RATE)
     }
 
+    /// Mixes captured 16 kHz mono system audio into the microphone clip,
+    /// right-aligned to the end of `self.samples` so pre-roll captured before
+    /// the tap started stays intact.
+    #[cfg(any(target_os = "macos", test))]
+    pub fn mix_system_audio(&mut self, system_samples: &[f32]) {
+        if system_samples.is_empty() || self.samples.is_empty() {
+            return;
+        }
+        let overlap = system_samples.len().min(self.samples.len());
+        let mic_start = self.samples.len() - overlap;
+        let sys_start = system_samples.len() - overlap;
+        for (mic, sys) in self.samples[mic_start..]
+            .iter_mut()
+            .zip(&system_samples[sys_start..])
+        {
+            *mic = (*mic + *sys).clamp(-1.0, 1.0);
+        }
+    }
+
     /// Takes the clip's live stream; finish it with the complete clip.
     pub fn take_stream(&mut self) -> Option<LiveStream> {
         self.stream.take().map(|stream| *stream)

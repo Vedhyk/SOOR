@@ -832,6 +832,10 @@ impl Owner {
             }
             #[cfg(hex_capture)]
             Command::CancelSpoken { at, reply } => {
+                #[cfg(target_os = "macos")]
+                {
+                    self.system_audio = None;
+                }
                 let bluetooth = self.teardowns_bluetooth();
                 let environment = bluetooth
                     .then(|| self.capture.take_recording_environment())
@@ -859,6 +863,10 @@ impl Owner {
                 let _ = reply.send(samples);
             }
             Command::Cancel { reply } => {
+                #[cfg(target_os = "macos")]
+                {
+                    self.system_audio = None;
+                }
                 if !self.input.is_open() && !self.capture_sink_open() {
                     self.input.cancel_open();
                 }
@@ -1313,6 +1321,14 @@ impl Owner {
         crate::audio::airpods_stereo::note_dictation_started();
         crate::audio::airpods_stereo::note_dictation_activity();
         let while_dictating = crate::app_settings::recording_audio_behavior();
+        #[cfg(target_os = "macos")]
+        {
+            self.system_audio = if crate::labs::dictation_system_audio() {
+                crate::meeting::DictationSystemAudio::start()
+            } else {
+                None
+            };
+        }
         match kind {
             CaptureKind::Hotkey => self
                 .capture

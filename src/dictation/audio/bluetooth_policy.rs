@@ -290,9 +290,19 @@ impl super::Owner {
             self.teardown_bluetooth_environment(environment, announced);
         }
         if let Finish::Transcribe(clip) = &mut finish {
+            #[cfg(target_os = "macos")]
+            if let Some(system_audio) = self.system_audio.take() {
+                let samples = system_audio.stop_and_take();
+                clip.mix_system_audio(&samples);
+            }
             clip.set_source(self.clip_source());
             if clip.is_digital_silence() {
                 self.reopen_silent_stream();
+            }
+        } else {
+            #[cfg(target_os = "macos")]
+            {
+                self.system_audio = None;
             }
         }
         let _ = reply.send(finish);

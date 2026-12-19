@@ -26,6 +26,9 @@ use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString};
 use screencapturekit::prelude::*;
 use screencapturekit::stream::delegate_trait::ErrorHandler;
 
+#[path = "macos/dictation_tap.rs"]
+mod dictation_tap;
+pub(crate) use dictation_tap::DictationSystemAudio;
 #[path = "macos/listeners.rs"]
 mod listeners;
 #[path = "macos/ring.rs"]

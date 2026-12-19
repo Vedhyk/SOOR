@@ -992,6 +992,7 @@ fn rows(ui: &Ui) -> Vec<Row> {
         rows.push(row(Feature::KeepBluetoothMicWarm, Some(&MIC)));
         rows.push(row(Feature::AirpodsStereo, Some(&MIC)));
         rows.push(row(Feature::VoiceIsolation, Some(&MIC)));
+        rows.push(row(Feature::DictationSystemAudio, Some(&MIC)));
         rows.push(row(Feature::DictationMic, Some(&MIC)));
         rows.push(row(Feature::BackupMicrophone, Some(&MIC)));
     }

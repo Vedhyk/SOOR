@@ -935,6 +935,11 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: dictation's microphone opens through Apple's voice processing, so Control Center's Mic Mode can offer Voice Isolation and background noise is reduced; meetings, captures, and the level meter stay on normal capture (macOS)",
     ),
     key(
+        "labs.dictation_system_audio",
+        Kind::Bool,
+        "Labs: mix system audio playing on your Mac (such as videos or calls) into dictation while holding the shortcut; requires Screen & System Audio Recording permission (macOS)",
+    ),
+    key(
         "labs.screenshots",
         Kind::Bool,
         "Labs: screenshots.hotkey (command+shift+4) drags out an area or, after space, picks a window; the image is copied and saved to screenshots.folder (macOS)",

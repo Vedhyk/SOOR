@@ -103,6 +103,7 @@ impl Feature {
             Self::IndicatorFollowsMouse => "Indicator follows mouse",
             Self::VoiceEnhancement => "SOOR Voice Enhancement",
             Self::VoiceIsolation => "Voice isolation",
+            Self::DictationSystemAudio => "Include system audio",
             Self::StopAnyCallRecording => "Stop every call recording when the call ends",
             Self::MeetingApiStatus => "Meeting status in the API",
             Self::ClipboardPhrase => "Clipboard phrase",
@@ -423,6 +424,9 @@ impl Feature {
             }
             Self::VoiceIsolation => {
                 "Record dictation through Apple's voice processing so Mic Mode can turn on Voice Isolation and cut background noise."
+            }
+            Self::DictationSystemAudio => {
+                "Mix audio playing on your Mac (such as a video or call) into dictation while holding the shortcut."
             }
             Self::StopAnyCallRecording if !cfg!(target_os = "macos") => {
                 "Also stop an offered or by-hand call recording 30 s after its call app leaves the microphone, even with Stop when the call ends off"

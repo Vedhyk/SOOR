@@ -101,6 +101,7 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::IndicatorFollowsMouse => "lab-indicator-follows-mouse",
         Feature::VoiceEnhancement => "lab-voice-enhancement",
         Feature::VoiceIsolation => "lab-voice-isolation",
+        Feature::DictationSystemAudio => "lab-dictation-system-audio",
         Feature::HoldThroughKeys => "lab-hold-through-keys",
         Feature::ModesEditor => "lab-modes-editor",
         Feature::SkipShortRewrites => "lab-skip-short-rewrites",
