@@ -1,0 +1,58 @@
+name: Publish SOOR Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID containing the built artifacts"
+        required: true
+        type: string
+      tag:
+        description: "Release tag in mengkhy/soor-releases"
+        required: true
+        default: "v1.0.0"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download artifacts from run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/artifacts"
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/artifacts"
+          find "$RUNNER_TEMP/artifacts" -type f -exec ls -lh {} +
+
+      - name: Upload installers to mengkhy/soor-releases
+        env:
+          GH_TOKEN: ${{ secrets.SOOR_RELEASES_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/upload"
+          find "$RUNNER_TEMP/artifacts" -type f \( \
+            -name 'soor-setup-*.exe' -o \
+            -name 'soor-*-windows-*.exe' -o \
+            -name 'soor-*-windows-*.com' -o \
+            -name 'soor-*-linux-*.deb' -o \
+            -name 'soor-*-linux-*.rpm' -o \
+            -name 'soor-*-linux-x64' -o \
+            -name 'soor-*-linux-arm64' \
+          \) -exec cp -f {} "$RUNNER_TEMP/upload/" \;
+          echo "=== FILES TO UPLOAD ==="
+          ls -lh "$RUNNER_TEMP/upload/"
+          cd "$RUNNER_TEMP/upload"
+          gh release upload "$TAG" * -R mengkhy/soor-releases --clobber
+          gh release edit "$TAG" -R mengkhy/soor-releases \
+            --title "SOOR $TAG" \
+            --notes "SOOR $TAG — Bilingual Khmer & English desktop voice keyboard.
+
+          - **macOS (Apple Silicon):** \`SOOR-1.0.0-macos-arm64.dmg\`
+          - **Windows (x64 & ARM64):** \`soor-setup-1.0.0-windows-x64.exe\`, \`soor-setup-1.0.0-windows-arm64.exe\` (plus standalone \`.exe\` / \`.com\`)
+          - **Linux (x64 & ARM64):** \`soor-1.0.0-linux-x64.deb\`, \`soor-1.0.0-linux-x64.rpm\`, \`soor-1.0.0-linux-arm64.deb\`, \`soor-1.0.0-linux-arm64.rpm\` (plus standalone binaries)"
