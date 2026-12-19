@@ -1,6 +1,10 @@
 //! One interactive CLI draft per physical Khmer capture. Only the listener
 //! owns the controls. A finished job can consume its own reply exactly once.
 use crate::{audio::CaptureInstant, transcription::Heard};
+mod mic_server;
+
+use std::sync::Arc;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use std::{
@@ -20,6 +24,32 @@ const HANDOFF: Duration = Duration::from_millis(15_000);
 const PROVISIONAL_HOLD: Duration = Duration::from_millis(80);
 static STATUS: AtomicU8 = AtomicU8::new(0);
 static OWNING: AtomicBool = AtomicBool::new(false);
+static ACTIVE_MIC: Mutex<Option<Arc<mic_server::MicServer>>> = Mutex::new(None);
+
+fn pre_roll_enabled() -> bool {
+    std::env::var_os("SOOR_AGY_PRE_ROLL").is_none_or(|v| v != "0")
+        && std::env::var_os("ANTIGRAVITY_MIC").is_none()
+}
+
+fn set_active_mic(mic: Option<Arc<mic_server::MicServer>>) {
+    if let Ok(mut guard) = ACTIVE_MIC.lock() {
+        *guard = mic;
+    }
+}
+
+/// Feeds 16 kHz mono `f32` capture samples (including pre-roll) to the active
+/// loopback `ANTIGRAVITY_MIC` server when `SOOR_AGY_PRE_ROLL=1` and Antigravity
+/// owns the capture. Strictly non-blocking so the audio owner never stalls.
+pub(crate) fn push_pcm(samples: &[f32]) {
+    if !OWNING.load(Ordering::Relaxed) || samples.is_empty() {
+        return;
+    }
+    if let Ok(guard) = ACTIVE_MIC.try_lock()
+        && let Some(mic) = guard.as_ref()
+    {
+        mic.push_f32(samples);
+    }
+}
 pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2
 }
@@ -121,6 +151,7 @@ pub fn sign_out() -> bool {
         SETUP.store(1, Ordering::Relaxed);
         STATUS.store(0, Ordering::Relaxed);
         OWNING.store(false, Ordering::Relaxed);
+        set_active_mic(None);
         WIDGET.with_borrow_mut(|c| {
             c.session = None;
             c.retry = Some(Instant::now() + Duration::from_secs(2));
@@ -152,6 +183,7 @@ struct Session {
     press: CaptureInstant,
     connected: Option<Duration>,
     publisher: Option<crate::dictation::live_text::Publisher>,
+    mic: Option<Arc<mic_server::MicServer>>,
 }
 
 impl Session {
@@ -161,22 +193,47 @@ impl Session {
             .parent()?
             .parent()?
             .join("Helpers/SOOR Draft.app/Contents/MacOS/SoorDraft");
-        Self::spawn(helper, "--widget")
+        let mic = if pre_roll_enabled() {
+            match mic_server::MicServer::start() {
+                Ok(server) => {
+                    tracing::info!(
+                        addr = %server.addr(),
+                        "antigravity pre-roll mic server started"
+                    );
+                    Some(Arc::new(server))
+                }
+                Err(err) => {
+                    tracing::warn!(%err, "failed to start antigravity pre-roll mic server");
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        Self::spawn(helper, "--widget", mic)
     }
 
-    fn spawn(helper: std::path::PathBuf, mode: &'static str) -> Option<Self> {
+    fn spawn(
+        helper: std::path::PathBuf,
+        mode: &'static str,
+        mic: Option<Arc<mic_server::MicServer>>,
+    ) -> Option<Self> {
+        let mic_addr = mic.as_ref().map(|server| server.addr());
         let (commands, input) = mpsc::sync_channel::<&'static str>(2);
         let (output, events) = mpsc::sync_channel(32);
         std::thread::Builder::new()
             .name("soor-draft".into())
             .spawn(move || {
-                let Ok(mut child) = crate::desktop::background_process::command(helper)
+                let mut command = crate::desktop::background_process::command(helper);
+                command
                     .arg(mode)
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
-                    .stderr(Stdio::null())
-                    .spawn()
-                else {
+                    .stderr(Stdio::null());
+                if let Some(addr) = mic_addr {
+                    command.env("ANTIGRAVITY_MIC", addr);
+                }
+                let Ok(mut child) = command.spawn() else {
                     return;
                 };
                 let stdout = child.stdout.take().unwrap();
@@ -228,6 +285,7 @@ impl Session {
             press: CaptureInstant::ZERO,
             connected: None,
             publisher: None,
+            mic,
         })
     }
 }
@@ -236,15 +294,22 @@ pub fn arm(primary: bool, at: CaptureInstant) {
     WIDGET.with_borrow_mut(|c| {
         if c.session.as_ref().is_some_and(|s| s.active) {
             c.session = None;
+            set_active_mic(None);
         }
         c.armed = (primary
             && enabled()
             && crate::app_settings::transcription_selection().1.language == "km")
             .then_some(at);
-        OWNING.store(
-            c.armed.is_some() && c.session.as_ref().is_some_and(|s| s.ready),
-            Ordering::Relaxed,
-        );
+        let owning = c.armed.is_some() && c.session.as_ref().is_some_and(|s| s.ready);
+        if owning
+            && let Some(mic) = c.session.as_ref().and_then(|s| s.mic.as_ref())
+        {
+            mic.clear_buffer();
+            set_active_mic(Some(Arc::clone(mic)));
+        } else {
+            set_active_mic(None);
+        }
+        OWNING.store(owning, Ordering::Relaxed);
     });
 }
 
@@ -255,6 +320,7 @@ pub fn tick(recording: bool, locked: bool) {
             SETUP.store(0, Ordering::Relaxed);
             STATUS.store(0, Ordering::Relaxed);
             OWNING.store(false, Ordering::Relaxed);
+            set_active_mic(None);
             return;
         }
         probe_login_status();
@@ -262,6 +328,7 @@ pub fn tick(recording: bool, locked: bool) {
             c.armed = None;
             if c.session.as_ref().is_some_and(|s| s.active) {
                 c.session = None;
+                set_active_mic(None);
             }
         }
         if let Some(s) = &mut c.session {
@@ -324,6 +391,11 @@ pub fn tick(recording: bool, locked: bool) {
         {
             s.press = press;
             s.active = s.commands.try_send("start").is_ok();
+            if s.active {
+                set_active_mic(s.mic.clone());
+            } else {
+                set_active_mic(None);
+            }
         }
         if !c.session.as_ref().is_some_and(|s| s.active) {
             STATUS.store(
@@ -331,12 +403,14 @@ pub fn tick(recording: bool, locked: bool) {
                 Ordering::Relaxed,
             );
         }
-        OWNING.store(
-            c.session
-                .as_ref()
-                .is_some_and(|s| s.active || (c.armed.is_some() && s.ready)),
-            Ordering::Relaxed,
-        );
+        let owning = c
+            .session
+            .as_ref()
+            .is_some_and(|s| s.active || (c.armed.is_some() && s.ready));
+        if !owning {
+            set_active_mic(None);
+        }
+        OWNING.store(owning, Ordering::Relaxed);
         if c.session.is_none() && c.retry.is_none_or(|t| Instant::now() >= t) {
             c.session = Session::launch();
             c.retry = c
@@ -352,6 +426,7 @@ pub fn finish() -> Option<Draft> {
     WIDGET.with_borrow_mut(|c| {
         c.armed = None;
         OWNING.store(false, Ordering::Relaxed);
+        set_active_mic(None);
         let Some(session) = c.session.as_ref() else {
             tracing::warn!("antigravity finish skipped: no active widget session");
             return None;
@@ -693,7 +768,7 @@ mod tests {
         if !helper.is_file() {
             return;
         }
-        let session = Session::spawn(helper, "--check-widget").unwrap();
+        let session = Session::spawn(helper, "--check-widget", None).unwrap();
         let wait = Duration::from_secs(6);
         assert_eq!(session.events.recv_timeout(wait).unwrap(), "ready");
         session.commands.send("start").unwrap();
@@ -752,6 +827,7 @@ mod tests {
                 press: CaptureInstant::ZERO,
                 connected: Some(Duration::ZERO),
                 publisher: None,
+                mic: None,
             },
             Instant::now() + Duration::from_millis(50),
         );
@@ -777,6 +853,7 @@ mod tests {
                 press: CaptureInstant::ZERO,
                 connected: Some(Duration::ZERO),
                 publisher: None,
+                mic: None,
             },
             Instant::now() + Duration::from_millis(50),
         );
@@ -811,6 +888,7 @@ mod tests {
                     press: CaptureInstant::ZERO,
                     connected: Some(Duration::ZERO),
                     publisher: None,
+                    mic: None,
                 },
                 Instant::now() + Duration::from_millis(5),
             );

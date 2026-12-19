@@ -164,7 +164,7 @@ final class Widget {
             if previous != prompt || stableSince == nil {
                 previous = prompt
                 stableSince = Date()
-            } else if let since = stableSince, Date().timeIntervalSince(since) >= 0.08 {
+            } else if let since = stableSince, Date().timeIntervalSince(since) >= 0.35 {
                 phase = .reading
                 app.formatDraft()
             }

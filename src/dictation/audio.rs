@@ -236,6 +236,15 @@ struct Owner {
     /// Labs › Stop phrase: this capture's detector, fresh for every capture
     /// (a finished one never counts toward the next).
     stop_phrase: crate::dictation::stop_phrase::Detector,
+    /// Labs › Include system audio: optional background system-audio tap
+    /// mixed into the finished dictation clip (macOS only; always `None`
+    /// while the lab is off).
+    #[cfg(target_os = "macos")]
+    system_audio: Option<crate::meeting::DictationSystemAudio>,
+    /// Samples already forwarded to the Antigravity pre-roll TCP mic server
+    /// in the active capture's 16 kHz mono coordinates.
+    #[cfg(target_os = "macos")]
+    antigravity_pcm_cursor: usize,
     /// The `capture` experiment's sink. While set, the microphone stays open
     /// even with release-while-idle and switches only once it closes.
     #[cfg(hex_capture)]
@@ -699,6 +708,10 @@ impl Owner {
             first_audio: FirstAudio::default(),
             discontinuity_at: None,
             stop_phrase: crate::dictation::stop_phrase::Detector::new(),
+            #[cfg(target_os = "macos")]
+            system_audio: None,
+            #[cfg(target_os = "macos")]
+            antigravity_pcm_cursor: 0,
             #[cfg(hex_capture)]
             capture_sink: None,
         };
@@ -978,6 +991,10 @@ impl Owner {
         self.input.pin_capture_device(None);
         crate::audio::airpods_stereo::note_dictation_finished();
         self.first_audio = FirstAudio::default();
+        #[cfg(target_os = "macos")]
+        {
+            self.antigravity_pcm_cursor = 0;
+        }
         self.slot = CaptureSlot::Idle;
         self.state.recording.store(false, Ordering::Release);
     }
@@ -1114,6 +1131,16 @@ impl Owner {
                 let antigravity_owns = crate::antigravity::owns_capture();
                 #[cfg(not(target_os = "macos"))]
                 let antigravity_owns = false;
+                #[cfg(target_os = "macos")]
+                if antigravity_owns {
+                    let fresh = self.capture.recorded_from(self.antigravity_pcm_cursor);
+                    if !fresh.is_empty() {
+                        crate::antigravity::push_pcm(fresh);
+                        self.antigravity_pcm_cursor += fresh.len();
+                    }
+                } else {
+                    self.antigravity_pcm_cursor = 0;
+                }
                 if matches!(
                     self.slot,
                     CaptureSlot::Recording {
