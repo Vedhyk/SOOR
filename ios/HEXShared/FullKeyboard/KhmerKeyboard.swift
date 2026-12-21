@@ -24,6 +24,8 @@ enum KhmerKeyboardLayout {
         ["ឍ", "ឃ", "ជ", "េះ", "ព", "ណ", "ំុ", "ុះ", "៖"],
     ]
 
+    static let shiftedKeys = Dictionary(uniqueKeysWithValues: zip(baseRows.joined(), shiftedRows.joined()))
+
     /// Long-press alternates (independent vowels, Khmer digits, and punctuation).
     static let holds: [String: [String]] = [
         "អ": ["ឥ", "ឦ", "ឧ", "ឩ", "ឪ", "ឯ", "ឱ", "ឲ", "ឳ"],

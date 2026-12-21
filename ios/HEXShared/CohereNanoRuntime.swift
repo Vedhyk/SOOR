@@ -12,17 +12,17 @@ nonisolated enum CohereNanoRuntimeError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidResourceSize:
-            String(localized: "The 14-language speech model files are damaged.")
+            String(localized: "The 14-language speech model files are damaged.", bundle: InterfaceLanguage.bundle)
         case .invalidTokenizer:
-            String(localized: "The 14-language speech model vocabulary couldn't be read.")
+            String(localized: "The 14-language speech model vocabulary couldn't be read.", bundle: InterfaceLanguage.bundle)
         case .invalidModelShape:
-            String(localized: "The 14-language speech model has an unexpected layout.")
+            String(localized: "The 14-language speech model has an unexpected layout.", bundle: InterfaceLanguage.bundle)
         case .invalidAudio:
-            String(localized: "Couldn't read the recording.")
+            String(localized: "Couldn't read the recording.", bundle: InterfaceLanguage.bundle)
         case .nonFiniteLogits:
-            String(localized: "The 14-language speech model produced an invalid result.")
+            String(localized: "The 14-language speech model produced an invalid result.", bundle: InterfaceLanguage.bundle)
         case .missingOutput:
-            String(localized: "The 14-language speech model didn't return a result.")
+            String(localized: "The 14-language speech model didn't return a result.", bundle: InterfaceLanguage.bundle)
         }
     }
 }

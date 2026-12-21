@@ -833,7 +833,7 @@ fn annotate(ui: &Ui, c: &mut Catalog) {
             agents,
             tr_both("Install with the skills CLI"),
         )
-        .keywords("agent skill install hex-annotate");
+        .keywords("agent skill install soor-annotate");
         c.add(a, "agents-cli", agents, tr_both("Command-line tool"))
             .keywords("cli terminal command path");
     }

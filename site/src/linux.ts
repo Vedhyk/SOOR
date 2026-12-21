@@ -20,9 +20,6 @@ export type LinuxInstall = {
   command: string
   deb: string
   rpm: string
-  nix: string
-  // Only once the first stable release has pushed hex-bin.
-  aur?: string
 }
 
 const mono = (text: string) => `<code class="cmd">${escape(text)}</code>`
@@ -30,8 +27,8 @@ const mono = (text: string) => `<code class="cmd">${escape(text)}</code>`
 const DESKTOPS: [desktop: string, shortcut: string, paste: string][] = [
   ["X11, such as i3", "SOOR grabs the shortcut you record", "Clipboard and Ctrl+V"],
   ["GNOME, KDE Plasma", "The GlobalShortcuts portal. New setups use Ctrl+Alt+Space", "The RemoteDesktop portal"],
-  ["Hyprland, Omarchy", "Bind <code>anomaly.hex:dictation</code> in your config", "<code>wtype</code> and <code>wl-copy</code>"],
-  ["Sway and other wlroots", "Bind <code>hex dictation start</code> and <code>stop</code> to a key", "<code>wtype</code> and <code>wl-copy</code>"],
+  ["Hyprland, Omarchy", "Bind <code>com.soor.app:dictation</code> in your config", "<code>wtype</code> and <code>wl-copy</code>"],
+  ["Sway and other wlroots", "Bind <code>soor dictation start</code> and <code>stop</code> to a key", "<code>wtype</code> and <code>wl-copy</code>"],
   ["niri", "The GlobalShortcuts portal, with <code>xdg-desktop-portal-gnome</code>", "<code>wtype</code> and <code>wl-copy</code>"],
 ]
 
@@ -47,12 +44,12 @@ const QUESTIONS: Question[] = [
   {
     question: "Does SOOR work on Wayland?",
     answer:
-      "Yes. SOOR pastes with wtype on wlroots compositors and niri, and through the RemoteDesktop portal on GNOME and KDE Plasma. Shortcuts come from the GlobalShortcuts portal, or from your own keybindings that run hex commands.",
+      "Yes. SOOR pastes with wtype on wlroots compositors and niri, and through the RemoteDesktop portal on GNOME and KDE Plasma. Shortcuts come from the GlobalShortcuts portal, or from your own keybindings that run soor commands.",
   },
   {
     question: "Does SOOR work on Hyprland and Omarchy?",
     answer:
-      "Yes. Bind anomaly.hex:dictation to a key in your Hyprland config. Omarchy runs Hyprland, so the same bind works there, and SOOR's tray icon shows in its bar.",
+      "Yes. Bind com.soor.app:dictation to a key in your Hyprland config. Omarchy runs Hyprland, so the same bind works there, and SOOR's tray icon shows in its bar.",
   },
   {
     question: "Do I need a GPU?",
@@ -75,8 +72,6 @@ export function renderLinux(origin: string, install: LinuxInstall): string {
     ["Install script", install.command, "Installs to your home folder and updates itself. No root."],
     ["Debian, Ubuntu", install.deb, "On ARM64, the same command with <code>linux-arm64-deb</code>."],
     ["Fedora, openSUSE", install.rpm, "On ARM64, the same command with <code>linux-arm64-rpm</code>."],
-    ["Nix", install.nix, "Nix handles updates."],
-    ...(install.aur ? [["Arch (AUR)", install.aur, "pacman updates it."] as [string, string, string]] : []),
   ]
   const rows = installs
     .map(
@@ -96,7 +91,7 @@ export function renderLinux(origin: string, install: LinuxInstall): string {
 <p class="lede">Hold a shortcut, speak, and SOOR types what you said into the focused window. A speech model runs on your GPU or CPU, and nothing you say leaves your machine.</p>
 
 <h2>Install</h2>
-<p class="sub">Builds for x86_64 and ARM64. Then open SOOR from your launcher, or run <code>hex</code>. The first run downloads a speech model.</p>
+<p class="sub">Builds for x86_64 and ARM64. Then open SOOR from your launcher, or run <code>soor</code>. The first run downloads a speech model.</p>
 <div class="rows">
 ${rows}
 </div>
@@ -113,11 +108,11 @@ ${desktops}
 <p class="note">GNOME 46 and older have no shortcuts portal, so SOOR Settings can add its shortcuts to GNOME's custom shortcuts. A shortcut needs a key besides modifiers, so Super alone won't work.</p>
 <pre class="block"><code><span class="dim"># Hyprland: share your session with SOOR's service, then bind a key</span>
 exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
-bind = , End, global, anomaly.hex:dictation
+bind = , End, global, com.soor.app:dictation
 
 <span class="dim"># Sway: hold F9 to dictate</span>
-bindsym F9 exec hex dictation start
-bindsym --release F9 exec hex dictation stop</code></pre>
+bindsym F9 exec soor dictation start
+bindsym --release F9 exec soor dictation stop</code></pre>
 
 <h2>Requirements</h2>
 <div class="rows">
@@ -128,12 +123,12 @@ ${requirements}
 <p class="text"><a href="${withBase("/meetings/")}">SOOR Meetings</a> records your microphone and each output's PipeWire monitor, so no bot joins the call, and transcribes the meeting on your machine. Turn it on in the Meetings tab. Titles and summaries stay off unless you send them to your own OpenCode model.</p>
 
 <h2>From a terminal</h2>
-<pre class="block"><code>hex status --json               <span class="dim"># what SOOR is doing</span>
-hex dictation toggle            <span class="dim"># bind this anywhere</span>
-hex transcribe call.m4a         <span class="dim"># a file, whether or not SOOR runs</span>
-hex meetings show latest --md   <span class="dim"># the last meeting as Markdown</span>
-hex mcp                         <span class="dim"># meetings for your coding agent</span>
-journalctl --user -u hex.service</code></pre>
+<pre class="block"><code>soor status --json               <span class="dim"># what SOOR is doing</span>
+soor dictation toggle            <span class="dim"># bind this anywhere</span>
+soor transcribe call.m4a         <span class="dim"># a file, whether or not SOOR runs</span>
+soor meetings show latest --md   <span class="dim"># the last meeting as Markdown</span>
+soor mcp                         <span class="dim"># meetings for your coding agent</span>
+journalctl --user -u soor.service</code></pre>
 <p class="note">SOOR runs as one process per user under a systemd user unit, with a tray icon where your desktop has a tray. The <a href="https://github.com/mengkhy/SOOR/blob/dev/docs/linux.md">Linux guide</a> covers each desktop in detail.</p>
 
 ${questions(QUESTIONS)}

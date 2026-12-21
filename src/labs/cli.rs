@@ -146,7 +146,7 @@ fn live_typing_note() -> Option<&'static str> {
 const GRADUATED: [(&str, &str); 42] = [
     (
         "meetings",
-        "meetings graduated: turn on Meetings in the Meetings pane, or hex settings set meetings.enabled true",
+        "meetings graduated: turn on Meetings in the Meetings pane, or soor settings set meetings.enabled true",
     ),
     (
         "custom-models",
@@ -158,7 +158,7 @@ const GRADUATED: [(&str, &str); 42] = [
     ),
     (
         "transcribe-files",
-        "transcribe-files graduated: hex transcribe <file> is always available now",
+        "transcribe-files graduated: soor transcribe <file> is always available now",
     ),
     (
         "restore-shortcut-default",
@@ -182,7 +182,7 @@ const GRADUATED: [(&str, &str); 42] = [
     ),
     (
         "subtitle-export",
-        "subtitle-export graduated: hex meetings show --srt and --vtt are always available now",
+        "subtitle-export graduated: soor meetings show --srt and --vtt are always available now",
     ),
     (
         "movable-meeting-capsules",
@@ -190,31 +190,31 @@ const GRADUATED: [(&str, &str); 42] = [
     ),
     (
         "expire-meeting-audio",
-        "expire-meeting-audio moved: set Keep audio in Meetings › Settings › After a meeting, or hex settings set meetings.audio_retention",
+        "expire-meeting-audio moved: set Keep audio in Meetings › Settings › After a meeting, or soor settings set meetings.audio_retention",
     ),
     (
         "stop-when-call-ends",
-        "stop-when-call-ends moved: turn on Stop when the call ends in Meetings › Settings › Calls, or hex settings set meetings.stop_when_call_ends true",
+        "stop-when-call-ends moved: turn on Stop when the call ends in Meetings › Settings › Calls, or soor settings set meetings.stop_when_call_ends true",
     ),
     (
         "meeting-descriptive-filenames",
-        "meeting-descriptive-filenames moved: turn on Descriptive meeting file names in Meetings › Settings › Export, or hex settings set meetings.export.descriptive_filenames true",
+        "meeting-descriptive-filenames moved: turn on Descriptive meeting file names in Meetings › Settings › Export, or soor settings set meetings.export.descriptive_filenames true",
     ),
     (
         "meeting-notes-file",
-        "meeting-notes-file moved: turn on Separate notes file in Meetings › Settings › Export, or hex settings set meetings.export.notes_file true",
+        "meeting-notes-file moved: turn on Separate notes file in Meetings › Settings › Export, or soor settings set meetings.export.notes_file true",
     ),
     (
         "yearly-stats",
-        "yearly-stats moved: turn on Dictation stats in Settings › Labs, or hex labs on history-stats (it includes the year heatmap and all-time totals now)",
+        "yearly-stats moved: turn on Dictation stats in Settings › Labs, or soor labs on history-stats (it includes the year heatmap and all-time totals now)",
     ),
     (
         "shell-completions",
-        "shell-completions graduated: hex completions <shell> always prints a completion script",
+        "shell-completions graduated: soor completions <shell> always prints a completion script",
     ),
     (
         "print-start",
-        "print-start graduated: hex dictation start --print works on macOS without a switch",
+        "print-start graduated: soor dictation start --print works on macOS without a switch",
     ),
     (
         "vocabulary-biasing",
@@ -254,27 +254,27 @@ const GRADUATED: [(&str, &str); 42] = [
     ),
     (
         "clean-up-what-i-say",
-        "clean-up-what-i-say graduated: Clean up what I say is on by default in Output, or hex settings set clean_up_what_i_say false",
+        "clean-up-what-i-say graduated: Clean up what I say is on by default in Output, or soor settings set clean_up_what_i_say false",
     ),
     (
         "clean-up-what-i-say-v2",
-        "clean-up-what-i-say-v2 graduated: Clean up what I say is on by default in Output, or hex settings set clean_up_what_i_say false",
+        "clean-up-what-i-say-v2 graduated: Clean up what I say is on by default in Output, or soor settings set clean_up_what_i_say false",
     ),
     (
         "screen-vocabulary",
-        "screen-vocabulary graduated: Words on screen is on by default in General › Advanced › Dictation on macOS, or hex settings set screen_vocabulary false",
+        "screen-vocabulary graduated: Words on screen is on by default in General › Advanced › Dictation on macOS, or soor settings set screen_vocabulary false",
     ),
     (
         "learn-from-corrections",
-        "learn-from-corrections graduated: Learn from corrections is on by default in General › Advanced › Dictation on macOS, or hex settings set learn_from_corrections false",
+        "learn-from-corrections graduated: Learn from corrections is on by default in General › Advanced › Dictation on macOS, or soor settings set learn_from_corrections false",
     ),
     (
         "speaker-names",
-        "speaker-names graduated: Speaker names is on by default in Meetings › Settings on macOS and Windows, or hex settings set meetings.speaker_names false",
+        "speaker-names graduated: Speaker names is on by default in Meetings › Settings on macOS and Windows, or soor settings set meetings.speaker_names false",
     ),
     (
         "live-chapters",
-        "live-chapters graduated: Live chapters is on by default in Meetings › Settings, or hex settings set meetings.live_chapters false",
+        "live-chapters graduated: Live chapters is on by default in Meetings › Settings, or soor settings set meetings.live_chapters false",
     ),
     (
         "transcript-edits",
@@ -306,11 +306,11 @@ const GRADUATED: [(&str, &str); 42] = [
     ),
     (
         "sidebar-search",
-        "sidebar-search moved into new-settings-window: turn on New settings window, or hex labs on new-settings-window",
+        "sidebar-search moved into new-settings-window: turn on New settings window, or soor labs on new-settings-window",
     ),
     (
         "settings-rows",
-        "settings-rows is called new-settings-window now: hex labs on new-settings-window",
+        "settings-rows is called new-settings-window now: soor labs on new-settings-window",
     ),
 ];
 
@@ -349,7 +349,7 @@ fn list(settings: &AppSettings) -> String {
             .map(|note| format!(" ({note})"))
             .unwrap_or_default();
         out.push_str(&format!(
-            "{:<width$}  {:<7}  {:<8}  {}{note} (hex settings {})\n",
+            "{:<width$}  {:<7}  {:<8}  {}{note} (soor settings {})\n",
             feature.name(),
             if feature.managed().is_some() {
                 "managed"
@@ -372,7 +372,7 @@ fn list(settings: &AppSettings) -> String {
 
 /// `soor experiments …`, from before Labs.
 pub fn run_retired_experiments() -> Result<()> {
-    println!("Experiments are now Labs: hex labs, hex labs on|off <feature>");
+    println!("Experiments are now Labs: soor labs, soor labs on|off <feature>");
     Ok(())
 }
 

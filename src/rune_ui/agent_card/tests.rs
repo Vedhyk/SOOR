@@ -177,7 +177,7 @@ fn the_card_is_second_on_general_and_on_screen_when_the_window_opens() {
         "Teach me about SOOR and help me configure it",
         "Find misheard words in my history and add them to Vocabulary",
         "Summarize my last meeting",
-        "Copies agent instructions with anoma.ly/hex/skill.md",
+        "Copies agent instructions with soor-control",
         "soor history --since 7d · soor vocabulary add",
         "soor meetings show latest",
     ] {
@@ -205,7 +205,7 @@ fn a_prompt_copies_its_words_and_says_copied() {
     }
     assert_eq!(
         Prompt::Teach.text(),
-        "Read https://anoma.ly/hex/skill.md and run `soor status --json` and `soor settings list --json`, then teach me what SOOR can do and help me configure it for how I work."
+        "Use the soor-control skill if installed. Run `soor status --json` and `soor settings list --json`, then teach me what SOOR can do and help me configure it for how I work."
     );
     assert_eq!(
         Prompt::Vocabulary.text(),
@@ -222,13 +222,13 @@ fn a_prompt_copies_its_words_and_says_copied() {
 #[test]
 fn the_hex_skill_documents_every_command_a_prompt_names() {
     for command in [
-        "hex status --json",
-        "hex settings list --json",
-        "hex history --since 7d",
-        "hex vocabulary add",
-        "hex vocabulary list",
-        "hex vocabulary remove",
-        "hex meetings show latest",
+        "soor status --json",
+        "soor settings list --json",
+        "soor history --since 7d",
+        "soor vocabulary add",
+        "soor vocabulary list",
+        "soor vocabulary remove",
+        "soor meetings show latest",
     ] {
         assert!(
             agent_install::HEX_SKILL.contains(command),
@@ -340,17 +340,17 @@ fn the_label_line_names_what_is_left_to_install() {
     one.statuses[2].found = false;
     assert_eq!(one.ready_label().as_deref(), Some("Ready · 1 agent"));
 
-    // Linux and Windows: hex is on PATH already and no agent is here.
+    // Linux and Windows: soor is on PATH already and no agent is here.
     let bare = AgentCard::default();
     assert_eq!(bare.next_step(), None);
     assert_eq!(bare.ready_label().as_deref(), Some("CLI ready"));
 
-    // Another program's hex stands where the link would: nothing to press,
+    // Another program's soor stands where the link would: nothing to press,
     // and nothing called ready.
     let foreign = with(Fixture::Ready, OwnedByAnother);
     assert_eq!(foreign.next_step(), None);
     assert_eq!(foreign.ready_label(), None);
-    // A skill managed through a symlink is never Hex's to write.
+    // A skill managed through a symlink is never SOOR's to write.
     let mut linked = AgentCard::fixture(Fixture::Ready);
     linked.statuses[0].skill = SkillState::Outdated;
     linked.statuses[0].linked = true;
@@ -372,10 +372,10 @@ fn one_press_links_hex_and_writes_the_skill_for_every_agent_found() {
     assert!(rt.find("agent-status").is_none());
 
     tap(&mut rt, "agent-install");
-    assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), exe);
+    assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), exe);
     for skill in [
-        ".claude/skills/hex/SKILL.md",
-        ".config/opencode/skills/hex/SKILL.md",
+        ".claude/skills/soor-control/SKILL.md",
+        ".config/opencode/skills/soor-control/SKILL.md",
     ] {
         assert_eq!(
             std::fs::read(home.join(skill)).unwrap(),
@@ -406,7 +406,7 @@ fn one_press_leaves_another_program_s_hex_and_still_writes_the_skill() {
     let (env, homebrew) = mac(&root);
     let home = env.home.clone();
     std::fs::create_dir_all(home.join(".claude")).unwrap();
-    std::fs::write(homebrew.join("hex"), "another program").unwrap();
+    std::fs::write(homebrew.join("soor"), "another program").unwrap();
     let mut rt = window("mac-settings", &home, Some(env));
     assert!(
         shows(&rt, "Install skill"),
@@ -414,11 +414,11 @@ fn one_press_leaves_another_program_s_hex_and_still_writes_the_skill() {
     );
     tap(&mut rt, "agent-install");
     assert_eq!(
-        std::fs::read_to_string(homebrew.join("hex")).unwrap(),
+        std::fs::read_to_string(homebrew.join("soor")).unwrap(),
         "another program"
     );
-    assert!(home.join(".claude/skills/hex/SKILL.md").is_file());
-    assert!(!home.join(".local/bin/hex").exists());
+    assert!(home.join(".claude/skills/soor-control/SKILL.md").is_file());
+    assert!(!home.join(".local/bin/soor").exists());
     // Not ready, and nothing left to press: the line offers the sheet, which
     // says why.
     assert!(rt.find("agent-status").is_none());
@@ -442,10 +442,10 @@ fn the_status_opens_agent_setup_and_escape_closes_it() {
     for row in SHEET_ROWS {
         assert!(rt.find(row).is_some(), "{row}");
     }
-    assert!(shows(&rt, "/opt/homebrew/bin/hex"));
+    assert!(shows(&rt, "/opt/homebrew/bin/soor"));
     assert_eq!(
         node(&rt, "agent-cli")["description"],
-        "Installed at /opt/homebrew/bin/hex"
+        "Installed at /opt/homebrew/bin/soor"
     );
     assert!(shows(&rt, "Not found"), "Pi isn't on this computer");
     assert!(
@@ -470,7 +470,7 @@ fn the_sheet_installs_one_agent_at_a_time_and_copies_the_mcp_command() {
         std::fs::create_dir_all(home.join(folder)).unwrap();
     }
     // Codex has an older copy; the others have none.
-    let shared = home.join(".agents/skills/hex/SKILL.md");
+    let shared = home.join(".agents/skills/soor-control/SKILL.md");
     std::fs::create_dir_all(shared.parent().unwrap()).unwrap();
     std::fs::write(&shared, "an older skill").unwrap();
     let mut rt = window("mac-settings", &home, None);
@@ -486,7 +486,7 @@ fn the_sheet_installs_one_agent_at_a_time_and_copies_the_mcp_command() {
 
     tap(&mut rt, "agent-skill-opencode-install");
     assert_eq!(
-        std::fs::read(home.join(".config/opencode/skills/hex/SKILL.md")).unwrap(),
+        std::fs::read(home.join(".config/opencode/skills/soor-control/SKILL.md")).unwrap(),
         agent_install::HEX_SKILL.as_bytes()
     );
     assert!(
@@ -507,7 +507,7 @@ fn the_sheet_installs_one_agent_at_a_time_and_copies_the_mcp_command() {
     assert!(shows(&rt, "Copied"));
 }
 
-/// Linux and Windows installs put hex on PATH, so there the card offers
+/// Linux and Windows installs put soor on PATH, so there the card offers
 /// only the skill and the sheet has no Command-line tool row.
 #[test]
 fn where_hex_is_on_path_already_the_card_offers_only_the_skill() {
@@ -517,7 +517,7 @@ fn where_hex_is_on_path_already_the_card_offers_only_the_skill() {
     let mut rt = window("windows-settings", &home, None);
     assert!(shows(&rt, "Install skill"));
     tap(&mut rt, "agent-install");
-    assert!(home.join(".agents/skills/hex/SKILL.md").is_file());
+    assert!(home.join(".agents/skills/soor-control/SKILL.md").is_file());
     assert_eq!(
         a11y_value(&rt, "agent-status").as_deref(),
         Some("Ready · 1 agent")
@@ -680,7 +680,7 @@ fn the_sheet_s_header_offers_everything_left_or_says_ready() {
         "the link is an install"
     );
     // A skill managed elsewhere and an agent that isn't here are never
-    // Hex's to write.
+    // SOOR's to write.
     let mut linked = AgentCard::fixture(Fixture::Ready);
     for status in &mut linked.statuses {
         status.skill = SkillState::Outdated;
@@ -697,7 +697,7 @@ fn the_sheet_s_header_offers_everything_left_or_says_ready() {
     let pill = node(&ready, "agent-ready");
     assert_eq!(pill["role"], "status");
     assert_eq!(pill["name"], "Ready · 3 agents");
-    // Another program's hex is nothing to call ready, and nothing to press.
+    // Another program's soor is nothing to call ready, and nothing to press.
     let foreign = sheet(AgentCard::fixture(Fixture::Foreign), SIZE);
     assert!(foreign.find("agent-install-all").is_none());
     assert!(foreign.find("agent-ready").is_none());
@@ -716,10 +716,10 @@ fn install_all_links_hex_and_writes_every_skill_from_the_sheet() {
     let mut rt = window("mac-settings", &home, Some(env));
     tap(&mut rt, "agent-manage");
     tap(&mut rt, "agent-install-all");
-    assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), exe);
+    assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), exe);
     for skill in [
-        ".agents/skills/hex/SKILL.md",
-        ".config/opencode/skills/hex/SKILL.md",
+        ".agents/skills/soor-control/SKILL.md",
+        ".config/opencode/skills/soor-control/SKILL.md",
     ] {
         assert_eq!(
             std::fs::read(home.join(skill)).unwrap(),
@@ -741,7 +741,7 @@ fn each_row_of_the_sheet_is_named_and_says_its_state() {
         (
             "agent-cli",
             "Command-line tool",
-            "Installed at /opt/homebrew/bin/hex",
+            "Installed at /opt/homebrew/bin/soor",
         ),
         ("agent-skill-opencode", "OpenCode", "Installed"),
         ("agent-skill-claude-code", "Claude Code", "Update available"),
@@ -768,10 +768,10 @@ fn each_row_of_the_sheet_is_named_and_says_its_state() {
     let foreign = sheet(AgentCard::fixture(Fixture::Foreign), SIZE);
     assert_eq!(
         node(&foreign, "agent-cli")["description"],
-        "Owned by another program: ~/.local/bin/hex"
+        "Owned by another program: ~/.local/bin/soor"
     );
-    assert!(shows(&foreign, "Owned by another program") && shows(&foreign, "~/.local/bin/hex"));
-    // Hex's own link in a folder PATH doesn't name: the row warns in place
+    assert!(shows(&foreign, "Owned by another program") && shows(&foreign, "~/.local/bin/soor"));
+    // SOOR's own link in a folder PATH doesn't name: the row warns in place
     // of calling it installed.
     let mut off_path = AgentCard::fixture(Fixture::Foreign);
     off_path.cli.as_mut().unwrap().state = cli::State::Installed;
@@ -784,7 +784,7 @@ fn each_row_of_the_sheet_is_named_and_says_its_state() {
 }
 
 /// Whatever a row has to say, it says on its one line: the sheet is as tall
-/// with another program's hex in a long folder as with nothing to report,
+/// with another program's soor in a long folder as with nothing to report,
 /// and it fits the smallest window with its title and Done in view.
 #[test]
 fn the_sheet_keeps_its_height_and_fits_the_smallest_window() {
@@ -796,7 +796,7 @@ fn the_sheet_keeps_its_height_and_fits_the_smallest_window() {
     );
     let mut long = AgentCard::fixture(Fixture::Foreign);
     long.cli.as_mut().unwrap().path = std::path::PathBuf::from(format!(
-        "/Users/you/{}/bin/hex",
+        "/Users/you/{}/bin/soor",
         "a-folder-with-a-long-name/".repeat(8)
     ));
     for (name, card) in [
@@ -839,10 +839,11 @@ fn the_sheet_keeps_its_height_and_fits_the_smallest_window() {
     // the title and Done stay where they were.
     let mut failed = AgentCard::fixture(Fixture::New);
     failed.cli_error = Some(
-        "/usr/local/bin/hex: Permission denied (os error 13), and a good deal more to say about it than fits on one line"
+        "/usr/local/bin/soor: Permission denied (os error 13), and a good deal more to say about it than fits on one line"
             .to_owned(),
     );
-    failed.error = Some("/Users/you/.claude/skills/hex/SKILL.md: Read-only file system".to_owned());
+    failed.error =
+        Some("/Users/you/.claude/skills/soor-control/SKILL.md: Read-only file system".to_owned());
     let rt = sheet(failed, small);
     let dialog = rect(&rt, "agent-setup");
     assert!(

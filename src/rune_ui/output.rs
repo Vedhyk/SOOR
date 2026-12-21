@@ -1,7 +1,7 @@
 //! The Output pane (the `modes` experiment): what Hex does to every
 //! dictation before it pastes it, and what some apps use instead, read from
 //! `dictation_processing`. The pane only shows the steps; the person's agent
-//! changes them through `hex settings`, so the pane leads with Edit with
+//! changes them through `soor settings`, so the pane leads with Edit with
 //! agent, which copies a prompt saying where the steps live and what each
 //! can be.
 
@@ -825,7 +825,7 @@ fn agent_prompt(fix: Option<(&str, &str)>) -> String {
          model (`opencode2 models` lists them). \
          If the rewrite fails or runs past the deadline, SOOR pastes the text without it.\n\
          \n\
-         Built-in transformations: {builtins}. Others are functions in ~/.config/hex/hex.config.ts \
+         Built-in transformations: {builtins}. Others are functions in the active config in ~/.config/soor/ \
          (run `soor commands init` for its typings; the API, including fetch and \
          node:child_process, is documented at {TRANSFORMS_DOCS}).\n\
          \n\
@@ -861,8 +861,8 @@ pub(super) fn fixture(ui: &mut Ui) {
     };
     let global = &mut ui.settings.dictation_processing.default_mode;
     global.replacements = vec![
-        pair("open code", "OpenCode"),
-        pair("hex app", "SOOR"),
+        pair("maya", "Maya"),
+        pair("soar app", "SOOR"),
         pair("um", ""),
     ];
     global.transformations = vec![
@@ -880,7 +880,7 @@ pub(super) fn fixture(ui: &mut Ui) {
     modes[0].transformations = vec!["smart-punctuation".into()];
     modes[1].applications = vec!["WezTerm".into(), "Zed".into()];
     modes[1].replacements = vec![pair("dash dash", "--")];
-    ui.output.trial = TextEdit::new("Um, open code shipped the hex app today.".to_string());
+    ui.output.trial = TextEdit::new("Um, maya released the soar app today.".to_string());
 }
 
 /// The fixture with a config asking to fetch and run programs.

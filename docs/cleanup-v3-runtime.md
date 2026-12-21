@@ -1,6 +1,6 @@
 # Cleanup schema 3 runtime contract
 
-Live cleanup and `hex dev cleanup-eval` select the decoder from the bundle's
+Live cleanup and `soor dev cleanup-eval` select the decoder from the bundle's
 `runtime.json`: schema 2 retains an independent-head Pure comparison path, schema 3 uses the
 structural decoder and permanent safety (Pure). Missing schema metadata retains
 v2 compatibility; unsupported or malformed schemas fail open.
@@ -10,7 +10,7 @@ The live folder is `HEX_CLEANUP_MODEL_DIR`, then the legacy
 CleanupTaggerV3.1, pinned to release `model-cleanup-tagger-3` (schema 3, Pure).
 The macOS and ONNX archives install atomically into `cleanup-v3/` on demand;
 existing `cleanup-v2/` installs are left untouched. Overrides never trigger a
-download. A changed bundle takes effect on the next model load (restart Hex or
+download. A changed bundle takes effect on the next model load (restart SOOR or
 turn cleanup off and on to release an already-warm model). The same worker owns either model, retains idle
 unloading and per-request deadlines, and keeps the entire raw transcript if
 any line fails. Live requests carry the current transcription model's ASR
@@ -249,7 +249,7 @@ fixtures and tests for the deleted guarded renderer are retired.
 ## Evaluate NDJSON through Rust
 
 ```sh
-hex dev cleanup-eval --model-dir ./checkpoint --guard-mode pure --asr qwen3
+soor dev cleanup-eval --model-dir ./checkpoint --guard-mode pure --asr qwen3
 ```
 
 Input, one object per line:

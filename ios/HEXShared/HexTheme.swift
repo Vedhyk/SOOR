@@ -1,29 +1,36 @@
 import SwiftUI
 
 enum HexTheme {
-    // OpenCode dark palette — single cool-neutral temperature, tints via opacity.
-    static let bgDeep = Color(red: 0x0A / 255.0, green: 0x0B / 255.0, blue: 0x0D / 255.0)
-    static let bgBase = Color(red: 0x11 / 255.0, green: 0x13 / 255.0, blue: 0x16 / 255.0)
-    static let layer01 = Color(red: 0x17 / 255.0, green: 0x19 / 255.0, blue: 0x1D / 255.0)
-    static let layer02 = Color(red: 0x20 / 255.0, green: 0x23 / 255.0, blue: 0x29 / 255.0)
+    // SOOR semantic colors, shared by the app and extensions.
+    // Match the semantic roles in src/rune_ui/controls/soor.rs.
+    private static func adaptive(_ light: Int, _ dark: Int) -> Color {
+        Color(uiColor: UIColor { traits in
+            let rgb = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        })
+    }
 
-    static let textBase = Color.white.opacity(0.94)
-    static let textMuted = Color.white.opacity(0.56)
-    static let textFaint = Color.white.opacity(0.36)
-
-    static let borderWeak = Color.white.opacity(0.06)
-    static let borderStrong = Color.white.opacity(0.11)
-
-    static let bgContrast = Color.white.opacity(0.96)
-    static let textContrast = Color(red: 0x0A / 255.0, green: 0x0B / 255.0, blue: 0x0D / 255.0)
+    static let bgDeep = adaptive(0xF7F7F9, 0x131720)
+    static let bgBase = adaptive(0xFFFFFF, 0x191F2A)
+    static let layer01 = adaptive(0xEEEFF3, 0x232936)
+    static let layer02 = adaptive(0xE2E5EC, 0x2B3241)
+    static let textBase = adaptive(0x131720, 0xF5F5F7)
+    static let textMuted = adaptive(0x495262, 0xA8ADB8)
+    static let textFaint = adaptive(0x626B78, 0xA8ADB8)
+    static let borderWeak = adaptive(0xDFE2E8, 0x363E4C)
+    static let borderStrong = adaptive(0xB7BDC7, 0x495366)
+    static let accent = adaptive(0x805216, 0xFFD166)
+    static let bgContrast = soorBrass
+    static let textContrast = obsidianInk
 
     static let danger = Color(red: 0xE5 / 255.0, green: 0x4D / 255.0, blue: 0x42 / 255.0)
     static let dangerSurface = Color(red: 0xE5 / 255.0, green: 0x4D / 255.0, blue: 0x42 / 255.0).opacity(0.14)
-    static let warmMic = Color(red: 0xFF / 255.0, green: 0x95 / 255.0, blue: 0x00 / 255.0)
+    static let warmMic = angkorGold
     static let success = Color(red: 0x34 / 255.0, green: 0xC7 / 255.0, blue: 0x59 / 255.0)
 
-    static let warmPearl = Color(red: 0.96, green: 0.94, blue: 0.89)
-    static let agentBlue = Color(red: 0.78, green: 0.86, blue: 0.97)
+    static let warmPearl = goldHighlight
+    static let agentBlue = angkorGold
 
     // Official SOOR Brandkit — Obsidian Ink & Angkor Gold palette.
     static let obsidianInk = Color(red: 0x09 / 255.0, green: 0x0F / 255.0, blue: 0x1B / 255.0)
@@ -207,7 +214,7 @@ struct HexStatusDot: View {
     }
 }
 
-/// Hex's concentric-hexagon brand mark (`site/src/App.tsx`).
+/// SOOR's Angkor-silhouette brand mark (matches `android/app/src/main/res/drawable/hex_mark.xml`).
 struct HexMarkView: View {
     var size: CGFloat = 20
     var color: Color = HexTheme.textBase
@@ -216,37 +223,59 @@ struct HexMarkView: View {
     var body: some View {
         Canvas { context, canvasSize in
             let side = min(canvasSize.width, canvasSize.height)
-            let s = side / 64.0
-            let lineWidth = max(1.15, 4.5 * s)
-            let stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-
-            func hexPath(_ points: [(CGFloat, CGFloat)]) -> Path {
-                var path = Path()
-                guard let first = points.first else { return path }
-                path.move(to: CGPoint(x: first.0 * s, y: first.1 * s))
-                for pt in points.dropFirst() {
-                    path.addLine(to: CGPoint(x: pt.0 * s, y: pt.1 * s))
-                }
-                path.closeSubpath()
-                return path
+            let s = side / 36.0
+            let ox = (canvasSize.width - side) / 2.0
+            let oy = (canvasSize.height - side) / 2.0
+            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: ox + x * s, y: oy + y * s)
             }
 
-            let outer = hexPath([
-                (32, 4), (57, 18.5), (57, 45.5),
-                (32, 60), (7, 45.5), (7, 18.5),
-            ])
-            let middle = hexPath([
-                (32, 15), (48, 24.25), (48, 39.75),
-                (32, 49), (16, 39.75), (16, 24.25),
-            ])
-            let core = hexPath([
-                (32, 24), (39.5, 28.25), (39.5, 36.75),
-                (32, 41), (24.5, 36.75), (24.5, 28.25),
-            ])
+            // Silhouette: M2 25v-6l2-5 2 5v3h2V14l2-6 2 6v5h3V10l3-7 3 7v9h3v-5l2-6 2 6v8h2v-3l2-5 2 5v6H21v-3a3 3 0 0 0-6 0v3z
+            var crown = Path()
+            crown.move(to: pt(2, 25))
+            crown.addLine(to: pt(2, 19))
+            crown.addLine(to: pt(4, 14))
+            crown.addLine(to: pt(6, 19))
+            crown.addLine(to: pt(6, 22))
+            crown.addLine(to: pt(8, 22))
+            crown.addLine(to: pt(8, 14))
+            crown.addLine(to: pt(10, 8))
+            crown.addLine(to: pt(12, 14))
+            crown.addLine(to: pt(12, 19))
+            crown.addLine(to: pt(15, 19))
+            crown.addLine(to: pt(15, 10))
+            crown.addLine(to: pt(18, 3))
+            crown.addLine(to: pt(21, 10))
+            crown.addLine(to: pt(21, 19))
+            crown.addLine(to: pt(24, 19))
+            crown.addLine(to: pt(24, 14))
+            crown.addLine(to: pt(26, 8))
+            crown.addLine(to: pt(28, 14))
+            crown.addLine(to: pt(28, 22))
+            crown.addLine(to: pt(30, 22))
+            crown.addLine(to: pt(30, 19))
+            crown.addLine(to: pt(32, 14))
+            crown.addLine(to: pt(34, 19))
+            crown.addLine(to: pt(34, 25))
+            crown.addLine(to: pt(21, 25))
+            crown.addLine(to: pt(21, 22))
+            crown.addArc(
+                center: pt(18, 22),
+                radius: 3 * s,
+                startAngle: .degrees(0),
+                endAngle: .degrees(180),
+                clockwise: true
+            )
+            crown.addLine(to: pt(15, 25))
+            crown.closeSubpath()
 
-            context.stroke(outer, with: .color(color), style: stroke)
-            context.stroke(middle, with: .color(color), style: stroke)
-            context.fill(core, with: .color(coreColor ?? color))
+            // Reflection bars: M3 27h30v2H3z and M7 31h22v2H7z
+            var bars = Path()
+            bars.addRect(CGRect(x: ox + 3 * s, y: oy + 27 * s, width: 30 * s, height: 2 * s))
+            bars.addRect(CGRect(x: ox + 7 * s, y: oy + 31 * s, width: 22 * s, height: 2 * s))
+
+            context.fill(crown, with: .color(color))
+            context.fill(bars, with: .color(coreColor ?? color))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

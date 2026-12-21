@@ -78,6 +78,17 @@ extension DictationController {
         }
     }
 
+    /// Cancels any in-flight speech model download/preparation without blocking the UI.
+    func cancelModelPreparation() {
+        modelPrepGeneration &+= 1
+        preparationTask?.cancel()
+        preparationTask = nil
+        multilingualDownload.dropLoad()
+        if !isModelReady, phase == .preparingModel {
+            transition(model: .required)
+        }
+    }
+
     /// `fallbacksLeft` bounds how often Automatic moves on to another language after one
     /// whose model won't install here; each move sets a language aside, so it can't loop.
     func prepareModel(fallbacksLeft: Int = 2, candidate preset: (any LocalTranscribing)? = nil) {
@@ -96,7 +107,7 @@ extension DictationController {
         preparingCohereNano = false
         modelPreparation = ModelPreparationProgress(
             fractionCompleted: 0,
-            detail: String(localized: "Checking the speech model")
+            detail: String(localized: "Checking the speech model", bundle: InterfaceLanguage.bundle)
         )
         preparationFailedInBackground = false
         watchPreparation(prepGen)
@@ -201,7 +212,7 @@ extension DictationController {
                 self.preparationFailedInBackground = self.isInBackground
                 self.pendingHandoff = nil
                 self.keyboardBridge.setModelInstalled(self.isModelReady || ParakeetTranscriber.hasCachedModel)
-                self.failModel(String(localized: "The speech model isn't ready. Try again."))
+                self.failModel(String(localized: "The speech model isn't ready. Try again.", bundle: InterfaceLanguage.bundle))
                 self.publishKeyboardSnapshot()
                 return
             }

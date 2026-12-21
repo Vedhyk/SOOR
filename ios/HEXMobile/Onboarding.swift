@@ -76,10 +76,11 @@ struct OnboardingModel: Equatable {
         language = SpeechModelUnavailable.interfaceName(id)
     }
 
-    init(stage: Stage, language: String, detail: String? = nil) {
+    init(stage: Stage, language: String, detail: String? = nil, downloads: Bool = true) {
         self.stage = stage
         self.language = language
         self.detail = detail
+        self.downloads = downloads
     }
 
     /// One stage for two downloads: a failure first, then ready only when both are, else the
@@ -103,6 +104,9 @@ struct OnboardingModel: Equatable {
 }
 
 struct OnboardingView: View {
+    @AppStorage(InterfaceLanguage.key, store: KeyboardBridge.sharedDefaults)
+    private var interfaceLanguage = InterfaceLanguage.khmer
+
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -119,7 +123,7 @@ struct OnboardingView: View {
         let english = SpeechModelUnavailable.interfaceName("en-US")
         if fixture == .failed {
             var model = OnboardingModel(
-                stage: .failed(String(localized: "SOOR couldn't download the speech model. Check your connection and try again.")),
+                stage: .failed(String(localized: "SOOR couldn't download the speech model. Check your connection and try again.", bundle: InterfaceLanguage.bundle)),
                 language: english
             )
             // `--keyboard-dictates`: only Hex's own model failed, the keyboard has Apple's.
@@ -130,7 +134,7 @@ struct OnboardingView: View {
             return OnboardingModel(
                 stage: .downloading(fraction),
                 language: english,
-                detail: String(localized: "Downloading the speech model")
+                detail: String(localized: "Downloading the speech model", bundle: InterfaceLanguage.bundle)
             )
         }
         return OnboardingModel(stage: .ready, language: english)
@@ -166,7 +170,10 @@ struct OnboardingView: View {
                 OnboardingWaitingPage(
                     model: model,
                     onRetry: retryModel,
-                    onWithoutModel: finish,
+                    onWithoutModel: {
+                        dictation.cancelModelPreparation()
+                        finish()
+                    },
                     onReady: { go(to: .practice) }
                 )
                 .transition(pageTransition)
@@ -188,6 +195,11 @@ struct OnboardingView: View {
                 EmptyView()
             }
         }
+        .id(interfaceLanguage)
+        .onChange(of: interfaceLanguage) { _, _ in
+            if OnboardingFixture.current != nil { fixtureModel = Self.initialFixtureModel }
+        }
+        .overlay(alignment: .topLeading) { InterfaceLanguageSwitch() }
         .frame(maxWidth: columnWidth)
         .padding(.horizontal, HexTheme.pageMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -304,17 +316,20 @@ private struct OnboardingSetupPage: View {
         VStack(spacing: 0) {
             Spacer(minLength: 24)
             VStack(spacing: 14) {
-                HexMarkView(size: 56)
+                SoorSignature()
+                Text("From voice to text")
+                    .font(.custom("KantumruyPro-Regular", size: 18, relativeTo: .headline))
+                    .foregroundStyle(HexTheme.accent)
                     .padding(.bottom, 10)
                     .onboardingStagger(0)
                 OnboardingTitle("Setting up SOOR")
                     .onboardingStagger(1)
                 HStack(spacing: 6) {
-                    Text(model.isReady ? "Ready" : model.downloads ? "Downloading" : "Preparing")
+                    Text(model.isReady ? LocalizedStringKey("Ready") : model.downloads ? "Downloading" : "Preparing")
                     OnboardingLanguageCapsule(language: model.language)
                     Text("speech model")
                 }
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .foregroundStyle(HexTheme.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -356,7 +371,7 @@ private struct OnboardingDemoPage: View {
     @State private var beat = OnboardingFixture.current == .demo ? 3 : 0
     @State private var shownWords = OnboardingFixture.current == .demo ? Int.max : 0
 
-    private var reply: String { String(localized: "On my way. Oat or regular?") }
+    private var reply: String { String(localized: "On my way. Oat or regular?", bundle: InterfaceLanguage.bundle) }
     private var replyWords: [Substring] { reply.split(separator: " ", omittingEmptySubsequences: true) }
 
     private var typed: String {
@@ -367,9 +382,10 @@ private struct OnboardingDemoPage: View {
         VStack(spacing: 0) {
             OnboardingTopBar(model: model, onSkip: onNext)
             VStack(spacing: 10) {
-                OnboardingTitle("With SOOR")
-                Text("Tap the SOOR key and say it.")
-                    .font(.body)
+                SoorSignature()
+                Text("Speak Khmer and English. Tap the SOOR key to start.")
+                    .multilineTextAlignment(.center)
+                    .font(.soor(.body, size: 17))
                     .foregroundStyle(HexTheme.textMuted)
             }
             .padding(.top, 12)
@@ -387,17 +403,17 @@ private struct OnboardingDemoPage: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 Text(verbatim: "S")
-                    .font(.callout.weight(.semibold))
+                    .font(.soor(.callout, size: 16).weight(.semibold))
                     .foregroundStyle(HexTheme.textBase)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.12), in: Circle())
+                    .background(HexTheme.textBase.opacity(0.12), in: Circle())
                 Text(verbatim: "Sam")
-                    .font(.body.weight(.semibold))
+                    .font(.soor(.body, size: 17).weight(.semibold))
                     .foregroundStyle(HexTheme.textBase)
                 Spacer()
             }
 
-            bubble(String(localized: "Are you near the store? Could you grab some milk?"), mine: false)
+            bubble(String(localized: "Are you near the store? Could you grab some milk?", bundle: InterfaceLanguage.bundle), mine: false)
 
             if beat >= 4 {
                 bubble(reply, mine: true)
@@ -412,18 +428,18 @@ private struct OnboardingDemoPage: View {
                         Text(typed).foregroundStyle(HexTheme.textBase)
                     }
                 }
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .lineLimit(1)
                 Spacer(minLength: 8)
                 // The Hex key, lit while it listens.
                 HexMarkView(size: 16, color: beat == 1 || beat == 2 ? HexTheme.textContrast : HexTheme.textBase)
                     .frame(width: 34, height: 30)
-                    .background(beat == 1 || beat == 2 ? HexTheme.bgContrast : Color.white.opacity(0.09), in: Capsule())
+                    .background(beat == 1 || beat == 2 ? HexTheme.bgContrast : HexTheme.textBase.opacity(0.09), in: Capsule())
             }
             .padding(.leading, 14)
             .padding(.trailing, 6)
             .frame(height: 42)
-            .background(Color.white.opacity(0.06), in: Capsule())
+            .background(HexTheme.textBase.opacity(0.06), in: Capsule())
         }
         .padding(16)
         .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous))
@@ -436,11 +452,11 @@ private struct OnboardingDemoPage: View {
         HStack {
             if mine { Spacer(minLength: 40) }
             Text(text)
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .foregroundStyle(mine ? HexTheme.textContrast : HexTheme.textBase)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(mine ? HexTheme.bgContrast : Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(mine ? HexTheme.bgContrast : HexTheme.textBase.opacity(0.09), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             if !mine { Spacer(minLength: 40) }
         }
     }
@@ -502,9 +518,10 @@ private struct OnboardingPermissionsPage: View {
             OnboardingTopBar(model: model, onSkip: nil)
             Spacer(minLength: 16)
             VStack(spacing: 10) {
+                SoorSignature()
                 OnboardingTitle("Let SOOR hear you")
                 Text("SOOR listens only after you tap the SOOR key.")
-                    .font(.body)
+                    .font(.soor(.body, size: 17))
                     .foregroundStyle(HexTheme.textMuted)
                     .multilineTextAlignment(.center)
             }
@@ -555,7 +572,7 @@ private struct OnboardingPermissionsPage: View {
                         .transition(.opacity)
                 }
             }
-            .font(.subheadline)
+            .font(.soor(.subheadline, size: 15))
             .foregroundStyle(HexTheme.textMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
@@ -627,7 +644,7 @@ struct OnboardingModelWait: View {
             } else {
                 OnboardingTitle("Almost ready")
                 Text("Getting the speech model ready.")
-                    .font(.body)
+                    .font(.soor(.body, size: 17))
                     .foregroundStyle(HexTheme.textMuted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -650,25 +667,30 @@ struct OnboardingModelWait: View {
                         Text(model.fraction, format: .percent.precision(.fractionLength(0)))
                             .monospacedDigit()
                     }
-                    .font(.subheadline)
+                    .font(.soor(.subheadline, size: 15))
                     .foregroundStyle(HexTheme.textMuted)
                 }
                 .frame(maxWidth: 260)
                 .padding(.top, 10)
             }
 
-            if model.isFailed || stalled {
-                VStack(spacing: 6) {
-                    OnboardingQuietButton(title: "Continue without a model", action: onWithoutModel)
-                    Text(model.keyboardDictates
-                        ? "The SOOR keyboard dictates with Apple's speech recognition until it downloads."
-                        : model.downloads ? "Dictation won't work until the speech model downloads." : "Dictation won't work until speech recognition is ready.")
-                        .font(.subheadline)
-                        .foregroundStyle(HexTheme.textFaint)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.top, 10)
+            VStack(spacing: 6) {
+                OnboardingQuietButton(
+                    title: (model.isFailed || stalled) ? "Continue without a model" : "Skip download",
+                    action: onWithoutModel
+                )
+                Text(
+                    (model.isFailed || stalled)
+                        ? (model.keyboardDictates
+                            ? "The SOOR keyboard dictates with Apple's speech recognition until it downloads."
+                            : model.downloads ? "Dictation won't work until the speech model downloads." : "Dictation won't work until speech recognition is ready.")
+                        : "You can pair Antigravity Relay or download the model later in Settings."
+                )
+                .font(.soor(.subheadline, size: 15))
+                .foregroundStyle(HexTheme.textFaint)
+                .multilineTextAlignment(.center)
             }
+            .padding(.top, 10)
         }
         .frame(maxWidth: .infinity)
         .task(id: model.fraction) {
@@ -740,7 +762,7 @@ private struct OnboardingPracticePage: View {
                     HStack(alignment: .center, spacing: 10) {
                         if complete {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.title2.weight(.medium))
+                                .font(.soor(.title2, size: 22).weight(.medium))
                                 .foregroundStyle(HexTheme.success)
                                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
                         }
@@ -753,17 +775,17 @@ private struct OnboardingPracticePage: View {
                         if complete {
                             Text("It types wherever your cursor is, in any app.")
                         } else {
-                            Text("Switch to SOOR with \(Image(systemName: "globe")), then tap the SOOR key.")
+                            Text("Switch to SOOR with \(Image(systemName: "globe")), then tap the SOOR key. Swipe across Space to switch between Khmer and English.")
                         }
                     }
-                    .font(.body)
+                    .font(.soor(.body, size: 17))
                     .foregroundStyle(HexTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, -8)
                     .onboardingStagger(2)
 
                     TextField("Say anything…", text: $text, axis: .vertical)
-                        .font(.body)
+                        .font(.soor(.body, size: 17))
                         .foregroundStyle(HexTheme.textBase)
                         .focused($fieldFocused)
                         .lineLimit(2...5)
@@ -918,11 +940,11 @@ private struct OnboardingPracticePage: View {
     private func practiceNote(icon: String, _ text: Text) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: icon)
-                .font(.subheadline.weight(.medium))
+                .font(.soor(.subheadline, size: 15).weight(.medium))
                 .padding(.top, 1)
             text
         }
-        .font(.subheadline)
+        .font(.soor(.subheadline, size: 15))
         .foregroundStyle(HexTheme.textMuted)
         .padding(.horizontal, 4)
         .transition(.opacity)
@@ -938,11 +960,11 @@ private struct OnboardingPracticePage: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "exclamationmark.circle.fill")
-                    .font(.body.weight(.medium))
+                    .font(.soor(.body, size: 17).weight(.medium))
                     .foregroundStyle(HexTheme.warmMic)
                     .padding(.top, 1)
                 Text("Turn on Allow Full Access")
-                    .font(.body.weight(.medium))
+                    .font(.soor(.body, size: 17).weight(.medium))
                     .foregroundStyle(HexTheme.textBase)
             }
             .accessibilityElement(children: .combine)
@@ -1011,12 +1033,12 @@ private struct OnboardingReadyPage: View {
                 default:
                     VStack(spacing: 14) {
                         if left == .nothing {
-                            HexMarkView(size: 56)
+                            SoorSignature()
                                 .padding(.bottom, 10)
                         }
                         OnboardingTitle(left == .nothing ? "SOOR is ready" : "Almost ready")
                         subtitle
-                            .font(.body)
+                            .font(.soor(.body, size: 17))
                             .foregroundStyle(HexTheme.textMuted)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)

@@ -214,7 +214,7 @@ final class CohereNanoDownload {
         guard task == nil, !isInstalled else { return }
         if let free = freeBytesCheck(), free < CohereNanoInstaller.freeSpaceNeeded {
             let needed = KeyboardParakeetDownload.format(CohereNanoInstaller.freeSpaceNeeded)
-            state = .failed(String(localized: "Free up \(needed) to download the 14-language speech model."))
+            state = .failed(String(localized: "Free up \(needed) to download the 14-language speech model.", bundle: InterfaceLanguage.bundle))
             return
         }
         startedAutomatically = automatic
@@ -246,8 +246,8 @@ final class CohereNanoDownload {
                     isNetworkError = true
                 }
                 let message = isNetworkError
-                    ? String(localized: "The 14-language speech model didn't download. Check your connection and try again.")
-                    : String(localized: "The 14-language speech model couldn't be prepared. Try again.")
+                    ? String(localized: "The 14-language speech model didn't download. Check your connection and try again.", bundle: InterfaceLanguage.bundle)
+                    : String(localized: "The 14-language speech model couldn't be prepared. Try again.", bundle: InterfaceLanguage.bundle)
                 await self?.finish(.failed(message), generation: generation)
             }
         }
@@ -342,7 +342,7 @@ struct CohereNanoStatus: View {
                 let share = total > 0 ? min(1, max(0, Double(received) / Double(total))) : 0
                 ProgressView(value: share)
                     .tint(HexTheme.textBase)
-                    .accessibilityLabel(String(localized: "Download progress"))
+                    .accessibilityLabel(String(localized: "Download progress", bundle: InterfaceLanguage.bundle))
                     .accessibilityValue("\(Int((share * 100).rounded()))%")
             }
 
@@ -365,13 +365,13 @@ struct CohereNanoStatus: View {
             Button("Use mobile data") {
                 download.useMobileData()
             }
-            .accessibilityLabel(String(localized: "Use mobile data to download the 14-language speech model"))
+            .accessibilityLabel(String(localized: "Use mobile data to download the 14-language speech model", bundle: InterfaceLanguage.bundle))
             .accessibilityIdentifier("multilingual-14-mobile-data")
         case .downloading:
             Button("Cancel") {
                 download.cancel()
             }
-            .accessibilityLabel(String(localized: "Cancel 14-language speech model download"))
+            .accessibilityLabel(String(localized: "Cancel 14-language speech model download", bundle: InterfaceLanguage.bundle))
             .accessibilityIdentifier("multilingual-14-cancel")
         case .preparing:
             EmptyView()
@@ -380,7 +380,7 @@ struct CohereNanoStatus: View {
                 download.retry()
                 onChanged()
             }
-            .accessibilityLabel(String(localized: "Try getting the 14-language speech model ready again"))
+            .accessibilityLabel(String(localized: "Try getting the 14-language speech model ready again", bundle: InterfaceLanguage.bundle))
             .accessibilityIdentifier("multilingual-14-try-again")
             if installed {
                 removeButton(bytes: bytes)
@@ -391,7 +391,7 @@ struct CohereNanoStatus: View {
             Button("Download") {
                 download.start()
             }
-            .accessibilityLabel(String(localized: "Download 14-language speech model"))
+            .accessibilityLabel(String(localized: "Download 14-language speech model", bundle: InterfaceLanguage.bundle))
             .accessibilityIdentifier("multilingual-14-download")
         }
     }
@@ -407,7 +407,7 @@ struct CohereNanoStatus: View {
                 Text("Remove")
             }
         }
-        .accessibilityLabel(String(localized: "Remove 14-language speech model"))
+        .accessibilityLabel(String(localized: "Remove 14-language speech model", bundle: InterfaceLanguage.bundle))
         .accessibilityIdentifier("multilingual-14-remove")
     }
 
@@ -421,27 +421,27 @@ struct CohereNanoStatus: View {
     ) -> String {
         switch state {
         case .waitingForWiFi:
-            return String(localized: "Waiting for Wi-Fi")
+            return String(localized: "Waiting for Wi-Fi", bundle: InterfaceLanguage.bundle)
         case .downloading:
-            return String(localized: "Downloading…")
+            return String(localized: "Downloading…", bundle: InterfaceLanguage.bundle)
         case .preparing:
-            return String(localized: "Getting ready…")
+            return String(localized: "Getting ready…", bundle: InterfaceLanguage.bundle)
         case .failed(let message):
             return message
         case .ready where installed, .idle where installed:
             if enabled && keyboardEligible {
                 switch keyboardState {
                 case .ready:
-                    return String(localized: "Ready in app and keyboard")
+                    return String(localized: "Ready in app and keyboard", bundle: InterfaceLanguage.bundle)
                 case .preparing:
-                    return String(localized: "Getting ready in keyboard…")
+                    return String(localized: "Getting ready in keyboard…", bundle: InterfaceLanguage.bundle)
                 case .unavailable, .none:
-                    return String(localized: "Ready in app")
+                    return String(localized: "Ready in app", bundle: InterfaceLanguage.bundle)
                 }
             }
-            return String(localized: "Ready in app")
+            return String(localized: "Ready in app", bundle: InterfaceLanguage.bundle)
         case .ready, .idle:
-            return String(localized: "Not downloaded · \(KeyboardParakeetDownload.wholeMegabytes(downloadBytes))")
+            return String(localized: "Not downloaded · \(KeyboardParakeetDownload.wholeMegabytes(downloadBytes))", bundle: InterfaceLanguage.bundle)
         }
     }
 }

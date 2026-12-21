@@ -1,11 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/anomalyco/strobe/main/schema/strobe.v1.json",
   "build": {
-    "command": "cargo build --locked --release --bin hex",
+    "command": "cargo build --locked --release --bin soor",
     "output": {
-      "windows": "{cache}/cargo-target/release/hex.exe",
-      "macos": "{cache}/cargo-target/release/hex",
-      "linux": "{cache}/cargo-target/release/hex"
+      "windows": "{cache}/cargo-target/release/soor.exe",
+      "macos": "{cache}/cargo-target/release/soor",
+      "linux": "{cache}/cargo-target/release/soor"
     },
     "env": {
       "CARGO_TARGET_DIR": "{cache}/cargo-target",
@@ -22,9 +22,9 @@
     "hex": {
       "kind": "native",
       "exe": {
-        "windows": "target/release/hex.exe",
-        "macos": "/Applications/SOOR.app/Contents/MacOS/hex",
-        "linux": "~/.local/share/hex/current/hex"
+        "windows": "target/release/soor.exe",
+        "macos": "/Applications/SOOR.app/Contents/MacOS/soor",
+        "linux": "~/.local/share/soor/current/soor"
       },
       "args": ["app"],
       "env": {
@@ -33,7 +33,7 @@
         "HF_HUB_CACHE": "{home}/.cache/huggingface/hub"
       },
       "unset": ["HEX_*", "WGPU_*", "RUNE_*", "HF_HOME", "HF_ENDPOINT", "RUST_LOG"],
-      "moved": ["~/Library/Application Support/hex"],
+      "moved": ["~/Library/Application Support/soor"],
       "files": {
         "hex-data/onboarding-complete": "",
         "hex-data/settings.json": {
@@ -43,12 +43,12 @@
         }
       },
       "guard": [
-        { "os": "windows", "file": "%APPDATA%/hex/local-api.json", "pid": "pid" },
-        { "os": "windows", "file": "%APPDATA%/hex/settings.json" },
-        { "os": "macos", "file": "~/Library/Application Support/hex/local-api.json", "pid": "pid" },
-        { "os": "macos", "file": "~/Library/Application Support/hex/settings.json" },
-        { "os": "linux", "file": "~/.local/share/hex/local-api.json", "pid": "pid" },
-        { "os": "linux", "file": "~/.local/share/hex/settings.json" }
+        { "os": "windows", "file": "%APPDATA%/soor/local-api.json", "pid": "pid" },
+        { "os": "windows", "file": "%APPDATA%/soor/settings.json" },
+        { "os": "macos", "file": "~/Library/Application Support/soor/local-api.json", "pid": "pid" },
+        { "os": "macos", "file": "~/Library/Application Support/soor/settings.json" },
+        { "os": "linux", "file": "~/.local/share/soor/local-api.json", "pid": "pid" },
+        { "os": "linux", "file": "~/.local/share/soor/settings.json" }
       ]
     },
     "hex-listening": {

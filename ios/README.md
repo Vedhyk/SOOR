@@ -7,7 +7,7 @@
 FluidAudio Parakeet V2 (iOS 18+, English), and `SFSpeechRecognizer` before
 iOS 26. The keyboard dictates by itself on iOS 26+ (in-keyboard dictation), or
 over the shared App Group (`group.anomaly.hex.mobile`) in a warm session.
-Audio never leaves the iPhone, and SOOR removes each capture's file after
+Audio stays on the iPhone unless you enable desktop relay for the app or keyboard. SOOR removes each capture's file after
 inference, cancellation, or failure.
 
 This README is the map. Each area's detail lives in `docs/`, and the doc for

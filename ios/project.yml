@@ -16,6 +16,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: 5NZ4Q7NXJ4
     SWIFT_VERSION: 6.0
+    SOOR_GOOGLE_IOS_CLIENT_ID: 116579950487-9lqdr2aqm431c7rmltrlcg6vllcm3p8r.apps.googleusercontent.com
     # The compiler finds the interface's strings for the String Catalogs (Localizable.xcstrings).
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -47,12 +48,17 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
+        UIAppFonts: [KantumruyPro.ttf, NotoSansKhmer.ttf, Moulpali-Regular.ttf]
         GIDClientID: "$(SOOR_GOOGLE_IOS_CLIENT_ID)"
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: anomaly.hex.mobile.keyboard-session
             CFBundleURLSchemes:
               - hex-dictation
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: anomaly.hex.mobile.soor-pair
+            CFBundleURLSchemes:
+              - soor
         # SOOR words files (docs/specs/hex-words.md): AirDrop, Files and Open in SOOR copy them
         # into Documents/Inbox, and the review sheet reads them (HexInbox).
         CFBundleDocumentTypes:
@@ -72,8 +78,9 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: SOOR turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: SOOR uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: SOOR uses the microphone to turn speech into text. You can opt in to sending recordings to your paired computer.
+        NSCameraUsageDescription: SOOR uses the camera only to scan a pairing QR code when connecting your iPhone to your computer.
+        NSSpeechRecognitionUsageDescription: SOOR uses Apple’s on-device speech recognition to turn speech into text.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -110,18 +117,15 @@ targets:
           if [ "$CONFIGURATION" = "Release" ]; then
             "$SRCROOT/../scripts/audit-ios-privacy.sh" "$TARGET_BUILD_DIR/$WRAPPER_NAME"
           fi
-    scheme:
-      gatherCoverageData: false
-      testTargets:
-        - HEXMobileTests
   HEXKeyboard:
     type: app-extension
     platform: iOS
     sources:
       - HEXKeyboard
+      - HEXMobile/BrandFonts
       - HEXShared
       # The app's String Catalog, so the keyboard's words (the SOOR key menu first) follow
-      # the iPhone's language where SOOR is translated.
+      # the language selected in SOOR.
       - HEXMobile/Localizable.xcstrings
     dependencies:
       # Dictation › Speech model in keyboard: Parakeet in the keyboard (KeyboardParakeet).
@@ -129,9 +133,10 @@ targets:
     info:
       path: HEXKeyboard/Info.plist
       properties:
+        UIAppFonts: [KantumruyPro.ttf, NotoSansKhmer.ttf, Moulpali-Regular.ttf]
         CFBundleDisplayName: SOOR Keyboard
-        NSMicrophoneUsageDescription: SOOR turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: SOOR uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: SOOR uses the microphone to turn speech into text. You can opt in to sending recordings to your paired computer.
+        NSSpeechRecognitionUsageDescription: SOOR uses Apple’s on-device speech recognition to turn speech into text.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -233,6 +238,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
+        UIAppFonts: [KantumruyPro.ttf, NotoSansKhmer.ttf, Moulpali-Regular.ttf]
         GIDClientID: "$(SOOR_GOOGLE_IOS_CLIENT_ID)"
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
@@ -258,8 +264,8 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: SOOR turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: SOOR uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: SOOR uses the microphone to turn speech into text. You can opt in to sending recordings to your paired computer.
+        NSSpeechRecognitionUsageDescription: SOOR uses Apple’s on-device speech recognition to turn speech into text.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -313,8 +319,8 @@ targets:
       path: HEXResearchKeyboard/Info.plist
       properties:
         CFBundleDisplayName: SOOR Research Keyboard
-        NSMicrophoneUsageDescription: SOOR turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: SOOR uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: SOOR uses the microphone to turn speech into text. You can opt in to sending recordings to your paired computer.
+        NSSpeechRecognitionUsageDescription: SOOR uses Apple’s on-device speech recognition to turn speech into text.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -369,3 +375,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.research.uitests
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HEX_RESEARCH
         TEST_TARGET_NAME: HEXMobileResearch
+
+schemes:
+  HEXMobile:
+    build:
+      targets:
+        HEXMobile: all
+    test:
+      gatherCoverageData: false
+      targets:
+        - HEXMobileTests
+      # Existing transcript and error fixtures assert exact English wording.
+      # NSArgumentDomain is process-local and never changes the installed app.
+      commandLineArguments:
+        "-soor.interfaceLanguage en": true

@@ -37,7 +37,7 @@ final class LiveDictationPreviewView: UIView {
     private var down: (point: CGPoint, time: TimeInterval)?
     private var finished = false
 
-    static let placeholder = String(localized: "Listening…")
+    static var placeholder: String { String(localized: "Listening…", bundle: InterfaceLanguage.bundle) }
     /// A touch that lands this soon after the words appear is the end of the tap that started
     /// the dictation or a thumb settling where the keys were, not a tap on the words: the swap's
     /// longer half (the words coming in) and a tenth of a second more.
@@ -56,7 +56,7 @@ final class LiveDictationPreviewView: UIView {
         isAccessibilityElement = true
         accessibilityTraits = .staticText
         accessibilityCustomActions = [
-            UIAccessibilityCustomAction(name: String(localized: "Finish dictation")) { [weak self] _ in
+            UIAccessibilityCustomAction(name: String(localized: "Finish dictation", bundle: InterfaceLanguage.bundle)) { [weak self] _ in
                 MainActor.assumeIsolated { self?.finish() ?? false }
             },
         ]

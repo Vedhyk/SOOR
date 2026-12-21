@@ -16,7 +16,7 @@ final class KeyboardAgyRelay {
 
     /// True when the keyboard should route dictation through the paired desktop AGY CLI.
     func shouldUseRelay(hasFullAccess: Bool) -> Bool {
-        hasFullAccess
+        hasFullAccess && AgyRelaySettings().keyboardRelayEnabled
             && bridge.selectedEngine == .agyCli
             && bridge.isPaired
     }

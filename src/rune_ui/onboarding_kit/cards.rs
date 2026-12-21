@@ -83,7 +83,7 @@ pub(crate) const DAX: Notice = Notice {
     app: App::Slack,
     from: "Dax",
     person: None,
-    place: Some("#opencode"),
+    place: Some("#engineering"),
     body: "can you look at the effect PR before 5",
     field: "Reply in thread",
 };
@@ -92,7 +92,7 @@ pub(crate) const ADAM: Notice = Notice {
     app: App::Slack,
     from: "Adam",
     person: None,
-    place: Some("#hex"),
+    place: Some("#soor"),
     body: "SOOR just typed my standup into figma",
     field: "Reply in thread",
 };

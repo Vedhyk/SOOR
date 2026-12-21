@@ -109,8 +109,8 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Two-language dictation"),
-                detail: String(localized: "Checks a second keyboard language and keeps the better match"),
+                title: String(localized: "Two-language dictation", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Checks a second keyboard language and keeps the better match", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { TwoLanguageDictationSettings().isEnabled },
                     { TwoLanguageDictationSettings().isEnabled = $0 }
@@ -120,16 +120,16 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Show what goes in"),
-                detail: String(localized: "The words over the keys are provisional: the text SOOR inserts can read differently. This shows that text for a moment before it goes in."),
+                title: String(localized: "Show what goes in", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "The words over the keys are provisional: the text SOOR inserts can read differently. This shows that text for a moment before it goes in.", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { ShowWhatGoesInSettings().isEnabled },
                     { ShowWhatGoesInSettings().isEnabled = $0 }
                 )
             )
             SettingsToggleRow(
-                title: String(localized: "Live words from the speech model"),
-                detail: String(localized: "The words over the keys come from the speech model that writes your text, so they read like what goes in. Uses more battery while you dictate."),
+                title: String(localized: "Live words from the speech model", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "The words over the keys come from the speech model that writes your text, so they read like what goes in. Uses more battery while you dictate.", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { ParakeetLiveWordsSettings().isEnabled },
                     { ParakeetLiveWordsSettings().isEnabled = $0 }
@@ -139,8 +139,8 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Voice isolation"),
-                detail: String(localized: "Lets Mic Mode in Control Center isolate your voice. Other audio may go quiet, and Bluetooth headphones may drop to call quality while you dictate."),
+                title: String(localized: "Voice isolation", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Lets Mic Mode in Control Center isolate your voice. Other audio may go quiet, and Bluetooth headphones may drop to call quality while you dictate.", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { VoiceIsolationSettings().isEnabled },
                     { VoiceIsolationSettings().isEnabled = $0 }
@@ -150,8 +150,8 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Clean up with Apple Intelligence"),
-                detail: cleanupAvailability.reason ?? String(localized: "Fixes misheard words on device"),
+                title: String(localized: "Clean up with Apple Intelligence", bundle: InterfaceLanguage.bundle),
+                detail: cleanupAvailability.reason ?? String(localized: "Fixes misheard words on device", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { AppleIntelligenceCleanupSettings().isEnabled },
                     { AppleIntelligenceCleanupSettings().isEnabled = $0 }
@@ -162,8 +162,8 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "14-language speech model"),
-                detail: String(localized: "On-device speech model for 14 languages including Arabic, Chinese, Japanese, Korean, Vietnamese, and Greek, with automatic language detection (~418 MB on Wi-Fi)."),
+                title: String(localized: "14-language speech model", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "On-device speech model for 14 languages including Arabic, Chinese, Japanese, Korean, Vietnamese, and Greek, with automatic language detection (~418 MB on Wi-Fi).", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { CohereNanoSettings().isEnabled },
                     { enabled in
@@ -191,7 +191,7 @@ struct ExperimentsSettingsPage: View {
         let _ = revision
         let selected = WhileDictatingAudioSettings().behavior
         return VStack(alignment: .leading, spacing: 4) {
-            SettingsAdaptiveRow(title: String(localized: "While dictating")) {
+            SettingsAdaptiveRow(title: String(localized: "While dictating", bundle: InterfaceLanguage.bundle)) {
                 Menu {
                     ForEach(WhileDictatingAudioBehavior.allCases, id: \.self) { candidate in
                         Button {
@@ -208,7 +208,7 @@ struct ExperimentsSettingsPage: View {
                 } label: {
                     SettingsMenuValue(value: selected.label)
                 }
-                .accessibilityLabel(String(localized: "While dictating"))
+                .accessibilityLabel(String(localized: "While dictating", bundle: InterfaceLanguage.bundle))
             }
             Text("Controls other apps’ audio when SOOR records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
                 .font(.footnote)
@@ -226,8 +226,8 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Signature"),
-                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from SOOR”"),
+                title: String(localized: "Signature", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from SOOR”", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { SignatureSettings().isEnabled },
                     { SignatureSettings().isEnabled = $0 }
@@ -256,7 +256,7 @@ struct ExperimentsSettingsPage: View {
                     SignatureSettings().signedText = value.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
                 .accessibilityIdentifier("signature-text")
-                .accessibilityLabel(String(localized: "Signature"))
+                .accessibilityLabel(String(localized: "Signature", bundle: InterfaceLanguage.bundle))
                 .padding(.horizontal, 12)
                 .frame(minHeight: 38)
                 .background(
@@ -268,8 +268,8 @@ struct ExperimentsSettingsPage: View {
                 )
             if let problem {
                 Text(problem == .line
-                    ? String(localized: "Use one line")
-                    : String(localized: "Use 200 characters or fewer"))
+                    ? String(localized: "Use one line", bundle: InterfaceLanguage.bundle)
+                    : String(localized: "Use 200 characters or fewer", bundle: InterfaceLanguage.bundle))
                     .font(.footnote)
                     .foregroundStyle(HexTheme.textMuted)
                     .accessibilityIdentifier("signature-text-problem")
@@ -291,8 +291,8 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Hinglish (Hindi in Latin letters)"),
-                detail: String(localized: "Adds Hinglish to dictation languages"),
+                title: String(localized: "Hinglish (Hindi in Latin letters)", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Adds Hinglish to dictation languages", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { HinglishSettings().isEnabled },
                     { HinglishSettings().isEnabled = $0 }
@@ -302,8 +302,8 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Greeklish (Greek in Latin letters)"),
-                detail: String(localized: "Adds Greeklish to dictation languages"),
+                title: String(localized: "Greeklish (Greek in Latin letters)", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Adds Greeklish to dictation languages", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { GreeklishSettings().isEnabled },
                     { GreeklishSettings().isEnabled = $0 }
@@ -313,24 +313,24 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Korean keyboard (두벌식)"),
-                detail: String(localized: "Adds 한국어, composing syllables as you type"),
+                title: String(localized: "Korean keyboard (두벌식)", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Adds 한국어, composing syllables as you type", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.koreanKeyboard)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Swipe typing in more languages"),
-                detail: String(localized: "French and Polish, and German with German spatial autocorrect"),
+                title: String(localized: "Swipe typing in more languages", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "French and Polish, and German with German spatial autocorrect", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.swipeMoreLanguages)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "German spatial autocorrect"),
-                detail: String(localized: "Needs Spatial autocorrect"),
+                title: String(localized: "German spatial autocorrect", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Needs Spatial autocorrect", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.germanSpatialAutocorrect)
             )
             .disabled(!spatialAutocorrectOn)
@@ -343,79 +343,79 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Comma and period keys"),
-                detail: String(localized: "Comma and period beside the space bar"),
+                title: String(localized: "Comma and period keys", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Comma and period beside the space bar", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.commaPeriodKeys)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "No comma key"),
-                detail: String(localized: "Leaves the comma off the keys beside space and the 123 page, and keeps the period"),
+                title: String(localized: "No comma key", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Leaves the comma off the keys beside space and the 123 page, and keeps the period", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.noCommaKey)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Emoji favourites"),
-                detail: String(localized: "Hold an emoji in the panel to pin it above your frequently used ones"),
+                title: String(localized: "Emoji favourites", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Hold an emoji in the panel to pin it above your frequently used ones", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.emojiFavourites)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Hold space to dictate"),
-                detail: String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space"),
+                title: String(localized: "Hold space to dictate", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.holdSpaceDictates)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Numbers on row 1"),
-                detail: String(localized: "Hold a top-row letter and pull straight down to type its number"),
+                title: String(localized: "Numbers on row 1", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Hold a top-row letter and pull straight down to type its number", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.rowOneNumbers)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Dvorak punctuation keys"),
-                detail: String(localized: "Adds comma, period and semicolon keys to the English Dvorak keyboard"),
+                title: String(localized: "Dvorak punctuation keys", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Adds comma, period and semicolon keys to the English Dvorak keyboard", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.dvorakPunctuation)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Quick accents"),
-                detail: String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another."),
+                title: String(localized: "Quick accents", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another.", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.quickAccents)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Punctuation on the period key"),
-                detail: String(localized: "Holding the period offers ? and ! as well as …"),
+                title: String(localized: "Punctuation on the period key", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Holding the period offers ? and ! as well as …", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.periodPunctuation)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "ABC under the emoji key"),
-                detail: String(localized: "In the emoji panel, ABC takes the emoji key's place"),
+                title: String(localized: "ABC under the emoji key", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "In the emoji panel, ABC takes the emoji key's place", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.emojiLettersUnderEmojiKey)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Key colors"),
+                title: String(localized: "Key colors", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.keyboardThemesEnabled)
             )
 
@@ -440,8 +440,8 @@ struct ExperimentsSettingsPage: View {
                 SettingsDivider()
 
                 SettingsToggleRow(
-                    title: String(localized: "Join the keyboard when unfolded"),
-                    detail: String(localized: "On the iPhone Duo unfolded, keeps the keys on one keyboard instead of splitting them"),
+                    title: String(localized: "Join the keyboard when unfolded", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "On the iPhone Duo unfolded, keeps the keys on one keyboard instead of splitting them", bundle: InterfaceLanguage.bundle),
                     isOn: keyboardBinding(\.joinsKeyboardWhenUnfolded)
                 )
             }
@@ -454,8 +454,8 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Smart context autocorrect"),
-                detail: String(localized: "Understands the sentence to catch wrong words across languages"),
+                title: String(localized: "Smart context autocorrect", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Understands the sentence to catch wrong words across languages", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { FullKeyboardSettings().smartContextAutocorrect && TypingLMHardwareGate.isEligible() },
                     { enabled in
@@ -479,8 +479,8 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Adaptive touch"),
-                detail: String(localized: "Learns where you tap each key"),
+                title: String(localized: "Adaptive touch", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Learns where you tap each key", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil) },
                     { enabled in
@@ -502,8 +502,8 @@ struct ExperimentsSettingsPage: View {
                 SettingsDivider()
 
                 SettingsToggleRow(
-                    title: String(localized: "Shift key targets"),
-                    detail: String(localized: "Moves each key's tap area slightly to match where your thumbs land"),
+                    title: String(localized: "Shift key targets", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Moves each key's tap area slightly to match where your thumbs land", bundle: InterfaceLanguage.bundle),
                     isOn: keyboardBinding(\.adaptiveTouchHitTest)
                 )
 
@@ -531,55 +531,55 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Two-thumb selection"),
-                detail: String(localized: "On the space bar trackpad, a second thumb selects text"),
+                title: String(localized: "Two-thumb selection", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "On the space bar trackpad, a second thumb selects text", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.twoThumbSelection)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Trackpad haptics"),
-                detail: String(localized: "On the space bar trackpad, ticks at words, lines, and edges"),
+                title: String(localized: "Trackpad haptics", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "On the space bar trackpad, ticks at words, lines, and edges", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.trackpadHaptics)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Steadier key haptics"),
-                detail: String(localized: "A different way to play key taps. Try it if taps drop while you type fast."),
+                title: String(localized: "Steadier key haptics", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "A different way to play key taps. Try it if taps drop while you type fast.", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.coreHapticsKeyTicks)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Delete swiped words letter by letter"),
+                title: String(localized: "Delete swiped words letter by letter", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.deletesSwipedWordsLetterByLetter)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Hide word suggestions"),
-                detail: String(localized: "Autocorrect still works"),
+                title: String(localized: "Hide word suggestions", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Autocorrect still works", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.hideWordSuggestions)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Emoji shortcodes"),
-                detail: String(localized: "Type a colon and a name, like :pizza, to pick an emoji"),
+                title: String(localized: "Emoji shortcodes", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Type a colon and a name, like :pizza, to pick an emoji", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.emojiShortcodes)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Learn each language separately"),
-                detail: String(localized: "Learned words and fixes stay with their language"),
+                title: String(localized: "Learn each language separately", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Learned words and fixes stay with their language", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { TypingJournalSettings().learnsPerLanguage },
                     { TypingJournalSettings().learnsPerLanguage = $0 }
@@ -591,11 +591,11 @@ struct ExperimentsSettingsPage: View {
     private var adaptiveTouchStatusText: String {
         switch adaptiveTouchStatus {
         case .sessionOnly:
-            String(localized: "Without Full Access, resets when the keyboard closes")
+            String(localized: "Without Full Access, resets when the keyboard closes", bundle: InterfaceLanguage.bundle)
         case .learning(let taps):
-            String(localized: "Learning: \(taps) of \(AdaptiveTouchModel.activeTaps) taps")
+            String(localized: "Learning: \(taps) of \(AdaptiveTouchModel.activeTaps) taps", bundle: InterfaceLanguage.bundle)
         case .active:
-            String(localized: "Active, using your own key centers")
+            String(localized: "Active, using your own key centers", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -606,12 +606,12 @@ struct ExperimentsSettingsPage: View {
 }
 
 /// Experiments › Key colors: the colour the full keyboard's keys take while it's on.
-private struct KeyboardThemeRow: View {
+struct KeyboardThemeRow: View {
     @Binding var theme: KeyboardTheme
 
     var body: some View {
         HStack(spacing: 12) {
-            SettingsRowLabel(title: String(localized: "Color"))
+            SettingsRowLabel(title: String(localized: "Color", bundle: InterfaceLanguage.bundle))
             Spacer(minLength: 8)
             Menu {
                 ForEach(KeyboardTheme.allCases, id: \.self) { option in

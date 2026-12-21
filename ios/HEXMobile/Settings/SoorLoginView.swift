@@ -1,21 +1,38 @@
 import AuthenticationServices
 import SwiftUI
+import UIKit
 
 /// Official SOOR sign-in screen styled with Obsidian Ink & Angkor Gold tokens.
-/// Users tap "Continue with Google" to pair their phone and computer automatically
-/// with zero manual URLs or passcodes.
+/// Users can pair their phone and computer in one step via QR code / pairing link
+/// (no Google account or manual URLs required), or continue with Google when configured.
+struct AccountIntroduction: View {
+    @StateObject private var bridge = AgyRelayBridge()
+    let proceed: () -> Void
+
+    var body: some View {
+        SoorLoginView(bridge: bridge, proceed: proceed)
+    }
+}
+
 struct SoorLoginView: View {
+
     @ObservedObject var bridge: AgyRelayBridge
+    var proceed: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
 
     @State private var isSigningIn = false
     @State private var statusMessage: String?
     @State private var errorMessage: String?
     @State private var showConnection = false
+    @State private var showQRScanner = false
     @Environment(\.webAuthenticationSession) private var browser
     private var googleClientID: String {
         let configured = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String ?? ""
         return configured.isEmpty ? settings.googleClientID : configured
+    }
+
+    private var previewAccount: Bool {
+        OnboardingFixture.isSnapshot && ProcessInfo.processInfo.arguments.contains("onboarding-account")
     }
 
     private let authClient = SoorGoogleAuthClient()
@@ -32,31 +49,43 @@ struct SoorLoginView: View {
 
                     VStack(spacing: 8) {
                         Text("Sign in to SOOR")
-                            .font(.title2.weight(.semibold))
-                            .foregroundStyle(HexTheme.goldHighlight)
-                        Text("Use the same Google account on your phone and computer to sync voice typing automatically.")
-                            .font(.subheadline)
+                            .font(.soor(.title2, size: 22).weight(.semibold))
+                            .foregroundStyle(HexTheme.accent)
+                        Text("Scan the QR code or paste the link from SOOR on your computer. Google sign-in is optional.")
+                            .font(.soor(.subheadline, size: 15))
                             .foregroundStyle(HexTheme.textMuted)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 12)
                     }
 
-                    if settings.isSignedIn {
+                    if previewAccount { pairingPrimaryActions } else if settings.isSignedIn {
                         signedInCard
+                    } else if bridge.isPaired {
+                        pairedCard
                     } else {
-                        googleSignInButton
+                        pairingPrimaryActions
+                    }
+
+                    if let proceed {
+                        Button(action: proceed) {
+                            if !previewAccount && bridge.isPaired { Text("Continue") }
+                            else { Text("Continue on this device") }
+                        }
+                        .disabled(isSigningIn)
+                        .foregroundStyle(HexTheme.accent)
+                        .frame(minHeight: 44)
                     }
 
                     if let statusMessage {
                         Text(statusMessage)
-                            .font(.footnote)
-                            .foregroundStyle(HexTheme.angkorGold)
+                            .font(.soor(.footnote, size: 13))
+                            .foregroundStyle(HexTheme.accent)
                             .multilineTextAlignment(.center)
                     }
 
                     if let errorMessage {
                         Text(errorMessage)
-                            .font(.footnote)
+                            .font(.soor(.footnote, size: 13))
                             .foregroundStyle(HexTheme.danger)
                             .multilineTextAlignment(.center)
                     }
@@ -69,7 +98,7 @@ struct SoorLoginView: View {
                                 .font(.footnote.monospaced())
                                 .foregroundStyle(HexTheme.textBase)
                                 .padding(10)
-                                .background(HexTheme.obsidianInk, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+                                .background(HexTheme.bgDeep, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
 
                             TextField("Account", text: $bridge.accountID)
                                 .textInputAutocapitalization(.never)
@@ -77,7 +106,7 @@ struct SoorLoginView: View {
                                 .font(.footnote.monospaced())
                                 .foregroundStyle(HexTheme.textBase)
                                 .padding(10)
-                                .background(HexTheme.obsidianInk, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+                                .background(HexTheme.bgDeep, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
 
                             SecureField("Passcode", text: $bridge.token)
                                 .textInputAutocapitalization(.never)
@@ -85,16 +114,16 @@ struct SoorLoginView: View {
                                 .font(.footnote.monospaced())
                                 .foregroundStyle(HexTheme.textBase)
                                 .padding(10)
-                                .background(HexTheme.obsidianInk, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
+                                .background(HexTheme.bgDeep, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
 
-                            Button(bridge.isConnected ? "Disconnect" : "Connect") {
+                            Button(bridge.isConnected ? String(localized: "Disconnect", bundle: InterfaceLanguage.bundle) : String(localized: "Connect", bundle: InterfaceLanguage.bundle)) {
                                 if bridge.isConnected {
                                     bridge.disconnect()
                                 } else {
                                     bridge.connect()
                                 }
                             }
-                            .font(.subheadline.weight(.semibold))
+                            .font(.soor(.subheadline, size: 15).weight(.semibold))
                             .foregroundStyle(HexTheme.obsidianInk)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
@@ -102,14 +131,14 @@ struct SoorLoginView: View {
                         }
                         .padding(.top, 8)
                     }
-                    .font(.footnote.weight(.medium))
+                    .font(.soor(.footnote, size: 13).weight(.medium))
                     .foregroundStyle(HexTheme.textMuted)
                     .tint(HexTheme.textMuted)
                     .padding(14)
-                    .background(HexTheme.ink900, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
+                    .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
                     .overlay(
                         RoundedRectangle(cornerRadius: HexTheme.cardRadius)
-                            .stroke(HexTheme.ink700.opacity(0.6), lineWidth: 1)
+                            .stroke(HexTheme.borderStrong.opacity(0.6), lineWidth: 1)
                     )
 
                     Spacer(minLength: 16)
@@ -117,33 +146,119 @@ struct SoorLoginView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
             }
-            .background(HexTheme.obsidianInk.ignoresSafeArea())
+            .background(HexTheme.bgDeep.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                        .foregroundStyle(HexTheme.angkorGold)
+                    if proceed != nil { InterfaceLanguageSwitch() }
+                    else { Button("Done") { dismiss() }.foregroundStyle(HexTheme.accent) }
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showQRScanner) {
+            SoorQRScannerView { scanned in
+                handlePairingLink(scanned)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .soorPairingLinkApplied)) { _ in
+            bridge.reloadFromSettingsAndConnect()
+            statusMessage = String(localized: "Paired with your computer.", bundle: InterfaceLanguage.bundle)
+            errorMessage = nil
+        }
     }
 
     private var soorMark: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(HexTheme.ink900)
+                .fill(HexTheme.bgBase)
                 .overlay(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .stroke(HexTheme.angkorGold.opacity(0.35), lineWidth: 1)
                 )
-            HStack(alignment: .center, spacing: 4) {
-                RoundedRectangle(cornerRadius: 2).fill(HexTheme.soorBrass).frame(width: 4, height: 14)
-                RoundedRectangle(cornerRadius: 2).fill(HexTheme.angkorGold).frame(width: 4, height: 24)
-                RoundedRectangle(cornerRadius: 2).fill(HexTheme.goldHighlight).frame(width: 5, height: 34)
-                RoundedRectangle(cornerRadius: 2).fill(HexTheme.angkorGold).frame(width: 4, height: 24)
-                RoundedRectangle(cornerRadius: 2).fill(HexTheme.soorBrass).frame(width: 4, height: 14)
-            }
+            HexMarkView(size: 40, color: HexTheme.accent, coreColor: HexTheme.soorBrass)
         }
+    }
+
+    private var pairingPrimaryActions: some View {
+        VStack(spacing: 12) {
+            Button {
+                showQRScanner = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "qrcode.viewfinder")
+                        .font(.soor(.title3, size: 20))
+                    Text("Scan pairing QR")
+                        .font(.soor(.body, size: 17).weight(.semibold))
+                }
+                .foregroundStyle(HexTheme.obsidianInk)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(HexTheme.angkorGold, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+
+            Button {
+                pastePairingLink()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "link")
+                        .font(.soor(.subheadline, size: 15).weight(.semibold))
+                    Text("Paste pairing link")
+                        .font(.soor(.subheadline, size: 15).weight(.semibold))
+                }
+                .foregroundStyle(HexTheme.textBase)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(HexTheme.borderStrong.opacity(0.8), lineWidth: 1)
+                )
+            }
+
+            googleSignInButton
+        }
+    }
+
+    private var pairedCard: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(HexTheme.ink800)
+                    .frame(width: 42, height: 42)
+                    .overlay(
+                        Image(systemName: "laptopcomputer.and.iphone")
+                            .font(.soor(.subheadline, size: 15).weight(.semibold))
+                            .foregroundStyle(HexTheme.accent)
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Paired with desktop")
+                        .font(.soor(.body, size: 17).weight(.medium))
+                        .foregroundStyle(HexTheme.textBase)
+                    Text(bridge.accountID)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(HexTheme.textMuted)
+                }
+                Spacer()
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(HexTheme.success)
+            }
+
+            Button("Disconnect & clear pairing") {
+                bridge.clearPairing()
+                statusMessage = String(localized: "Pairing removed.", bundle: InterfaceLanguage.bundle)
+                errorMessage = nil
+            }
+            .font(.soor(.subheadline, size: 15).weight(.medium))
+            .foregroundStyle(HexTheme.danger)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(HexTheme.dangerSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .padding(16)
+        .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
+        .overlay(
+            RoundedRectangle(cornerRadius: HexTheme.cardRadius)
+                .stroke(HexTheme.angkorGold.opacity(0.25), lineWidth: 1)
+        )
     }
 
     private var googleSignInButton: some View {
@@ -153,18 +268,22 @@ struct SoorLoginView: View {
             HStack(spacing: 10) {
                 if isSigningIn {
                     ProgressView()
-                        .tint(HexTheme.obsidianInk)
+                        .tint(HexTheme.textBase)
                 } else {
                     Image(systemName: "g.circle.fill")
-                        .font(.title3)
+                        .font(.soor(.title3, size: 20))
                 }
-                Text(isSigningIn ? "Signing in..." : "Continue with Google")
-                    .font(.body.weight(.semibold))
+                Text(isSigningIn ? String(localized: "Signing in...", bundle: InterfaceLanguage.bundle) : String(localized: "Continue with Google", bundle: InterfaceLanguage.bundle))
+                    .font(.soor(.subheadline, size: 15).weight(.semibold))
             }
-            .foregroundStyle(HexTheme.obsidianInk)
+            .foregroundStyle(HexTheme.textBase)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(HexTheme.angkorGold, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.vertical, 12)
+            .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(HexTheme.borderStrong.opacity(0.8), lineWidth: 1)
+            )
         }
         .disabled(isSigningIn)
     }
@@ -177,15 +296,15 @@ struct SoorLoginView: View {
                     .frame(width: 42, height: 42)
                     .overlay(
                         Text(String(settings.userEmail.prefix(1)).uppercased())
-                            .font(.headline)
-                            .foregroundStyle(HexTheme.angkorGold)
+                            .font(.soor(.headline, size: 17))
+                            .foregroundStyle(HexTheme.accent)
                     )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(settings.userName.isEmpty ? "Google Account" : settings.userName)
-                        .font(.body.weight(.medium))
+                    Text(settings.userName.isEmpty ? String(localized: "Google Account", bundle: InterfaceLanguage.bundle) : settings.userName)
+                        .font(.soor(.body, size: 17).weight(.medium))
                         .foregroundStyle(HexTheme.textBase)
                     Text(settings.userEmail)
-                        .font(.footnote)
+                        .font(.soor(.footnote, size: 13))
                         .foregroundStyle(HexTheme.textMuted)
                 }
                 Spacer()
@@ -195,21 +314,41 @@ struct SoorLoginView: View {
 
             Button("Sign out") {
                 bridge.clearPairing()
-                statusMessage = "Signed out."
+                statusMessage = String(localized: "Signed out.", bundle: InterfaceLanguage.bundle)
                 errorMessage = nil
             }
-            .font(.subheadline.weight(.medium))
+            .font(.soor(.subheadline, size: 15).weight(.medium))
             .foregroundStyle(HexTheme.danger)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(HexTheme.dangerSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .padding(16)
-        .background(HexTheme.ink900, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
+        .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
         .overlay(
             RoundedRectangle(cornerRadius: HexTheme.cardRadius)
                 .stroke(HexTheme.angkorGold.opacity(0.25), lineWidth: 1)
         )
+    }
+
+    private func pastePairingLink() {
+        let raw = UIPasteboard.general.string ?? ""
+        guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            statusMessage = nil
+            errorMessage = String(localized: "Copy a pairing link first, then tap Paste pairing link.", bundle: InterfaceLanguage.bundle)
+            return
+        }
+        handlePairingLink(raw)
+    }
+
+    private func handlePairingLink(_ raw: String) {
+        if bridge.applyPairingLink(raw) {
+            errorMessage = nil
+            statusMessage = String(localized: "Paired with your computer.", bundle: InterfaceLanguage.bundle)
+        } else {
+            statusMessage = nil
+            errorMessage = bridge.lastError ?? String(localized: "That pairing link isn't valid.", bundle: InterfaceLanguage.bundle)
+        }
     }
 
     private func startGoogleSignIn() async {
@@ -228,10 +367,10 @@ struct SoorLoginView: View {
                 ? (config.googleIosClientId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 : googleClientID
             if resolvedClientID.isEmpty {
-                errorMessage = "Add the Google OAuth iOS Client ID to finish sign-in setup."
+                errorMessage = String(localized: "Add the Google OAuth iOS Client ID to finish sign-in setup.", bundle: InterfaceLanguage.bundle)
                 return
             }
-            statusMessage = "Opening Google sign-in..."
+            statusMessage = String(localized: "Opening Google sign-in...", bundle: InterfaceLanguage.bundle)
             let token = try await GoogleOAuth.idToken(clientID: resolvedClientID, browser: browser)
             statusMessage = nil
             await completeSignIn(idToken: token)
@@ -258,7 +397,7 @@ struct SoorLoginView: View {
             bridge.accountID = session.account
             bridge.token = session.token
             bridge.connect()
-            statusMessage = "Signed in as \(session.email)"
+            statusMessage = String(localized: "Signed in as \(session.email)", bundle: InterfaceLanguage.bundle)
         } catch {
             statusMessage = nil
             errorMessage = error.localizedDescription

@@ -297,7 +297,7 @@ final class HexKeyRecordingPanel: UIView {
     var column: ClosedRange<CGFloat>? { didSet { if column != oldValue { setNeedsLayout() } } }
 
     init(loudness: @escaping () -> Float) {
-        var tuning = DotScopeTuning.bar(leadingInset: 0, trailingInset: 0, fade: 24, spacing: 2.7)
+        var tuning = DotScopeTuning.bar(leadingInset: 0, trailingInset: 0, fade: 14, spacing: 2.7)
         tuning.height = Float(KeyboardMetrics.portrait.stripPillHeight)
         tuning.transition = Float(StripMotion.settle)
         // Cap drawables at 2 inside the keyboard extension to save ~2.2 MB of IOSurface RAM.
@@ -316,11 +316,11 @@ final class HexKeyRecordingPanel: UIView {
         well.addSubview(scope)
 
         cancelButton.symbol = "xmark"
-        cancelButton.accessibilityLabel = "Cancel dictation"
+        cancelButton.accessibilityLabel = String(localized: "Cancel dictation", bundle: InterfaceLanguage.bundle)
         cancelButton.addTarget(self, action: #selector(cancel), for: .touchUpInside)
         doneButton.symbol = "checkmark"
         doneButton.isPrimary = true
-        doneButton.accessibilityLabel = "Done"
+        doneButton.accessibilityLabel = String(localized: "Done", bundle: InterfaceLanguage.bundle)
         doneButton.addTarget(self, action: #selector(done), for: .touchUpInside)
 
         doneSpinner.hidesWhenStopped = true
@@ -353,9 +353,9 @@ final class HexKeyRecordingPanel: UIView {
         doneButton.isPrimary = true
         doneButton.isEnabled = !showsSpinner
         doneButton.accessibilityLabel = switch phase {
-        case .starting: String(localized: "Starting microphone")
-        case .processing: String(localized: "Transcribing")
-        default: String(localized: "Done")
+        case .starting: String(localized: "Starting microphone", bundle: InterfaceLanguage.bundle)
+        case .processing: String(localized: "Transcribing", bundle: InterfaceLanguage.bundle)
+        default: String(localized: "Done", bundle: InterfaceLanguage.bundle)
         }
         if firstUpdate {
             doneButton.symbol = showsSpinner ? nil : "checkmark"
@@ -374,8 +374,7 @@ final class HexKeyRecordingPanel: UIView {
         }
     }
 
-    /// ✕ and ✓ at rest (shown), or gone: ✓ a little smaller in the Hex key's spot, and ✕ tucked
-    /// under it, so ✕ slides out from ✓ as it comes. With Reduce Motion they only fade.
+    /// Scale in place so neither control travels across the waveform.
     func setControls(shown: Bool) {
         let moves = !StripMotion.reduced
         let s = StripMotion.controlScale
@@ -383,8 +382,7 @@ final class HexKeyRecordingPanel: UIView {
         doneButton.alpha = shown ? 1 : 0
         cancelButton.alpha = shown ? 1 : 0
         doneButton.transform = shown || !moves ? .identity : small
-        let tuck = doneButton.center.x - cancelButton.center.x
-        cancelButton.transform = shown || !moves ? .identity : CGAffineTransform(translationX: tuck, y: 0).scaledBy(x: s, y: s)
+        cancelButton.transform = shown || !moves ? .identity : small
         // The spinner in ✓'s spot leaves with it, into the Hex key's spot.
         doneSpinner.alpha = shown && showsSpinner ? 1 : 0
         doneSpinner.transform = shown || !moves ? .identity : small
@@ -455,35 +453,25 @@ final class HexKeyRecordingPanel: UIView {
         doneButton.cornerRadius = rowH / 2
         cancelButton.cornerRadius = rowH / 2
         // Bounds and centre, not frames: ✕ and ✓ may be mid-scale as they come and go.
-        let doneRect: CGRect
-        let cancelRect: CGRect
-        if hexOnLeading {
-            doneRect = CGRect(x: innerLeft, y: rowY, width: rowH, height: rowH)
-            cancelRect = CGRect(x: doneRect.maxX + 6, y: rowY, width: rowH, height: rowH)
-        } else {
-            doneRect = CGRect(x: innerRight - rowH, y: rowY, width: rowH, height: rowH)
-            cancelRect = CGRect(x: doneRect.minX - 6 - rowH, y: rowY, width: rowH, height: rowH)
-        }
+        let left = CGRect(x: innerLeft, y: rowY, width: rowH, height: rowH)
+        let right = CGRect(x: innerRight - rowH, y: rowY, width: rowH, height: rowH)
+        let doneRect = hexOnLeading ? left : right
+        let cancelRect = hexOnLeading ? right : left
         for (button, rect) in [(doneButton, doneRect), (cancelButton, cancelRect)] {
             button.bounds = CGRect(origin: .zero, size: rect.size)
             button.center = CGPoint(x: rect.midX, y: rect.midY)
         }
         let hitTop = max(0, rowY)
         let hitBottom = max(0, bounds.height - (rowY + rowH))
-        let innerHit: CGFloat = 2
-        let outerHit = max(6, 44 - rowH - innerHit)
-        if hexOnLeading {
-            doneButton.hitOutsets = UIEdgeInsets(top: hitTop, left: outerHit, bottom: hitBottom, right: innerHit)
-            cancelButton.hitOutsets = UIEdgeInsets(top: hitTop, left: innerHit, bottom: hitBottom, right: outerHit)
-        } else {
-            doneButton.hitOutsets = UIEdgeInsets(top: hitTop, left: innerHit, bottom: hitBottom, right: outerHit)
-            cancelButton.hitOutsets = UIEdgeInsets(top: hitTop, left: outerHit, bottom: hitBottom, right: innerHit)
-        }
+        let extra = max(6, 44 - rowH)
+        let hit = UIEdgeInsets(top: hitTop, left: extra, bottom: hitBottom, right: extra)
+        doneButton.hitOutsets = hit
+        cancelButton.hitOutsets = hit
         doneSpinner.center = CGPoint(x: doneRect.midX, y: doneRect.midY)
 
-        let wellLeft = hexOnLeading ? cancelRect.maxX + 6 : innerLeft
-        let wellRight = hexOnLeading ? innerRight : cancelRect.minX - 6
-        well.frame = CGRect(x: wellLeft, y: rowY, width: max(24, wellRight - wellLeft), height: rowH)
+        // Allow for the edge fades around the reference's 64% visible span.
+        let width = max(0, min((innerRight - innerLeft) * 0.69, right.minX - left.maxX - 2 * extra))
+        well.frame = CGRect(x: (innerLeft + innerRight - width) / 2, y: rowY, width: width, height: rowH)
         scope.frame = well.bounds
     }
 
@@ -725,7 +713,7 @@ final class HexStyleMenuView: UIView {
                 let current = (dictationLanguage ?? automaticLanguage).map {
                     DictationLanguageSwitch.nativeName(for: $0, supported: supported)
                 }
-                rows.append(makeRow(title: String(localized: "Language"), detail: current ?? String(localized: "Automatic"), chevron: true, selected: false, showsTopDivider: true) { [weak self] in
+                rows.append(makeRow(title: String(localized: "Language", bundle: InterfaceLanguage.bundle), detail: current ?? String(localized: "Automatic", bundle: InterfaceLanguage.bundle), chevron: true, selected: false, showsTopDivider: true) { [weak self] in
                     self?.show(page: .languages)
                 })
             }
@@ -735,17 +723,17 @@ final class HexStyleMenuView: UIView {
                 let toggle = makeRow(title: TranslationPasteChoice.toggleTitle(target: translationTarget), selected: on, showsTopDivider: true) { [weak self] in
                     self?.onTranslationToggle?(!on)
                 }
-                toggle.accessibilityValue = on ? String(localized: "On") : String(localized: "Off")
+                toggle.accessibilityValue = on ? String(localized: "On", bundle: InterfaceLanguage.bundle) : String(localized: "Off", bundle: InterfaceLanguage.bundle)
                 toggle.accessibilityTraits = on ? [.button, .selected] : .button
                 rows.append(toggle)
                 if translationTargets.count > 1 {
-                    rows.append(makeRow(title: String(localized: "Translation language"), chevron: true, selected: false) { [weak self] in
+                    rows.append(makeRow(title: String(localized: "Translation language", bundle: InterfaceLanguage.bundle), chevron: true, selected: false) { [weak self] in
                         self?.show(page: .translation)
                     })
                 }
             }
             if onOpenHex != nil {
-                rows.append(makeRow(title: String(localized: "Open SOOR"), selected: false, showsTopDivider: true) { [weak self] in
+                rows.append(makeRow(title: String(localized: "Open SOOR", bundle: InterfaceLanguage.bundle), selected: false, showsTopDivider: true) { [weak self] in
                     self?.onOpenHex?()
                 })
             }
@@ -753,7 +741,7 @@ final class HexStyleMenuView: UIView {
             let automatic = automaticLanguage.map {
                 DictationLanguageSwitch.nativeName(for: $0, supported: supported)
             }
-            rows.append(makeRow(title: String(localized: "Automatic"), detail: automatic, selected: dictationLanguage == nil) { [weak self] in
+            rows.append(makeRow(title: String(localized: "Automatic", bundle: InterfaceLanguage.bundle), detail: automatic, selected: dictationLanguage == nil) { [weak self] in
                 self?.onLanguage?(nil)
             })
             let names = DictationLanguageSwitch.nativeNames(for: languageChoices, supported: supported)
@@ -771,7 +759,7 @@ final class HexStyleMenuView: UIView {
                     }
                 }
                 if removing {
-                    row.addRemoveButton(title: String(localized: "Remove"), accessibilityLabel: String(localized: "Remove \(name)")) { [weak self] in
+                    row.addRemoveButton(title: String(localized: "Remove", bundle: InterfaceLanguage.bundle), accessibilityLabel: String(localized: "Remove \(name)", bundle: InterfaceLanguage.bundle)) { [weak self] in
                         self?.removingLanguage = nil
                         self?.onRemoveLanguage?(id)
                     }
@@ -783,7 +771,7 @@ final class HexStyleMenuView: UIView {
                     self.rebuild()
                 }
                 row.accessibilityCustomActions = [
-                    UIAccessibilityCustomAction(name: String(localized: "Remove")) { [weak self] _ in
+                    UIAccessibilityCustomAction(name: String(localized: "Remove", bundle: InterfaceLanguage.bundle)) { [weak self] _ in
                         self?.onRemoveLanguage?(id)
                         return true
                     },
@@ -791,7 +779,7 @@ final class HexStyleMenuView: UIView {
                 rows.append(row)
             }
             if !moreLanguages.isEmpty {
-                rows.append(makeRow(title: String(localized: "More languages…"), chevron: true, selected: false, showsTopDivider: true) { [weak self] in
+                rows.append(makeRow(title: String(localized: "More languages…", bundle: InterfaceLanguage.bundle), chevron: true, selected: false, showsTopDivider: true) { [weak self] in
                     self?.show(page: .moreLanguages)
                 })
             }
@@ -936,7 +924,7 @@ final class HexStyleMenuView: UIView {
             var config = UIButton.Configuration.plain()
             config.attributedTitle = AttributedString(title, attributes: AttributeContainer([
                 .font: UIFont.systemFont(ofSize: 14.5, weight: .medium),
-                .foregroundColor: UIColor(HexTheme.danger),
+                .foregroundColor: UIColor.systemRed,
             ]))
             config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10)
             config.background.backgroundColor = palette.functionFill

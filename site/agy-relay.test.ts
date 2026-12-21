@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  buildPairingDeepLink,
   createPairingCredentials,
   deriveRoomToken,
   generateAccountId,
@@ -95,5 +96,19 @@ describe("soor agy relay protocol", () => {
     expect(await createPairingCredentials(undefined, undefined)).toBeNull();
     expect(await createPairingCredentials(undefined, "short")).toBeNull();
     expect(await createPairingCredentials("bad/id", secret)).toBeNull();
+  });
+
+  test("builds canonical soor://pair deep links for iOS QR scanning", () => {
+    const link = buildPairingDeepLink(
+      "wss://soor-agy-relay.soor-kh.workers.dev/v1/relay",
+      "acct_12345678",
+      "0123456789abcdef",
+    );
+    expect(link).toBe(
+      "soor://pair?server=wss%3A%2F%2Fsoor-agy-relay.soor-kh.workers.dev&account=acct_12345678&token=0123456789abcdef",
+    );
+    expect(buildPairingDeepLink("ws://insecure.example", "acct_12345678", "0123456789abcdef")).toBeNull();
+    expect(buildPairingDeepLink("wss://soor-agy-relay.soor-kh.workers.dev", "bad", "0123456789abcdef")).toBeNull();
+    expect(buildPairingDeepLink("wss://soor-agy-relay.soor-kh.workers.dev", "acct_12345678", "short")).toBeNull();
   });
 });

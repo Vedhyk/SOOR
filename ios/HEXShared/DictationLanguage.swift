@@ -83,7 +83,8 @@ nonisolated struct LanguageSettings {
         DictationLanguageSwitch.choices(
             current: dictationLanguage,
             recent: recentDictationLanguages,
-            preferred: preferred,
+            preferred: defaults?.object(forKey: Key.recent) == nil
+                ? ["km-KH", "en-US"] + preferred : preferred,
             supported: supportedDictationLanguages,
             hinglish: hinglish,
             greeklish: greeklish,
@@ -122,7 +123,7 @@ nonisolated struct LanguageSettings {
         get {
             let stored = defaults?.stringArray(forKey: Key.keyboardLanguages)
                 ?? defaults?.string(forKey: Key.keyboardLayout).map { [$0] }
-                ?? []
+                ?? [KeyboardLanguage.khmer.rawValue, KeyboardLanguage.english.rawValue]
             var seen = Set<KeyboardLanguage>()
             let koreanEnabled = KoreanKeyboardExperiment.isEnabled(in: defaults)
             return stored.compactMap(KeyboardLanguage.init(rawValue:))
@@ -516,7 +517,7 @@ nonisolated enum SpeechLanguagePicker {
     }
 
     /// "Norwegian Bokmål (Norway)" in the iPhone's own language.
-    static func displayName(for identifier: String, in display: Locale = .current) -> String {
+    static func displayName(for identifier: String, in display: Locale = .hexInterface) -> String {
         display.localizedString(forIdentifier: identifier)
             ?? Locale(identifier: identifier).localizedString(forIdentifier: identifier)
             ?? identifier
@@ -529,7 +530,7 @@ nonisolated enum SpeechLanguagePicker {
     static func shortNames(
         for identifiers: [String],
         among supported: [String] = [],
-        in display: Locale = .current
+        in display: Locale = .hexInterface
     ) -> [String: String] {
         let variants = supported.isEmpty ? identifiers : supported
         var names: [String: String] = [:]

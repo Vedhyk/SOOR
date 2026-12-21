@@ -7,8 +7,8 @@ import data from "./release-data.json"
 
 export type Channel = "stable" | "dev"
 
-const deb = (url: string) => `curl -fLo /tmp/hex.deb ${url} && sudo apt install /tmp/hex.deb`
-const rpm = (url: string) => `curl -fLo /tmp/hex.rpm ${url} && sudo dnf install /tmp/hex.rpm`
+const deb = (url: string) => `curl -fLo /tmp/soor.deb ${url} && sudo apt install /tmp/soor.deb`
+const rpm = (url: string) => `curl -fLo /tmp/soor.rpm ${url} && sudo dnf install /tmp/soor.rpm`
 
 export const RELEASE = {
   channel: data.channel as Channel,
@@ -25,12 +25,8 @@ export const RELEASE = {
     binary: { x64: data.linuxX64, arm64: data.linuxArm64 },
     deb: { x64: deb(data.debX64), arm64: deb(data.debArm64) },
     rpm: { x64: rpm(data.rpmX64), arm64: rpm(data.rpmArm64) },
-    // The AUR package is pushed by the first stable release.
-    aur: data.channel === "stable" ? "yay -S hex-bin" : undefined,
   },
   github: data.github,
-  homebrew: "brew install --cask anomalyco/tap/hex",
-  nix: "nix profile add github:anomalyco/hex",
 } as const
 
 export const DOWNLOAD_URLS = [

@@ -49,9 +49,9 @@ export const WISPR_FLOW: Comparison = {
     ["Source code", "Open source (MIT)", "Closed"],
     ["Linux", "X11 and Wayland, on x86_64 and ARM64", "Not supported"],
     ["Meetings without a bot", MEETINGS_HEX, "Notetaker on Mac, Windows, and iPhone. Recordings upload to Wispr"],
-    ["MCP", "<code>hex mcp</code> runs on your computer. No account or API key", "Remote server for Notetaker meetings, through your Wispr account"],
+    ["MCP", "<code>soor mcp</code> runs on your computer. No account or API key", "Remote server for Notetaker meetings, through your Wispr account"],
     ["Speech models", "Parakeet, Whisper, Apple Speech on the Mac, or your own GGUF file", "Wispr's cloud models"],
-    ["Text rules", "Word replacements, plus JavaScript transforms in <code>hex.config.ts</code>", "Dictionary and snippets"],
+    ["Text rules", "Word replacements, plus JavaScript transforms in <code>soor.config.ts</code>", "Dictionary and snippets"],
   ],
   fits: [
     "You're on an Intel Mac or a macOS older than 15. SOOR needs Apple silicon and macOS 15.",
@@ -103,9 +103,9 @@ export const SUPERWHISPER: Comparison = {
     ["Parakeet", "Free", "Pro"],
     ["Linux desktops", "X11 and Wayland: GNOME, KDE Plasma, Hyprland, Sway, and other wlroots compositors", "Wayland only: Hyprland, KDE Plasma, or GNOME, with systemd"],
     ["Meetings without a bot", MEETINGS_HEX, "Mac only"],
-    ["CLI and MCP", "Mac, Windows, and Linux. <code>hex mcp</code> reads your meetings", "Mac only, for dictations and meetings"],
+    ["CLI and MCP", "Mac, Windows, and Linux. <code>soor mcp</code> reads your meetings", "Mac only, for dictations and meetings"],
   ],
-  also: `SOOR also runs a compatible GGUF speech model you add yourself, rewrites dictated text with your own JavaScript in <a href="${withBase("/docs/transforms")}"><code>hex.config.ts</code></a>, and sends a screenshot or window to OpenCode with Annotate.`,
+  also: `SOOR also runs a compatible GGUF speech model you add yourself, rewrites dictated text with your own JavaScript in <a href="${withBase("/docs/transforms")}"><code>soor.config.ts</code></a>, and sends a screenshot or window to OpenCode with Annotate.`,
   fits: [
     "You're on an Intel Mac or macOS 14. SOOR needs Apple silicon and macOS 15.",
     "You want cloud models, or AI modes that rewrite and translate, with priority support in one paid app.",
@@ -115,7 +115,7 @@ export const SUPERWHISPER: Comparison = {
     {
       question: "Is SOOR a free alternative to Superwhisper?",
       answer:
-        "Yes. SOOR is free and open source under the MIT license. Parakeet and Whisper models, meetings, the command line, and hex mcp are all included, and there's no paid plan.",
+        "Yes. SOOR is free and open source under the MIT license. Parakeet and Whisper models, meetings, the command line, and soor mcp are all included, and there's no paid plan.",
     },
     {
       question: "Does SOOR run on Linux and Windows?",
@@ -137,7 +137,7 @@ export const SUPERWHISPER: Comparison = {
     ["Meetings", "https://superwhisper.com/docs/meetings/overview"],
     ["CLI and MCP", "https://superwhisper.com/docs/get-started/cli"],
   ],
-  card: { title: "SOOR vs Superwhisper", line: "Free and open source, with Parakeet, meetings, and hex mcp on Mac, Windows, and Linux." },
+  card: { title: "SOOR vs Superwhisper", line: "Free and open source, with Parakeet, meetings, and soor mcp on Mac, Windows, and Linux." },
 }
 
 export const GRANOLA: Comparison = {
@@ -156,10 +156,10 @@ export const GRANOLA: Comparison = {
     ["Account", "None", "Google, Microsoft, or SSO sign-in"],
     ["Source code", "Open source (MIT)", "Closed"],
     ["Linux", "X11 and Wayland, on x86_64 and ARM64", "Not supported"],
-    ["MCP", "<code>hex mcp</code> reads your meeting files locally. No account or API key", "Remote server with sign-in. Basic reaches 30 days of notes, and transcripts need a paid plan"],
+    ["MCP", "<code>soor mcp</code> reads your meeting files locally. No account or API key", "Remote server with sign-in. Basic reaches 30 days of notes, and transcripts need a paid plan"],
     ["Voice typing", "Included. A local model types into any app", "In beta. Audio goes to Granola's transcription providers"],
   ],
-  also: `SOOR also types what you say into any app, reads your meetings from a terminal with the <a href="https://github.com/mengkhy/SOOR/blob/dev/docs/transcript-cli.md">transcript CLI</a> (<code>hex meetings show latest --md</code>), copies a transcript as Markdown, SRT, or VTT, and sends a screenshot or window to OpenCode with Annotate.`,
+  also: `SOOR also types what you say into any app, reads your meetings from a terminal with the <a href="https://github.com/mengkhy/SOOR/blob/dev/docs/transcript-cli.md">transcript CLI</a> (<code>soor meetings show latest --md</code>), copies a transcript as Markdown, SRT, or VTT, and sends a screenshot or window to OpenCode with Annotate.`,
   fits: [
     "Your team shares meeting notes in one workspace, with shared folders, team spaces, and admin controls.",
     "You want AI notes that build on what you typed during the call, with templates, recipes, and chat across meetings.",
@@ -187,7 +187,7 @@ export const GRANOLA: Comparison = {
     },
     {
       question: "Can my AI agent read my SOOR meetings?",
-      answer: `Yes. <a href="${withBase("/mcp")}">hex mcp</a> is a local, read-only MCP server for OpenCode, Claude Code, Claude Desktop, and Cursor. It reads the meeting files on your computer, with no account or API key.`,
+      answer: `Yes. <a href="${withBase("/mcp")}">soor mcp</a> is a local, read-only MCP server for OpenCode, Claude Code, Claude Desktop, and Cursor. It reads the meeting files on your computer, with no account or API key.`,
     },
   ],
   sources: [

@@ -94,7 +94,7 @@ extension DictationController {
             return
         } else {
             CohereNanoDownload.shared.fail(
-                String(localized: "Not enough memory for the 14-language speech model. SOOR is using its usual model.")
+                String(localized: "Not enough memory for the 14-language speech model. SOOR is using its usual model.", bundle: InterfaceLanguage.bundle)
             )
         }
     }
@@ -215,7 +215,7 @@ extension DictationController {
             } else {
                 // Too little memory left to load it now: said, with Try again.
                 multilingualDownload.fail(
-                    String(localized: "Not enough memory for the multilingual model. SOOR is using its usual model.")
+                    String(localized: "Not enough memory for the multilingual model. SOOR is using its usual model.", bundle: InterfaceLanguage.bundle)
                 )
             }
         }
@@ -421,13 +421,13 @@ extension DictationController {
             return UserFacingError.message(for: unavailable, context: .model)
         }
         if (error as? ParakeetTranscriber.TranscriberError) == .notEnoughMemory {
-            return String(localized: "Not enough memory for the speech model. SOOR is using Apple's on-device speech recognition.")
+            return String(localized: "Not enough memory for the speech model. SOOR is using Apple's on-device speech recognition.", bundle: InterfaceLanguage.bundle)
         }
         if (error as? CohereNanoTranscriber.TranscriberError) == .notEnoughMemory {
-            return String(localized: "Not enough memory for the 14-language speech model. SOOR is using its usual model.")
+            return String(localized: "Not enough memory for the 14-language speech model. SOOR is using its usual model.", bundle: InterfaceLanguage.bundle)
         }
         if (error as? ParakeetUltraTranscriber.TranscriberError) == .notEnoughMemory {
-            return String(localized: "Not enough memory for the multilingual model. SOOR is using its usual model.")
+            return String(localized: "Not enough memory for the multilingual model. SOOR is using its usual model.", bundle: InterfaceLanguage.bundle)
         }
         return nil
     }

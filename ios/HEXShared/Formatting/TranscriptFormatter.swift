@@ -8,19 +8,19 @@ nonisolated enum DictationStyle: String, Codable, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .polished: String(localized: "Polished")
-        case .casual: String(localized: "Casual")
-        case .notes: String(localized: "Notes")
-        case .verbatim: String(localized: "Verbatim")
+        case .polished: String(localized: "Polished", bundle: InterfaceLanguage.bundle)
+        case .casual: String(localized: "Casual", bundle: InterfaceLanguage.bundle)
+        case .notes: String(localized: "Notes", bundle: InterfaceLanguage.bundle)
+        case .verbatim: String(localized: "Verbatim", bundle: InterfaceLanguage.bundle)
         }
     }
 
     var shortHint: String {
         switch self {
-        case .polished: String(localized: "Full sentences, fillers trimmed")
-        case .casual: String(localized: "Texting: lowercase start, no final period")
-        case .notes: String(localized: "Short lines, a list for several items")
-        case .verbatim: String(localized: "Exact words from the model")
+        case .polished: String(localized: "Full sentences, fillers trimmed", bundle: InterfaceLanguage.bundle)
+        case .casual: String(localized: "Texting: lowercase start, no final period", bundle: InterfaceLanguage.bundle)
+        case .notes: String(localized: "Short lines, a list for several items", bundle: InterfaceLanguage.bundle)
+        case .verbatim: String(localized: "Exact words from the model", bundle: InterfaceLanguage.bundle)
         }
     }
 

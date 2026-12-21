@@ -362,12 +362,13 @@ final class TwoThumbSelectionTests: XCTestCase {
     }
 
     /// A selection takes the strip and puts it back exactly as hidden or visible as it was.
-    func testASelectionRestoresTheStripsPriorVisibility() {
+    func testASelectionRestoresTheStripsPriorVisibility() throws {
         let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        view.languageOverride = .english
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         view.layoutIfNeeded()
-        let spaceKey = view.engine.layout.key(.space)!
-        let letterKey = view.engine.layout.key(.character("a"))!
+        let spaceKey = try XCTUnwrap(view.engine.layout.key(.space))
+        let letterKey = try XCTUnwrap(view.engine.layout.key(.character("a")))
         let space = CGPoint(x: spaceKey.frame.midX, y: spaceKey.frame.midY)
         let letter = CGPoint(x: letterKey.frame.midX, y: letterKey.frame.midY)
         view.engine.trackpadSelectionState.enabled = true

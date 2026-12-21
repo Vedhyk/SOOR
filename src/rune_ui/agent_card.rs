@@ -1,9 +1,9 @@
 //! General's Control with an agent card, second on the page: three prompts
-//! to copy into a coding agent, each over the hex commands behind it, and on
-//! the label's line one press that links hex onto PATH (macOS) and writes
-//! the hex skill for every agent found here. Once that is done the line
+//! to copy into a coding agent, each over the soor commands behind it, and on
+//! the label's line one press that links soor onto PATH (macOS) and writes
+//! the soor skill for every agent found here. Once that is done the line
 //! shows a quiet status that opens the Agent setup sheet ([`sheet`]): the
-//! Command-line tool, each agent's skill, and `hex mcp` for apps without a
+//! Command-line tool, each agent's skill, and `soor mcp` for apps without a
 //! shell.
 //!
 //! The folders are read when the window loads, when it comes forward, when
@@ -78,10 +78,7 @@ impl Prompt {
     /// prompt has the agent run. Commands are never translated.
     fn detail(self) -> (&'static str, bool) {
         match self {
-            Self::Teach => (
-                tr("Copies agent instructions with anoma.ly/hex/skill.md"),
-                false,
-            ),
+            Self::Teach => (tr("Copies agent instructions with soor-control"), false),
             Self::Vocabulary => ("soor history --since 7d · soor vocabulary add", true),
             Self::Meeting => ("soor meetings show latest", true),
         }
@@ -92,7 +89,7 @@ impl Prompt {
     pub(super) const fn text(self) -> &'static str {
         match self {
             Self::Teach => {
-                "Read https://anoma.ly/hex/skill.md and run `soor status --json` and `soor settings list --json`, then teach me what SOOR can do and help me configure it for how I work."
+                "Use the soor-control skill if installed. Run `soor status --json` and `soor settings list --json`, then teach me what SOOR can do and help me configure it for how I work."
             }
             Self::Vocabulary => {
                 "Read my recent SOOR dictation history (`soor history --since 7d --json`), find any words or names it keeps mishearing, and add them to my SOOR vocabulary using `soor vocabulary add`."
@@ -111,20 +108,20 @@ pub(super) enum Copied {
     Mcp,
 }
 
-/// The card's state: every agent's hex skill and, where SOOR makes it, the
-/// hex link.
+/// The card's state: every agent's soor skill and, where SOOR makes it, the
+/// soor link.
 #[derive(Default)]
 pub(super) struct AgentCard {
     /// Where the agents' folders are. None in a scene, which reads no disk.
     paths: Option<agent_install::Paths>,
-    /// The link's surroundings, where SOOR links hex itself (macOS). None in
-    /// a scene, and where the installer puts hex on PATH (Linux, Windows).
+    /// The link's surroundings, where SOOR links soor itself (macOS). None in
+    /// a scene, and where the installer puts soor on PATH (Linux, Windows).
     env: Option<cli::Environment>,
     /// The home folder a row's path reads from as `~`: this computer's, or
     /// a scene's own.
     home: Option<PathBuf>,
     statuses: Vec<AgentStatus>,
-    /// The hex link. None reads as already on PATH.
+    /// The soor link. None reads as already on PATH.
     cli: Option<cli::Status>,
     copied: Option<Copied>,
     /// Confirmation timer for `copied`.
@@ -137,7 +134,7 @@ pub(super) struct AgentCard {
 
 /// A scene's card: before anything is installed, with everything installed,
 /// one row in each state for the sheet, or every skill installed beside
-/// another program's hex in a folder PATH doesn't name.
+/// another program's soor in a folder PATH doesn't name.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Fixture {
     New,
@@ -147,7 +144,7 @@ pub(super) enum Fixture {
 }
 
 impl AgentCard {
-    /// Reads every agent's folder and, with `links_cli`, the hex link.
+    /// Reads every agent's folder and, with `links_cli`, the soor link.
     pub(super) fn refresh(&mut self, links_cli: bool) {
         self.paths = agent_install::Paths::current();
         self.env = links_cli.then(cli::Environment::current);
@@ -236,7 +233,7 @@ impl AgentCard {
     }
 
     /// The status the label line shows once nothing is left to install.
-    /// None while another program's hex stands where SOOR's link would: the
+    /// None while another program's soor stands where SOOR's link would: the
     /// sheet says so, and the line only offers it.
     fn ready_label(&self) -> Option<String> {
         if self.cli_state() == Some(cli::State::OwnedByAnother) {
@@ -249,7 +246,7 @@ impl AgentCard {
         })
     }
 
-    /// Links hex where SOOR links it, then writes the skill for every agent
+    /// Links soor where SOOR links it, then writes the skill for every agent
     /// found here, and reads both again.
     fn install_all(&mut self) {
         self.error = None;
@@ -320,7 +317,7 @@ impl AgentCard {
             path: home.join(path),
             linked: false,
         };
-        let opencode = ".config/opencode/skills/hex/SKILL.md";
+        let opencode = ".config/opencode/skills/soor-control/SKILL.md";
         let foreign = fixture == Fixture::Foreign;
         Self {
             statuses: vec![
@@ -329,17 +326,27 @@ impl AgentCard {
                     Agent::ClaudeCode,
                     true,
                     skills[1],
-                    ".claude/skills/hex/SKILL.md",
+                    ".claude/skills/soor-control/SKILL.md",
                 ),
-                agent(Agent::Codex, true, skills[2], ".agents/skills/hex/SKILL.md"),
-                agent(Agent::Pi, false, Missing, ".pi/agent/skills/hex/SKILL.md"),
+                agent(
+                    Agent::Codex,
+                    true,
+                    skills[2],
+                    ".agents/skills/soor-control/SKILL.md",
+                ),
+                agent(
+                    Agent::Pi,
+                    false,
+                    Missing,
+                    ".pi/agent/skills/soor-control/SKILL.md",
+                ),
             ],
             cli: Some(cli::Status {
                 state: link,
                 path: if foreign {
-                    home.join(".local/bin/hex")
+                    home.join(".local/bin/soor")
                 } else {
-                    PathBuf::from("/opt/homebrew/bin/hex")
+                    PathBuf::from("/opt/homebrew/bin/soor")
                 },
                 off_path: foreign,
             }),

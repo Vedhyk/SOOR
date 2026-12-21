@@ -6,27 +6,36 @@ API. Served at https://anoma.ly/hex/docs/transforms.
 
 ## Where they live
 
-- The config is `~/.config/hex/hex.config.ts` (or `hex.config.js`; keep one).
-  Run `hex commands init` to create it with `hex.d.ts` (types), `AGENTS.md`,
+- The config is `~/.config/soor/soor.config.ts` (or `soor.config.js`; keep one).
+  Existing `hex.config.ts` and `hex.config.js` files and `@hex/commands` imports still work. Keep just one config.
+  Run `soor commands init` to create it with `soor.d.ts` (types), `AGENTS.md`,
   and `tsconfig.json`. Typecheck with `npx -y -p typescript tsc` in that folder.
 - SOOR runs it in an embedded JavaScript engine (QuickJS, ES2023 modules) and
   reloads it about a third of a second after a file in the folder changes. A
   config that fails to load keeps the previous one; the error shows in SOOR.
 - TypeScript works by erasing types. Enums, namespaces, constructor parameter
   properties, and `import x = require()` are rejected.
-- Imports: `@hex/commands`, `node:child_process`, `node:util`, and files in the
+- Imports: `@soor/commands`, `node:child_process`, `node:util`, and files in the
   folder by relative path (`./lib.ts`, `./data.json`). No npm packages. Imports
   load with the config; dynamic `import()` later is refused.
 - A transform runs only where the person selects it: SOOR's Output pane lists
-  the steps, and `hex settings set dictation_processing.default_mode '<json>'`
+  the steps, and `soor settings set dictation_processing.default_mode '<json>'`
   (or `dictation_processing.modes`) chooses them by id.
+
+### Moving an older workspace
+
+SOOR only loads scripts in its own workspace. To migrate from `~/.config/hex`,
+review the config and its relative imports, then copy them to `~/.config/soor`
+without replacing existing files. Keep just one config in the destination.
+Run `soor commands init` to refresh the managed files and `soor commands check`
+to validate the result. Review any permission requests in Output.
 
 ## Config shape
 
 ```ts
-import { defineHexConfig } from "@hex/commands"
+import { defineSoorConfig } from "@soor/commands"
 
-export default defineHexConfig({
+export default defineSoorConfig({
   transformations: {
     "trim-whitespace": {
       name: "Trim whitespace",          // shown in SOOR
@@ -90,9 +99,9 @@ await response.text(); await response.json(); await response.arrayBuffer()
 Example, a local model through Ollama:
 
 ```ts
-import { defineHexConfig } from "@hex/commands"
+import { defineSoorConfig } from "@soor/commands"
 
-export default defineHexConfig({
+export default defineSoorConfig({
   transformations: {
     "ollama-tidy": {
       name: "Tidy with Ollama",
@@ -156,13 +165,13 @@ exec(command, options, (error, stdout, stderr) => {})
 Example, piping the text through a script:
 
 ```ts
-import { defineHexConfig } from "@hex/commands"
+import { defineSoorConfig } from "@soor/commands"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 
 const run = promisify(execFile)
 
-export default defineHexConfig({
+export default defineSoorConfig({
   transformations: {
     "house-style": {
       name: "House style",

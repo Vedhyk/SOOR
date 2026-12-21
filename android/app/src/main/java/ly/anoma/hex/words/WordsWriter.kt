@@ -14,7 +14,7 @@ internal class WordsWritten(val bytes: ByteArray, val terms: Int, val replacemen
  * UTF-8 without a byte order mark, non-ASCII as itself rather than `\u` escapes. */
 internal object WordsWriter {
     const val APP = "SOOR for Android"
-    const val FILE_NAME = "hex-words.hexwords"
+    const val FILE_NAME = "soor-words.hexwords"
     const val MIME_TYPE = "application/vnd.anomaly.hex-words+json"
 
     fun phone(appVersion: String, terms: List<String>, replacements: List<WordReplacement>, learned: List<LearnedFix>,

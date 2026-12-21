@@ -733,6 +733,41 @@ extension FullKeyboardEngineTests {
         XCTAssertNil(AccentCatalog.options(for: "j", uppercase: false, language: view.engine.language), "English holds nothing on J")
     }
 
+    func testKhmerEnglishSpaceSwipeAndShift() throws {
+        let settings = LanguageSettings(defaults: defaults)
+        let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
+        view.languageSettings = settings
+        view.frame = CGRect(x: 0, y: 0, width: 393, height: 262)
+        view.layoutIfNeeded()
+        engine = view.engine
+        engine.clock = { [unowned self] in self.now }
+        XCTAssertEqual(view.engine.language, .khmer)
+        XCTAssertEqual(view.plane.spaceLabel, "ខ្មែរ")
+        for row in KhmerKeyboardLayout.baseRows {
+            for key in row { XCTAssertNotNil(engine.layout.key(.character(key)), key) }
+        }
+        tap(.character("ក"))
+        tap(.character("ា"))
+        XCTAssertEqual(target.text, "កា")
+        tap(.shift)
+        let key = try XCTUnwrap(engine.layout.key(.character("ា")))
+        XCTAssertEqual(engine.keycapLabel(for: key), "ាំ")
+        tap(.character("ា"))
+        XCTAssertEqual(target.text, "កាាំ")
+        for (id, delta) in [(11, -45.0), (12, 45.0)] {
+            let start = point(.space)
+            let end = CGPoint(x: start.x + delta, y: start.y)
+            engine.touchBegan(id: id, at: start)
+            now += 0.05
+            engine.touchMoved(id: id, to: end)
+            engine.touchEnded(id: id, at: end)
+            now += 0.5
+            XCTAssertEqual(settings.currentKeyboardLanguage, id == 11 ? .english : .khmer)
+            XCTAssertEqual(view.plane.spaceLabel, id == 11 ? "English" : "ខ្មែរ")
+        }
+        XCTAssertEqual(target.text, "កាាំ")
+    }
+
     /// Settings › Keyboard › Languages with English, French and Russian: the space bar names
     /// the keyboard's language, switching changes the letters (AZERTY, ЙЦУКЕН), the accents and
     /// autocorrect (French with English beside it, Russian alone), and the keyboard comes back

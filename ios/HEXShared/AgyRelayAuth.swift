@@ -29,11 +29,11 @@ enum SoorAuthError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidEndpoint:
-            return "Unable to reach SOOR sign-in service."
+            return String(localized: "Unable to reach SOOR sign-in service.", bundle: InterfaceLanguage.bundle)
         case .notConfigured:
-            return "Google sign-in is being finished. Please try again soon."
+            return String(localized: "Google sign-in is being finished. Please try again soon.", bundle: InterfaceLanguage.bundle)
         case .invalidToken:
-            return "Google sign-in could not be verified. Please try again."
+            return String(localized: "Google sign-in could not be verified. Please try again.", bundle: InterfaceLanguage.bundle)
         case .serverError(let message):
             return message
         }
@@ -42,7 +42,7 @@ enum SoorAuthError: LocalizedError {
 
 /// Exchanges a Google ID token for deterministic SOOR relay room credentials
 /// shared across the user's computer and mobile devices.
-final class SoorGoogleAuthClient {
+final class SoorGoogleAuthClient: Sendable {
     private let session: URLSession
 
     init(session: URLSession = .shared) {
@@ -86,7 +86,7 @@ final class SoorGoogleAuthClient {
             throw SoorAuthError.notConfigured
         default:
             let message = (try? JSONDecoder().decode(ServerErrorBody.self, from: data).error)
-                ?? "Sign-in failed. Please try again."
+                ?? String(localized: "Sign-in failed. Please try again.", bundle: InterfaceLanguage.bundle)
             throw SoorAuthError.serverError(message)
         }
     }

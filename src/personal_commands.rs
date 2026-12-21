@@ -1,4 +1,4 @@
-//! Custom transformations from the user's `hex.config.ts` (or `hex.config.js`),
+//! Custom transformations from the user's `soor.config.ts` (or `soor.config.js`),
 //! run in-process by embedded QuickJS ([`script`]) on one worker thread. The
 //! worker loads the config, reloads it when the config folder changes (keeping
 //! the last good registration when a reload fails), and answers transformation
@@ -33,10 +33,16 @@ use script::Script;
 pub use trust::Permissions;
 
 /// The config file names SOOR looks for, in the config folder.
-const CONFIG_FILES: [&str; 2] = ["hex.config.ts", "hex.config.js"];
+// Keep legacy file names in place so existing approvals stay bound to the same files.
+const CONFIG_FILES: [&str; 4] = [
+    "soor.config.ts",
+    "soor.config.js",
+    "hex.config.ts",
+    "hex.config.js",
+];
 /// Files SOOR owns in the config folder and rewrites when they differ.
 const MANAGED_FILES: [(&str, &str); 2] = [
-    ("hex.d.ts", include_str!("personal_commands/hex.d.ts")),
+    ("soor.d.ts", include_str!("personal_commands/soor.d.ts")),
     ("AGENTS.md", include_str!("personal_commands/AGENTS.md")),
 ];
 /// Starting points written only where the user has none.
@@ -44,7 +50,7 @@ const TEMPLATE_FILES: [(&str, &str); 1] = [(
     "tsconfig.json",
     include_str!("personal_commands/tsconfig.json"),
 )];
-const TEMPLATE_CONFIG: &str = include_str!("personal_commands/hex.config.ts");
+const TEMPLATE_CONFIG: &str = include_str!("personal_commands/soor.config.ts");
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
 const RELOAD_DEBOUNCE: Duration = Duration::from_millis(350);
 /// How long to wait before each retry of a config whose load ran out of time,
@@ -325,14 +331,14 @@ fn host_required(custom_selected: bool, configured: bool, allowed: bool) -> bool
 }
 
 /// Creates the config folder with SOOR's typings and agent notes, and a
-/// starter `hex.config.ts` unless a config already exists.
+/// starter `soor.config.ts` unless a config already exists.
 pub fn initialize_workspace() -> Result<PathBuf> {
     let workspace = crate::app_paths::personal_commands_workspace()?;
     initialize_workspace_at(&workspace)?;
     Ok(workspace)
 }
 
-/// Loads `~/.config/hex`'s config as SOOR does and summarizes its transformations.
+/// Loads `~/.config/soor`'s config as SOOR does and summarizes its transformations.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn check_workspace() -> Result<String> {
     let workspace = crate::app_paths::personal_commands_workspace()?;
@@ -348,7 +354,7 @@ fn check_workspace_at(workspace: &Path) -> Result<String> {
         .spawn(move || {
             let Some(config) = find_config(&workspace)? else {
                 return Err(eyre!(
-                    "no hex.config.ts or hex.config.js in {}",
+                    "no soor.config.ts or soor.config.js in {}",
                     workspace.display()
                 ));
             };
@@ -394,9 +400,26 @@ fn initialize_workspace_at(workspace: &Path) -> Result<()> {
 /// differ, so an existing folder follows app updates.
 fn refresh_managed_files(workspace: &Path) -> Result<()> {
     for (name, contents) in MANAGED_FILES {
-        let path = workspace.join(name);
-        if fs::read(&path).is_ok_and(|current| current == contents.as_bytes()) {
+        // Update the existing declaration file in place to avoid duplicate ambient types.
+        let path = if name == "soor.d.ts" && workspace.join("hex.d.ts").is_file() {
+            workspace.join("hex.d.ts")
+        } else {
+            workspace.join(name)
+        };
+        if path.is_symlink() {
             continue;
+        }
+        if let Ok(current) = fs::read(&path) {
+            if current == contents.as_bytes() {
+                continue;
+            }
+            // The new default name could already belong to the user's own types.
+            if name == "soor.d.ts"
+                && !current.starts_with(b"// Types for SOOR config scripts.")
+                && !current.starts_with(b"// Types for Hex config scripts.")
+            {
+                continue;
+            }
         }
         fs::write(&path, contents)
             .wrap_err_with(|| format!("could not write {}", path.display()))?;
@@ -1922,6 +1945,47 @@ export default defineHexConfig({
     }
 
     #[test]
+    fn initialization_preserves_preexisting_user_declarations() {
+        let workspace = unique_temp_dir("soor-user-types");
+        fs::create_dir_all(&workspace).unwrap();
+        let file = workspace.join("soor.d.ts");
+        fs::write(&file, "declare const project: string;").unwrap();
+        initialize_workspace_at(&workspace).unwrap();
+        assert_eq!(
+            fs::read_to_string(file).unwrap(),
+            "declare const project: string;"
+        );
+        fs::remove_dir_all(workspace).unwrap();
+    }
+
+    #[test]
+    fn legacy_config_is_loaded_without_creating_a_second_config() {
+        let workspace = unique_temp_dir("soor-legacy-config");
+        fs::create_dir_all(&workspace).unwrap();
+        let source = r#"import { defineHexConfig } from "@hex/commands"
+export default defineHexConfig({ transformations: {} })"#;
+        fs::write(workspace.join("hex.config.js"), source).unwrap();
+        fs::write(
+            workspace.join("hex.d.ts"),
+            "// Types for SOOR config scripts. Old version",
+        )
+        .unwrap();
+        initialize_workspace_at(&workspace).unwrap();
+        assert!(!workspace.join("soor.config.ts").exists());
+        assert!(!workspace.join("soor.d.ts").exists());
+        assert_eq!(
+            fs::read_to_string(workspace.join("hex.config.js")).unwrap(),
+            source
+        );
+        assert!(
+            check_workspace_at(&workspace)
+                .unwrap()
+                .contains("hex.config.js")
+        );
+        fs::remove_dir_all(workspace).unwrap();
+    }
+
+    #[test]
     fn initialization_writes_typings_and_a_starter_config_but_keeps_the_users() {
         let workspace = unique_temp_dir("hex-init");
         initialize_workspace_at(&workspace).unwrap();
@@ -1931,21 +1995,25 @@ export default defineHexConfig({
                 .contains("1 transformation")
         );
         assert_eq!(
-            fs::read_to_string(workspace.join("hex.config.ts")).unwrap(),
+            fs::read_to_string(workspace.join("soor.config.ts")).unwrap(),
             TEMPLATE_CONFIG
         );
-        for name in ["hex.d.ts", "AGENTS.md", "tsconfig.json"] {
+        for name in ["soor.d.ts", "AGENTS.md", "tsconfig.json"] {
             assert!(workspace.join(name).is_file(), "{name}");
         }
-        fs::write(workspace.join("hex.config.ts"), "// mine\n").unwrap();
-        fs::write(workspace.join("hex.d.ts"), "// stale\n").unwrap();
+        fs::write(workspace.join("soor.config.ts"), "// mine\n").unwrap();
+        fs::write(
+            workspace.join("soor.d.ts"),
+            "// Types for SOOR config scripts. Old version\n",
+        )
+        .unwrap();
         initialize_workspace_at(&workspace).unwrap();
         assert_eq!(
-            fs::read_to_string(workspace.join("hex.config.ts")).unwrap(),
+            fs::read_to_string(workspace.join("soor.config.ts")).unwrap(),
             "// mine\n"
         );
         assert_eq!(
-            fs::read_to_string(workspace.join("hex.d.ts")).unwrap(),
+            fs::read_to_string(workspace.join("soor.d.ts")).unwrap(),
             MANAGED_FILES[0].1
         );
         fs::write(workspace.join("hex.config.js"), "export default {}\n").unwrap();

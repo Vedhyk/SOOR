@@ -150,11 +150,11 @@ struct DictationLanguageRow: View {
             names.append(name(for: identifier))
         }
         guard !names.isEmpty else { return nil }
-        return String(localized: "Follows keyboard: \(names.joined(separator: " · "))")
+        return String(localized: "Follows keyboard: \(names.joined(separator: " · "))", bundle: InterfaceLanguage.bundle)
     }
 
     private var selectedName: String {
-        guard let id = dictation.dictationLanguage else { return String(localized: "Automatic") }
+        guard let id = dictation.dictationLanguage else { return String(localized: "Automatic", bundle: InterfaceLanguage.bundle) }
         return name(for: id)
     }
 
@@ -185,7 +185,7 @@ struct KeyboardLanguagesRow: View {
 
     private var summary: String {
         guard !chosen.isEmpty else {
-            return String(localized: "\(automaticKeyboardLanguage().displayName), same as dictation")
+            return String(localized: "\(automaticKeyboardLanguage().displayName), same as dictation", bundle: InterfaceLanguage.bundle)
         }
         return chosen.map(\.displayName).joined(separator: ", ")
     }
@@ -249,8 +249,8 @@ struct KeyboardLanguagesPage: View {
         List {
             Section {
                 LanguageChoiceRow(
-                    title: String(localized: "Automatic"),
-                    detail: String(localized: "\(automatic.displayName), same as dictation"),
+                    title: String(localized: "Automatic", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "\(automatic.displayName), same as dictation", bundle: InterfaceLanguage.bundle),
                     isChosen: chosen.isEmpty
                 ) {
                     choose([])
@@ -389,7 +389,7 @@ struct KeyboardLanguagesPage: View {
 
     private func languageRow(_ language: KeyboardLanguage) -> some View {
         // The language's own name, and under it its name in the iPhone's language when that differs.
-        let local = Locale.current.localizedString(forIdentifier: language == .french ? "fr-FR" : language.rawValue)
+        let local = Locale.hexInterface.localizedString(forIdentifier: language == .french ? "fr-FR" : language.rawValue)
         return LanguageChoiceRow(
             title: language.displayName,
             detail: local.flatMap { $0.caseInsensitiveCompare(language.displayName) == .orderedSame ? nil : $0 },

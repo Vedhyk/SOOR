@@ -64,7 +64,7 @@ Units and spaces:
   backspace removes.
 - A key id is the character itself for character keys (always one character:
   `"a"`, `"7"`, `"@"`; letters lowercase) and a word for the others: `shift`,
-  `delete`, `space`, `return`, `hex`, `globe`, `layer:numbers`,
+  `delete`, `space`, `return`, `soor`, `globe`, `layer:numbers`,
   `layer:symbols`, `layer:letters`.
 
 ## Events

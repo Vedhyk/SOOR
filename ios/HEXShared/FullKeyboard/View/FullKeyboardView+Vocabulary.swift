@@ -25,8 +25,8 @@ extension FullKeyboardView {
         guard let word = vocabularyOffer else { return nil }
         return KeyboardStripNotice(
             title: "“\(word)”",
-            detail: String(localized: "Never autocorrected"),
-            button: String(localized: "Add to vocabulary")
+            detail: String(localized: "Never autocorrected", bundle: InterfaceLanguage.bundle),
+            button: String(localized: "Add to vocabulary", bundle: InterfaceLanguage.bundle)
         )
     }
 

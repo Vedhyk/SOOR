@@ -162,13 +162,13 @@ struct TranslationPasteChoice: Equatable {
 
     var translatedTitle: String {
         let name = Self.name(of: Locale.Language(identifier: target).minimalIdentifier)
-        return String(localized: "Paste in \(name)")
+        return String(localized: "Paste in \(name)", bundle: InterfaceLanguage.bundle)
     }
 
     /// The Hex key menu's switch: "Translate to English".
     static func toggleTitle(target: String) -> String {
         let name = name(of: Locale.Language(identifier: target).minimalIdentifier)
-        return String(localized: "Translate to \(name)")
+        return String(localized: "Translate to \(name)", bundle: InterfaceLanguage.bundle)
     }
 
     /// The badge on the Hex key while dictations paste translated: "EN", "JA".
@@ -179,13 +179,13 @@ struct TranslationPasteChoice: Equatable {
     /// What the badge says to VoiceOver: "Translating to English".
     static func translatingLabel(target: String) -> String {
         let name = name(of: Locale.Language(identifier: target).minimalIdentifier)
-        return String(localized: "Translating to \(name)")
+        return String(localized: "Translating to \(name)", bundle: InterfaceLanguage.bundle)
     }
 
     var spokenTitle: String {
-        guard let source else { return String(localized: "Paste as spoken") }
+        guard let source else { return String(localized: "Paste as spoken", bundle: InterfaceLanguage.bundle) }
         let name = Self.name(of: Self.code(of: source))
-        return String(localized: "Paste in \(name)")
+        return String(localized: "Paste in \(name)", bundle: InterfaceLanguage.bundle)
     }
 
     /// "Spanish", "Chinese, Traditional"; Norwegian without "Bokmål".
@@ -232,7 +232,7 @@ nonisolated struct TranslationFailure: Codable, Equatable, Sendable {
     }
 
     /// What the keyboard says after pasting as spoken.
-    static var note: String { String(localized: "Couldn't translate, pasted as spoken") }
+    static var note: String { String(localized: "Couldn't translate, pasted as spoken", bundle: InterfaceLanguage.bundle) }
 
     /// The language Settings downloads: the one that isn't English, which Apple pairs with
     /// most languages.
@@ -244,10 +244,10 @@ nonisolated struct TranslationFailure: Codable, Equatable, Sendable {
     var fix: String {
         let name = TranslationPasteChoice.name(of: language)
         return switch reason {
-        case .notDownloaded: String(localized: "Download \(name) in Settings")
-        case .unsupported: String(localized: "Pick another language in Settings")
-        case .failed: String(localized: "Download \(name) again in Settings")
-        case .needsHexOpen: String(localized: "iOS 18 translates only with SOOR open")
+        case .notDownloaded: String(localized: "Download \(name) in Settings", bundle: InterfaceLanguage.bundle)
+        case .unsupported: String(localized: "Pick another language in Settings", bundle: InterfaceLanguage.bundle)
+        case .failed: String(localized: "Download \(name) again in Settings", bundle: InterfaceLanguage.bundle)
+        case .needsHexOpen: String(localized: "iOS 18 translates only with SOOR open", bundle: InterfaceLanguage.bundle)
         }
     }
 }

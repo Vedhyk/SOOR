@@ -217,6 +217,8 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
     /// 11 keys (Apple's Nordic, German and Russian layouts) or 12 (Ukrainian); row 3 sits
     /// between shift and delete, except on Dvorak, whose delete ends row 1.
     func letterRows(_ letters: KeyboardLetterLayout) -> [[String]] {
+        // Khmer combining signs are separate keys, not part of the preceding grapheme.
+        if self == .khmer { return KhmerKeyboardLayout.baseRows }
         let rows: [String] = switch offered(letters) {
         case .own: ownLetterRows
         // Apple's Czech layouts are both its own, the ´ and ˇ keys kept: QWERTY only swaps Z and Y.
@@ -338,7 +340,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         // it is typed, not typed as a jamo.
         case .korean: ["ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"]
         // Khmer NiDA mobile layout (`KhmerKeyboardLayout.baseRows`).
-        case .khmer: KhmerKeyboardLayout.baseRows.map { $0.joined() }
+        case .khmer: [] // Tokenized directly in letterRows(_:).
         }
     }
 

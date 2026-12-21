@@ -8,9 +8,9 @@ nonisolated enum WhileDictatingAudioBehavior: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .doNothing: String(localized: "Do nothing")
-        case .lowerAudio: String(localized: "Lower audio")
-        case .pauseMedia: String(localized: "Pause media")
+        case .doNothing: String(localized: "Do nothing", bundle: InterfaceLanguage.bundle)
+        case .lowerAudio: String(localized: "Lower audio", bundle: InterfaceLanguage.bundle)
+        case .pauseMedia: String(localized: "Pause media", bundle: InterfaceLanguage.bundle)
         }
     }
 }

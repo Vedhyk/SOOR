@@ -113,7 +113,7 @@ final class KeyboardViewController: UIInputViewController {
 
     /// Settings › Keyboard › Haptics as of the last bridge sync (on appearing and every poll),
     /// so a key press doesn't open the App Group's settings to ask.
-    private var hapticsSetting = true
+    private var hapticsSetting = false
 
     /// UIKit's own input view, as a `KeyboardInputView` so the keys can click.
     override func loadView() {
@@ -858,10 +858,17 @@ final class KeyboardViewController: UIInputViewController {
     /// The full keyboard, or the dictation bar once it was chosen, on an iPhone and an iPad alike.
     /// Without Full Access always the full keyboard: the bar types nothing but spaces and line
     /// breaks, and its Dictate needs Full Access. Only switches while idle.
+    private var surfaceLanguage: InterfaceLanguage?
     private func mountSurface() {
+        let appearance = SoorAppearance.current
+        if overrideUserInterfaceStyle != appearance.style {
+            overrideUserInterfaceStyle = appearance.style
+        }
         let wantsFull = FullKeyboardSettings().isEnabled || !hasFullAccess
-        guard surface == nil || wantsFull != (fullKeyboard != nil) else { return }
+        let language = InterfaceLanguage.current
+        guard surface == nil || wantsFull != (fullKeyboard != nil) || surfaceLanguage != language else { return }
         guard surface == nil || viewModel.stagePhase == .idle || viewModel.stagePhase == .failed else { return }
+        surfaceLanguage = language
         closeBarEmojiPanel()
 
         // Hex's own views only (UIKit may keep views of its own here): the surface, and any
@@ -902,7 +909,13 @@ final class KeyboardViewController: UIInputViewController {
             applyHeight(keyboard.preferredHeight)
         } else {
             let hosting = UIHostingController(
-                rootView: KeyboardSurfaceView(model: viewModel, defersDotScopeUntilActive: true)
+                rootView: KeyboardSurfaceView(model: viewModel, defersDotScopeUntilActive: true, showLetters: { [weak self] in
+                    guard let self, self.viewModel.stagePhase == .idle || self.viewModel.stagePhase == .failed else { return }
+                    FullKeyboardSettings().isEnabled = true
+                    self.mountSurface()
+                })
+                    .font(.custom("KantumruyPro-Regular", size: 16, relativeTo: .body))
+                    .environment(\.locale, language.locale)
             )
             hosting.view.backgroundColor = .clear
             addChild(hosting)
@@ -1328,7 +1341,8 @@ final class KeyboardViewController: UIInputViewController {
             ? nil
             : KeyboardSelfDictation().handoffReason(
                 hasMemoryToStart: localDictation.hasMemoryToStart,
-                includeRecentHandoff: false
+                includeRecentHandoff: false,
+                usesDesktop: AgyRelaySettings().recordingURL(keyboard: true, fullAccess: access) != nil
             )
         let available = reason == nil
         viewModel.opensHexReason = reason

@@ -78,7 +78,7 @@ final class ClipboardCardCell: UITableViewCell {
             UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium)),
             for: .normal
         )
-        moreButton.accessibilityLabel = String(localized: "Clip actions")
+        moreButton.accessibilityLabel = String(localized: "Clip actions", bundle: InterfaceLanguage.bundle)
         moreButton.layer.cornerRadius = 7
         moreButton.layer.cornerCurve = .continuous
         moreButton.translatesAutoresizingMaskIntoConstraints = false
@@ -110,7 +110,7 @@ final class ClipboardCardCell: UITableViewCell {
         kindIcon.setContentHuggingPriority(.required, for: .horizontal)
 
         kindLabel.font = .systemFont(ofSize: 11, weight: .medium)
-        kindLabel.text = String(localized: "Dictation")
+        kindLabel.text = String(localized: "Dictation", bundle: InterfaceLanguage.bundle)
         kindLabel.setContentHuggingPriority(.required, for: .horizontal)
 
         domainPill.layer.cornerRadius = 5
@@ -283,7 +283,7 @@ final class ClipboardCardCell: UITableViewCell {
         actionRowTop.isActive = expanded
         actionBottomToCard.isActive = expanded
 
-        let pinTitle = entry.pinned ? String(localized: "Unpin") : String(localized: "Pin")
+        let pinTitle = entry.pinned ? String(localized: "Unpin", bundle: InterfaceLanguage.bundle) : String(localized: "Pin", bundle: InterfaceLanguage.bundle)
         let pinSymbol = entry.pinned ? "pin.slash" : "pin"
         styleAction(
             pinActionButton,
@@ -293,7 +293,7 @@ final class ClipboardCardCell: UITableViewCell {
             background: palette.functionFill,
             accessibilityLabel: pinTitle
         )
-        let cleanTitle = String(localized: "Paste clean")
+        let cleanTitle = String(localized: "Paste clean", bundle: InterfaceLanguage.bundle)
         styleAction(
             cleanActionButton,
             title: narrowWidth ? nil : cleanTitle,
@@ -303,9 +303,9 @@ final class ClipboardCardCell: UITableViewCell {
             accessibilityLabel: cleanTitle
         )
         cleanActionButton.accessibilityHint = entry.isURL
-            ? String(localized: "Inserts link without tracking parameters")
-            : String(localized: "Inserts trimmed plain text")
-        let deleteTitle = String(localized: "Delete")
+            ? String(localized: "Inserts link without tracking parameters", bundle: InterfaceLanguage.bundle)
+            : String(localized: "Inserts trimmed plain text", bundle: InterfaceLanguage.bundle)
+        let deleteTitle = String(localized: "Delete", bundle: InterfaceLanguage.bundle)
         styleAction(
             deleteActionButton,
             title: narrowWidth ? nil : deleteTitle,
@@ -321,11 +321,11 @@ final class ClipboardCardCell: UITableViewCell {
         cardView.isAccessibilityElement = !expanded
         cardView.accessibilityTraits = .button
         var labelParts = [previewLabel.text ?? entry.text]
-        if entry.pinned { labelParts.append(String(localized: "Pinned")) }
-        if isDictation { labelParts.append(String(localized: "Dictation")) }
-        if entry.fromUniversalClipboard { labelParts.append(String(localized: "Universal Clipboard")) }
+        if entry.pinned { labelParts.append(String(localized: "Pinned", bundle: InterfaceLanguage.bundle)) }
+        if isDictation { labelParts.append(String(localized: "Dictation", bundle: InterfaceLanguage.bundle)) }
+        if entry.fromUniversalClipboard { labelParts.append(String(localized: "Universal Clipboard", bundle: InterfaceLanguage.bundle)) }
         cardView.accessibilityLabel = labelParts.joined(separator: ", ")
-        cardView.accessibilityHint = String(localized: "Tap to paste. Hold for actions.")
+        cardView.accessibilityHint = String(localized: "Tap to paste. Hold for actions.", bundle: InterfaceLanguage.bundle)
         cardView.accessibilityCustomActions = [
             UIAccessibilityCustomAction(name: pinTitle) { [weak self] _ in
                 self?.onPin?()

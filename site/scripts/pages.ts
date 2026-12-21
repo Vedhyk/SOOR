@@ -30,13 +30,13 @@ for (const comparison of COMPARISONS) {
 }
 
 const linux = RELEASE.linux
-writeFileSync(site(`${LINUX_PATH}.html`), versioned(renderLinux(origin, { command: linux.command, deb: linux.deb.x64, rpm: linux.rpm.x64, nix: RELEASE.nix, aur: linux.aur })))
+writeFileSync(site(`${LINUX_PATH}.html`), versioned(renderLinux(origin, { command: linux.command, deb: linux.deb.x64, rpm: linux.rpm.x64 })))
 writeFileSync(site(LINUX_CARD_PATH), await card("SOOR", LINUX_CARD.title, LINUX_CARD.line, address(LINUX_PATH)))
 
 writeFileSync(site(`${WINDOWS_PATH}.html`), versioned(renderWindows(origin, { x64: RELEASE.windowsX64.url, arm64: RELEASE.windowsArm64.url, command: RELEASE.windows.command })))
 writeFileSync(site(WINDOWS_CARD_PATH), await card("SOOR", WINDOWS_CARD.title, WINDOWS_CARD.line, address(WINDOWS_PATH)))
 
-writeFileSync(site(`${MAC_PATH}.html`), versioned(renderMac(origin, { dmg: RELEASE.mac.url, homebrew: RELEASE.homebrew })))
+writeFileSync(site(`${MAC_PATH}.html`), versioned(renderMac(origin, { dmg: RELEASE.mac.url })))
 writeFileSync(site(MAC_CARD_PATH), await card("SOOR", MAC_CARD.title, MAC_CARD.line, address(MAC_PATH)))
 
 const PLATFORMS = [MAC_PATH, WINDOWS_PATH, LINUX_PATH]

@@ -34,7 +34,14 @@ final class KeyboardSetupMonitor {
         refresh()
         // The keyboard says when it reports, so the sheet changes as soon as it opens.
         KeyboardBridge.forwardFullAccessReports()
-        observers.observe(KeyboardBridge.fullAccessReported) { [weak self] in self?.refresh() }
+        observers.observe(KeyboardBridge.fullAccessReported) { [weak self] in
+            self?.refresh()
+            // Darwin notifications can arrive before shared preferences propagate.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(300))
+                self?.refresh()
+            }
+        }
         observers.observe(UIApplication.willEnterForegroundNotification) { [weak self] in
             self?.cameToForeground()
         }
@@ -210,7 +217,6 @@ struct SetupSheet: View {
             .presentationDetents([.height(contentHeight)])
             .presentationDragIndicator(.visible)
             .presentationBackground(HexTheme.bgDeep)
-            .preferredColorScheme(.dark)
             .onChange(of: monitor.fullAccessOn) { _, on in
                 if on { checkFocused = false }
             }
@@ -231,9 +237,9 @@ struct SetupSheet: View {
 
     private var fullAccessStatus: String {
         switch monitor.fullAccess {
-        case .on: String(localized: "On")
-        case .off: String(localized: "Off")
-        case .unconfirmed: needsKeyboardCheck ? String(localized: "Not confirmed yet") : String(localized: "Off")
+        case .on: String(localized: "On", bundle: InterfaceLanguage.bundle)
+        case .off: String(localized: "Off", bundle: InterfaceLanguage.bundle)
+        case .unconfirmed: needsKeyboardCheck ? String(localized: "Not confirmed yet", bundle: InterfaceLanguage.bundle) : String(localized: "Off", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -241,8 +247,8 @@ struct SetupSheet: View {
     private var fullAccessNote: String? {
         guard needsKeyboardCheck else { return nil }
         return monitor.fullAccess == .off
-            ? String(localized: "Turn on Allow Full Access in Settings for dictation, haptics and copy and paste in the keyboard.")
-            : String(localized: "Switch to SOOR below to confirm.")
+            ? String(localized: "Turn on Allow Full Access in Settings for dictation, haptics and copy and paste in the keyboard.", bundle: InterfaceLanguage.bundle)
+            : String(localized: "Open the SOOR keyboard once below to check Full Access.", bundle: InterfaceLanguage.bundle)
     }
 
     private var content: some View {
@@ -289,7 +295,7 @@ struct SetupSheet: View {
                     icon: monitor.microphone == .granted ? .done : .todo,
                     // Under the row, as Full Access's note: beside Continue it cut the button
                     // to "Contin…" on the smallest iPhone.
-                    note: microphoneStatus.isEmpty ? String(localized: "For dictation") : nil
+                    note: microphoneStatus.isEmpty ? String(localized: "For dictation", bundle: InterfaceLanguage.bundle) : nil
                 ) {
                     // iOS asks right after this tap, so Hex's own button says Continue, never
                     // Allow (App Review 5.1.1(iv)), as onboarding's Set up Hex page does.
@@ -315,9 +321,9 @@ struct SetupSheet: View {
                     SettingsDivider(leading: 42)
                     row(
                         title: "Paste from Other Apps",
-                        status: String(localized: "Ask"),
+                        status: String(localized: "Ask", bundle: InterfaceLanguage.bundle),
                         icon: .todo,
-                        note: String(localized: "Choose Allow in Settings so Paste doesn't ask every time.")
+                        note: String(localized: "Choose Allow in Settings so Paste doesn't ask every time.", bundle: InterfaceLanguage.bundle)
                     )
                 }
             }
@@ -378,16 +384,16 @@ struct SetupSheet: View {
 
     private var keyboardStatus: String {
         switch monitor.keyboardAdded {
-        case true?: String(localized: "Added")
-        case false?: String(localized: "Not added")
-        case nil: String(localized: "Not verified")
+        case true?: String(localized: "Added", bundle: InterfaceLanguage.bundle)
+        case false?: String(localized: "Not added", bundle: InterfaceLanguage.bundle)
+        case nil: String(localized: "Not verified", bundle: InterfaceLanguage.bundle)
         }
     }
 
     private var microphoneStatus: String {
         switch monitor.microphone {
-        case .granted: String(localized: "Allowed")
-        case .denied: String(localized: "Off")
+        case .granted: String(localized: "Allowed", bundle: InterfaceLanguage.bundle)
+        case .denied: String(localized: "Off", bundle: InterfaceLanguage.bundle)
         default: ""
         }
     }
@@ -402,14 +408,14 @@ struct SetupSheet: View {
         if dictation.isModelReady && !keyboardSpeech.isReady {
             switch keyboardSpeech.state {
             case .downloading(let fraction): return "\(Int(fraction * 100))%"
-            case .failed: return String(localized: "Failed")
-            default: return String(localized: "Preparing")
+            case .failed: return String(localized: "Failed", bundle: InterfaceLanguage.bundle)
+            default: return String(localized: "Preparing", bundle: InterfaceLanguage.bundle)
             }
         }
         if dictation.isModelReady {
             // "Norwegian Bokmål": the language it really transcribes, never the engine.
             let code = Locale(identifier: dictation.transcriptionLanguageID).language.languageCode?.identifier ?? "en"
-            return Locale.current.localizedString(forLanguageCode: code).map {
+            return Locale.hexInterface.localizedString(forLanguageCode: code).map {
                 $0.prefix(1).uppercased() + $0.dropFirst()
             } ?? dictation.transcriptionLanguage
         }
@@ -417,9 +423,9 @@ struct SetupSheet: View {
         case .preparingModel:
             return "\(Int(dictation.modelPreparation.fractionCompleted * 100))%"
         case .failed:
-            return String(localized: "Failed")
+            return String(localized: "Failed", bundle: InterfaceLanguage.bundle)
         default:
-            return String(localized: "Preparing")
+            return String(localized: "Preparing", bundle: InterfaceLanguage.bundle)
         }
     }
 

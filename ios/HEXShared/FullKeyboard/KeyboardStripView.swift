@@ -154,7 +154,7 @@ final class KeyboardStripView: UIView {
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)
         )
         chip.imagePadding = 6
-        chip.title = String(localized: "Undo dictation")
+        chip.title = String(localized: "Undo dictation", bundle: InterfaceLanguage.bundle)
         chip.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 13, bottom: 0, trailing: 13)
         chip.background.cornerRadius = 15
         undoChip.configuration = chip
@@ -167,7 +167,7 @@ final class KeyboardStripView: UIView {
             withConfiguration: UIImage.SymbolConfiguration(font: Self.pasteFont, scale: .small)
         )
         paste.imagePadding = 5
-        paste.title = String(localized: "Paste")
+        paste.title = String(localized: "Paste", bundle: InterfaceLanguage.bundle)
         paste.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
             attributes.font = Self.pasteFont
@@ -189,8 +189,8 @@ final class KeyboardStripView: UIView {
         historyConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
         historyConfig.cornerStyle = .capsule
         clipboardHistoryButton.configuration = historyConfig
-        clipboardHistoryButton.accessibilityLabel = String(localized: "Clipboard history")
-        clipboardHistoryButton.accessibilityHint = String(localized: "Opens recent copies and dictations")
+        clipboardHistoryButton.accessibilityLabel = String(localized: "Clipboard history", bundle: InterfaceLanguage.bundle)
+        clipboardHistoryButton.accessibilityHint = String(localized: "Opens recent copies and dictations", bundle: InterfaceLanguage.bundle)
         clipboardHistoryButton.isHidden = true
         clipboardHistoryButton.addTarget(self, action: #selector(handleOpenClipboardHistory), for: .touchUpInside)
         addSubview(clipboardHistoryButton)
@@ -202,7 +202,7 @@ final class KeyboardStripView: UIView {
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)
         )
         next.imagePadding = 6
-        next.title = String(localized: "Code from Messages")
+        next.title = String(localized: "Code from Messages", bundle: InterfaceLanguage.bundle)
         next.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 13, bottom: 0, trailing: 13)
         next.background.cornerRadius = 15
         nextKeyboardChip.configuration = next
@@ -271,7 +271,7 @@ final class KeyboardStripView: UIView {
         show(undoChip, showsUndo && !showsHint)
         let showsClipboard = showsClipboard
         var paste = pasteControl.configuration
-        let pasteTitle = clipboard == .dictation ? String(localized: "Paste dictation") : String(localized: "Paste")
+        let pasteTitle = clipboard == .dictation ? String(localized: "Paste dictation", bundle: InterfaceLanguage.bundle) : String(localized: "Paste", bundle: InterfaceLanguage.bundle)
         if paste?.title != pasteTitle {
             paste?.title = pasteTitle
             pasteControl.configuration = paste
@@ -281,12 +281,12 @@ final class KeyboardStripView: UIView {
         show(clipboardHistoryButton, showsHistoryChip)
         pasteHoldGesture.isEnabled = showsClipboardHistory && showsPasteChip && clipboard?.leadsToAppleKeyboard != true
         pasteControl.accessibilityHint = pasteHoldGesture.isEnabled
-            ? String(localized: "Hold for clipboard history")
+            ? String(localized: "Hold for clipboard history", bundle: InterfaceLanguage.bundle)
             : nil
         show(nextKeyboardChip, showsNextKeyboardChip)
         var next = nextKeyboardChip.configuration
         let logins = if case .passwords? = clipboard { true } else { false }
-        let nextTitle = logins ? String(localized: "Passwords") : String(localized: "Code from Messages")
+        let nextTitle = logins ? String(localized: "Passwords", bundle: InterfaceLanguage.bundle) : String(localized: "Code from Messages", bundle: InterfaceLanguage.bundle)
         if next?.title != nextTitle {
             next?.title = nextTitle
             next?.image = UIImage(
@@ -296,10 +296,10 @@ final class KeyboardStripView: UIView {
             nextKeyboardChip.configuration = next
         }
         nextKeyboardChip.accessibilityHint = switch (logins, chipOpensList) {
-        case (true, true): String(localized: "Shows your keyboards: pick Apple's, where iOS offers your saved passwords")
-        case (true, false): String(localized: "Switches to the next keyboard, where iOS offers your saved passwords")
-        case (false, true): String(localized: "Shows your keyboards: pick Apple's, where iOS offers codes from Messages and Mail")
-        case (false, false): String(localized: "Switches to the next keyboard, where iOS offers codes from Messages and Mail")
+        case (true, true): String(localized: "Shows your keyboards: pick Apple's, where iOS offers your saved passwords", bundle: InterfaceLanguage.bundle)
+        case (true, false): String(localized: "Switches to the next keyboard, where iOS offers your saved passwords", bundle: InterfaceLanguage.bundle)
+        case (false, true): String(localized: "Shows your keyboards: pick Apple's, where iOS offers codes from Messages and Mail", bundle: InterfaceLanguage.bundle)
+        case (false, false): String(localized: "Switches to the next keyboard, where iOS offers codes from Messages and Mail", bundle: InterfaceLanguage.bundle)
         }
         // Words swap letter by letter (and leave the same way when a chip or status takes the
         // strip); the strip being shown for the first time just draws them.
@@ -770,7 +770,7 @@ final class KeyboardStripView: UIView {
             isAccessibilityElement = suggestion != nil
             isUserInteractionEnabled = suggestion != nil
             accessibilityLabel = suggestion?.displayText
-            accessibilityHint = suggestion?.kind == .revert ? String(localized: "Undoes the autocorrection") : nil
+            accessibilityHint = suggestion?.kind == .revert ? String(localized: "Undoes the autocorrection", bundle: InterfaceLanguage.bundle) : nil
             label.text = suggestion?.displayText
             label.isHidden = suggestion == nil
             if suggestion?.kind == .revert, revertArrowView == nil {
@@ -871,9 +871,9 @@ struct KeyboardStripNotice: Equatable {
 /// turn it on, and an Open Hex chip, the only part that opens Hex, on the Hex key's side.
 @MainActor
 final class FullAccessHintView: UIView {
-    static let title = String(localized: "Allow Full Access to dictate")
-    static let path = String(localized: "Settings › Apps › SOOR › Keyboards")
-    static let spokenPath = String(localized: "Settings, Apps, SOOR, Keyboards")
+    static var title: String { String(localized: "Allow Full Access to dictate", bundle: InterfaceLanguage.bundle) }
+    static var path: String { String(localized: "Settings › Apps › SOOR › Keyboards", bundle: InterfaceLanguage.bundle) }
+    static var spokenPath: String { String(localized: "Settings, Apps, SOOR, Keyboards", bundle: InterfaceLanguage.bundle) }
 
     var palette = FullKeyboardPalette(isDark: false) { didSet { applyPalette() } }
     var chipHeight: CGFloat = 30 { didSet { setNeedsLayout() } }
@@ -907,15 +907,15 @@ final class FullAccessHintView: UIView {
         // A title beside a ✕ (the translation note's) fits whole.
         titleLabel.minimumScaleFactor = 0.7
         var open = UIButton.Configuration.plain()
-        open.title = String(localized: "Open SOOR")
+        open.title = String(localized: "Open SOOR", bundle: InterfaceLanguage.bundle)
         open.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 13, bottom: 0, trailing: 13)
         open.background.cornerRadius = 15
         openButton.configuration = open
-        openButton.accessibilityHint = String(localized: "Opens SOOR's setup")
+        openButton.accessibilityHint = String(localized: "Opens SOOR's setup", bundle: InterfaceLanguage.bundle)
         openButton.addTarget(self, action: #selector(handleOpen), for: .touchUpInside)
         addSubview(openButton)
         dismissButton.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold)), for: .normal)
-        dismissButton.accessibilityLabel = String(localized: "Dismiss")
+        dismissButton.accessibilityLabel = String(localized: "Dismiss", bundle: InterfaceLanguage.bundle)
         dismissButton.isHidden = true
         dismissButton.addTarget(self, action: #selector(handleDismiss), for: .touchUpInside)
         addSubview(dismissButton)

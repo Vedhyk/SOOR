@@ -246,7 +246,7 @@ final class KeyboardParakeetDownload {
                 guard let self, !Task.isCancelled else { return }
                 print("speech model in keyboard: download stopped: \(error)")
                 self.task = nil
-                self.state = .failed(String(localized: "The speech model didn't download. Check your connection and try again."))
+                self.state = .failed(String(localized: "The speech model didn't download. Check your connection and try again.", bundle: InterfaceLanguage.bundle))
             }
         }
     }
@@ -443,7 +443,7 @@ struct KeyboardParakeetStatus: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(framed ? 14 : 0)
-                .background(framed ? Color.white.opacity(0.055) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(framed ? HexTheme.textBase.opacity(0.055) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
     }
@@ -496,7 +496,7 @@ struct KeyboardParakeetStatus: View {
     ) -> String? {
         guard isDownloaded else { return nil }
         guard takesLanguage else {
-            return String(localized: "Not for this dictation language, so the keyboard uses Apple's speech recognition.")
+            return String(localized: "Not for this dictation language, so the keyboard uses Apple's speech recognition.", bundle: InterfaceLanguage.bundle)
         }
         guard fitsKeyboard else { return tooSmallLine(keyboardLimit: keyboardLimit) }
         return keyboardLine(keyboardState, reason: reason, free: free, now: now)
@@ -517,7 +517,7 @@ struct KeyboardParakeetStatus: View {
     ) -> String? {
         switch state {
         case .downloading:
-            return String(localized: "Downloading the speech model")
+            return String(localized: "Downloading the speech model", bundle: InterfaceLanguage.bundle)
         case .failed(let message):
             return message
         case .idle:
@@ -541,9 +541,9 @@ struct KeyboardParakeetStatus: View {
     ) -> String {
         switch keyboardState {
         case (.preparing, let at)? where now.timeIntervalSince(at) < 180:
-            return String(localized: "Getting ready in the keyboard. After a download or an update, this takes a little longer.")
+            return String(localized: "Getting ready in the keyboard. After a download or an update, this takes a little longer.", bundle: InterfaceLanguage.bundle)
         case (.ready, _)?:
-            return String(localized: "Ready in the keyboard")
+            return String(localized: "Ready in the keyboard", bundle: InterfaceLanguage.bundle)
         case (.unavailable, _)? where reason == .shortOfMemory:
             return shortOfMemoryLine(free: free)
         case (.unavailable, _)? where reason != nil:
@@ -551,7 +551,7 @@ struct KeyboardParakeetStatus: View {
         default:
             // Nothing from the keyboard yet, or an older keyboard's `.unavailable` without a
             // reason (forgotten at launch: `forgetUnavailableWithoutReason`).
-            return String(localized: "Downloaded. The keyboard gets it ready the next time it opens.")
+            return String(localized: "Downloaded. The keyboard gets it ready the next time it opens.", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -565,9 +565,9 @@ struct KeyboardParakeetStatus: View {
     /// the same words without numbers.
     static func tooSmallLine(keyboardLimit: Int?) -> String {
         guard let keyboardLimit, keyboardLimit < KeyboardParakeetBudget.requiredLimit, megabytes(keyboardLimit) > 0 else {
-            return String(localized: "This iPhone's keyboard doesn't have the memory for it, so it uses Apple's speech recognition.")
+            return String(localized: "This iPhone's keyboard doesn't have the memory for it, so it uses Apple's speech recognition.", bundle: InterfaceLanguage.bundle)
         }
-        return String(localized: "This iPhone's keyboard has \(megabytes(keyboardLimit)) MB; the model needs \(megabytes(KeyboardParakeetBudget.requiredLimit)) MB, so it uses Apple's speech recognition.")
+        return String(localized: "This iPhone's keyboard has \(megabytes(keyboardLimit)) MB; the model needs \(megabytes(KeyboardParakeetBudget.requiredLimit)) MB, so it uses Apple's speech recognition.", bundle: InterfaceLanguage.bundle)
     }
 
     /// Short of memory at the keyboard's last open, with what was free then and what a load
@@ -576,35 +576,35 @@ struct KeyboardParakeetStatus: View {
         guard let free, free < KeyboardParakeetBudget.loadHeadroom, megabytes(free) > 0 else {
             return unavailableLine(.shortOfMemory)
         }
-        return String(localized: "The keyboard had \(megabytes(free)) MB free when it last opened; loading the model needs \(megabytes(KeyboardParakeetBudget.loadHeadroom)) MB, so it used Apple's speech recognition. It tries again the next time it opens.")
+        return String(localized: "The keyboard had \(megabytes(free)) MB free when it last opened; loading the model needs \(megabytes(KeyboardParakeetBudget.loadHeadroom)) MB, so it used Apple's speech recognition. It tries again the next time it opens.", bundle: InterfaceLanguage.bundle)
     }
 
     /// Why the keyboard couldn't use it (`KeyboardParakeetSettings.UnavailableReason`).
     static func unavailableLine(_ reason: KeyboardParakeetSettings.UnavailableReason?) -> String {
         switch reason {
         case .shortOfMemory?:
-            String(localized: "Not enough free memory when the keyboard last opened, so it used Apple's speech recognition. It tries again the next time it opens.")
+            String(localized: "Not enough free memory when the keyboard last opened, so it used Apple's speech recognition. It tries again the next time it opens.", bundle: InterfaceLanguage.bundle)
         case .noNeuralEngine?:
-            String(localized: "This iPhone can't run it in the keyboard, so the keyboard uses Apple's speech recognition.")
+            String(localized: "This iPhone can't run it in the keyboard, so the keyboard uses Apple's speech recognition.", bundle: InterfaceLanguage.bundle)
         case .notOnNeuralEngine?, .loadFailed?:
-            String(localized: "The keyboard couldn't load it, so it uses Apple's speech recognition.")
+            String(localized: "The keyboard couldn't load it, so it uses Apple's speech recognition.", bundle: InterfaceLanguage.bundle)
         case nil:
-            String(localized: "Downloaded. The keyboard gets it ready the next time it opens.")
+            String(localized: "Downloaded. The keyboard gets it ready the next time it opens.", bundle: InterfaceLanguage.bundle)
         }
     }
 
     private static func line(for hold: KeyboardParakeetDownload.Hold?) -> String? {
         switch hold {
         case .notEnglish:
-            String(localized: "Only for English dictation.")
+            String(localized: "Only for English dictation.", bundle: InterfaceLanguage.bundle)
         case .keyboardNotMeasured:
-            String(localized: "Downloads after you first use the SOOR keyboard.")
+            String(localized: "Downloads after you first use the SOOR keyboard.", bundle: InterfaceLanguage.bundle)
         case .keyboardTooSmall:
-            String(localized: "This iPhone's keyboard doesn't have the memory for it, so it uses Apple's speech recognition.")
+            String(localized: "This iPhone's keyboard doesn't have the memory for it, so it uses Apple's speech recognition.", bundle: InterfaceLanguage.bundle)
         case .notOnWiFi:
-            String(localized: "Downloads on Wi-Fi.")
+            String(localized: "Downloads on Wi-Fi.", bundle: InterfaceLanguage.bundle)
         case .needsSpace:
-            String(localized: "Downloads once the iPhone has \(KeyboardParakeetDownload.format(KeyboardParakeetDownload.freeSpaceNeeded)) free.")
+            String(localized: "Downloads once the iPhone has \(KeyboardParakeetDownload.format(KeyboardParakeetDownload.freeSpaceNeeded)) free.", bundle: InterfaceLanguage.bundle)
         case .otherEngine, nil:
             nil
         }
@@ -640,9 +640,11 @@ struct SpeechModelHomeCard: View {
         fits: Bool,
         hold: KeyboardParakeetDownload.Hold?,
         dismissed: Bool,
-        unavailable: KeyboardParakeetSettings.UnavailableReason? = nil
+        unavailable: KeyboardParakeetSettings.UnavailableReason? = nil,
+        installed: Bool = false,
+        paired: Bool = false
     ) -> Bool {
-        guard enabled, fits, !dismissed, unavailable != .noNeuralEngine else { return false }
+        guard !installed, !paired, enabled, fits, !dismissed, unavailable != .noNeuralEngine else { return false }
         switch hold {
         case .otherEngine?, .notEnglish?, .keyboardTooSmall?:
             return false
@@ -659,16 +661,18 @@ struct SpeechModelHomeCard: View {
                 fits: KeyboardParakeetSettings.fits(),
                 hold: download.hold,
                 dismissed: dismissed,
-                unavailable: settings.unavailableReason
+                unavailable: settings.unavailableReason,
+                installed: download.isDownloaded,
+                paired: AgyRelaySettings().isPaired
             ) {
-                card(ready: download.isDownloaded && settings.keyboardState?.state == .ready)
+                card
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: dismissed)
     }
 
-    private func card(ready: Bool) -> some View {
+    private var card: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "waveform")
@@ -685,40 +689,41 @@ struct SpeechModelHomeCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
-                if !ready {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                Button(action: {
+                    Self.dismiss()
+                    dismissed = true
+                    open()
+                }) {
+                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Dictation")
+                Button {
+                    Self.dismiss()
+                    dismissed = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(HexTheme.textMuted)
-                        .frame(width: 28, height: 28)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-                if ready {
-                    Button {
-                        Self.dismiss()
-                        dismissed = true
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(HexTheme.textMuted)
-                            .frame(width: 28, height: 28)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Dismiss")
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
+
             }
             KeyboardParakeetStatus(download: download, framed: false)
                 .padding(.leading, 25)
         }
         .padding(14)
         .background(
-            Color.white.opacity(0.055),
+            HexTheme.textBase.opacity(0.055),
             in: RoundedRectangle(cornerRadius: 14, style: .continuous)
         )
         .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .onTapGesture(perform: open)
+        .onTapGesture { Self.dismiss(); dismissed = true; open() }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: Text("Dictation"), open)
+
         .accessibilityIdentifier("speech-model-card")
     }
 }

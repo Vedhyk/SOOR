@@ -73,7 +73,7 @@ final class AgyRelayBridge: ObservableObject {
         guard settings.isPaired else {
             isConnected = false
             status = .signInRequired
-            lastError = "Enter a wss:// relay URL, account ID, and pairing token."
+            lastError = String(localized: "Enter a wss:// relay URL, account ID, and pairing token.", bundle: InterfaceLanguage.bundle)
             refreshEffectiveEngine()
             return
         }
@@ -85,6 +85,39 @@ final class AgyRelayBridge: ObservableObject {
         )
         isConnected = true
         refreshEffectiveEngine()
+    }
+
+    /// Applies a `soor://pair?...` or `wss://.../v1/relay?...` link, persists the
+    /// credentials, and connects immediately. Returns `false` if the link is invalid.
+    @discardableResult
+    func applyPairingLink(_ raw: String) -> Bool {
+        guard let pairing = AgyRelayPairingLink.parse(raw) else {
+            lastError = String(localized: "That pairing link isn't valid. Scan the QR code again or check the link.", bundle: InterfaceLanguage.bundle)
+            return false
+        }
+        applyPairing(pairing)
+        return true
+    }
+
+    /// Applies a parsed `AgyRelayPairingLink`, persists the credentials, and connects.
+    func applyPairing(_ pairing: AgyRelayPairingLink) {
+        relayBaseWssURL = pairing.relayBaseWssURL
+        accountID = pairing.accountID
+        token = pairing.token
+        lastError = nil
+        connect()
+    }
+
+    /// Reloads credentials saved by an incoming `soor://pair` deep link.
+    func reloadFromSettingsAndConnect() {
+        relayBaseWssURL = settings.relayBaseWssURL
+        accountID = settings.accountID
+        token = settings.token
+        if settings.isPaired {
+            connect()
+        } else {
+            refreshEffectiveEngine()
+        }
     }
 
     func disconnect() {
@@ -114,7 +147,7 @@ final class AgyRelayBridge: ObservableObject {
         finalText = ""
 
         guard let resolved = resolveEffectiveEngine() else {
-            lastError = "Desktop is offline and no local fallback engine is available."
+            lastError = String(localized: "Desktop is offline and no local fallback engine is available.", bundle: InterfaceLanguage.bundle)
             return
         }
 

@@ -349,13 +349,13 @@
     <string name="words_file">Файл слов</string>
     <string name="words_file_detail">Откройте, отправьте или сохраните свои слова</string>
     <string name="words_open">Открыть файл слов…</string>
-    <string name="words_open_detail">Посмотрите, что добавит файл .hexwords, прежде чем что-то изменится</string>
+    <string name="words_open_detail">Посмотрите, что добавит файл, прежде чем что-то изменится</string>
     <string name="words_export">Экспорт</string>
     <string name="words_include_learned">Включить исправления, которым научился SOOR</string>
     <string name="words_include_learned_detail">Добавляет используемые выученные исправления с пометкой «выучено»</string>
     <string name="words_share">Поделиться…</string>
     <string name="words_save">Сохранить в…</string>
-    <string name="words_export_detail">Экспортирует термины вашего словаря и замены слов в файл hex-words.hexwords, который может открыть SOOR на Mac, ПК, iPhone или телефоне Android.</string>
+    <string name="words_export_detail">Экспортирует термины вашего словаря и замены слов в файл, который может открыть SOOR на Mac, ПК, iPhone или телефоне Android.</string>
     <string name="words_exported">Экспортировано: %1$s и %2$s.</string>
     <string name="words_left_out">Не вошло (%1$d): %2$s.</string>
     <string name="words_export_failed">SOOR не смог записать файл.</string>

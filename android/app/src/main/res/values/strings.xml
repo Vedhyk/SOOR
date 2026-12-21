@@ -365,13 +365,13 @@
     <string name="words_file">Words file</string>
     <string name="words_file_detail">Open, share or save your words</string>
     <string name="words_open">Open a words file…</string>
-    <string name="words_open_detail">Check what a .hexwords file adds before anything changes</string>
+    <string name="words_open_detail">Review the words and replacements before you add them</string>
     <string name="words_export">Export</string>
     <string name="words_include_learned">Include fixes SOOR learned</string>
     <string name="words_include_learned_detail">Adds the learned fixes in use, marked as learned</string>
     <string name="words_share">Share…</string>
     <string name="words_save">Save to…</string>
-    <string name="words_export_detail">Exports your Custom vocabulary terms and Word replacements as hex-words.hexwords, which SOOR on a Mac, a PC, an iPhone or an Android phone can open.</string>
+    <string name="words_export_detail">Exports your Custom vocabulary terms and Word replacements to a file that SOOR on a Mac, a PC, an iPhone or an Android phone can open.</string>
     <string name="words_exported">Exported %1$s and %2$s.</string>
     <string name="words_left_out">Left out %1$d: %2$s.</string>
     <string name="words_export_failed">SOOR couldn’t write the file.</string>

@@ -10,16 +10,16 @@ enum LiveDictationMode: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .off: String(localized: "Off")
-        case .preview: String(localized: "In bar")
-        case .typeIntoField: String(localized: "Into field")
+        case .off: String(localized: "Off", bundle: InterfaceLanguage.bundle)
+        case .preview: String(localized: "In bar", bundle: InterfaceLanguage.bundle)
+        case .typeIntoField: String(localized: "Into field", bundle: InterfaceLanguage.bundle)
         }
     }
 
     var detail: String? {
         switch self {
         case .off, .preview: nil
-        case .typeIntoField: String(localized: "Words can change until you stop")
+        case .typeIntoField: String(localized: "Words can change until you stop", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -53,6 +53,7 @@ struct DictationSettingsPage: View {
     var opensAtSpeechModel = false
     static let speechModelRow = "speech-model-in-keyboard"
     @State private var revision = 0
+    @State private var showDownloadOptions = false
     @State private var keyboardParakeet = KeyboardParakeetSettings().isOn
     private let keyboardParakeetFits = KeyboardParakeetSettings.fits()
     /// English or Multilingual (`SpeechModelChoice`), on iPhones with the memory for either.
@@ -98,7 +99,7 @@ struct DictationSettingsPage: View {
         SettingsPageScaffold(title: "Dictation", startsAt: opensAtSpeechModel ? Self.speechModelRow : nil) {
             SettingsCard {
                 HStack(spacing: 12) {
-                    SettingsRowLabel(title: String(localized: "Style"))
+                    SettingsRowLabel(title: String(localized: "Style", bundle: InterfaceLanguage.bundle))
                     Spacer(minLength: 8)
                     Menu {
                         ForEach(DictationStyle.allCases, id: \.self) { candidate in
@@ -135,9 +136,9 @@ struct DictationSettingsPage: View {
                 // After the style, on every path (`DictationPipeline`). Casual lowercases sentence
                 // starts by itself, which read as this switch not working (TestFlight build 149).
                 SettingsToggleRow(
-                    title: String(localized: "Lowercase"),
+                    title: String(localized: "Lowercase", bundle: InterfaceLanguage.bundle),
                     detail: dictation.style == .casual
-                        ? String(localized: "Casual starts sentences lowercase anyway. Pick Polished for capitals.")
+                        ? String(localized: "Casual starts sentences lowercase anyway. Pick Polished for capitals.", bundle: InterfaceLanguage.bundle)
                         : nil,
                     isOn: toggleBinding(
                         { DictationLowercaseSettings().isEnabled },
@@ -149,8 +150,8 @@ struct DictationSettingsPage: View {
 
                 // Inside the style, on every path (`SpokenLists`).
                 SettingsToggleRow(
-                    title: String(localized: "Format lists"),
-                    detail: String(localized: "Say “first, second” or “bullet” for a list"),
+                    title: String(localized: "Format lists", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Say “first, second” or “bullet” for a list", bundle: InterfaceLanguage.bundle),
                     isOn: toggleBinding(
                         { DictationListSettings().isEnabled },
                         { DictationListSettings().isEnabled = $0 }
@@ -163,8 +164,8 @@ struct DictationSettingsPage: View {
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "Spoken punctuation"),
-                        detail: String(localized: "Say “comma” or “question mark”"),
+                        title: String(localized: "Spoken punctuation", bundle: InterfaceLanguage.bundle),
+                        detail: String(localized: "Say “comma” or “question mark”", bundle: InterfaceLanguage.bundle),
                         isOn: toggleBinding(
                             { DictationPunctuationSettings().isEnabled },
                             { DictationPunctuationSettings().isEnabled = $0 }
@@ -174,8 +175,8 @@ struct DictationSettingsPage: View {
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "Numbers as digits"),
-                        detail: String(localized: "“Five point five” becomes 5.5"),
+                        title: String(localized: "Numbers as digits", bundle: InterfaceLanguage.bundle),
+                        detail: String(localized: "“Five point five” becomes 5.5", bundle: InterfaceLanguage.bundle),
                         isOn: toggleBinding(
                             { DictationNumberSettings().isEnabled },
                             { DictationNumberSettings().isEnabled = $0 }
@@ -185,8 +186,8 @@ struct DictationSettingsPage: View {
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "End with a period"),
-                        detail: String(localized: "Off still keeps ? and !"),
+                        title: String(localized: "End with a period", bundle: InterfaceLanguage.bundle),
+                        detail: String(localized: "Off still keeps ? and !", bundle: InterfaceLanguage.bundle),
                         isOn: toggleBinding(
                             { DictationPeriodSettings().isEnabled },
                             { DictationPeriodSettings().isEnabled = $0 }
@@ -200,7 +201,7 @@ struct DictationSettingsPage: View {
             if #available(iOS 26.0, *) {
                 SettingsCard {
                     SettingsAdaptiveRow(
-                        title: String(localized: "Live words"),
+                        title: String(localized: "Live words", bundle: InterfaceLanguage.bundle),
                         detail: liveMode.detail
                     ) {
                         SettingsSegments(
@@ -221,8 +222,8 @@ struct DictationSettingsPage: View {
 
             SettingsCard {
                 SettingsToggleRow(
-                    title: String(localized: "Clean up what I say"),
-                    detail: String(localized: "Drops ums, repeats and corrected words"),
+                    title: String(localized: "Clean up what I say", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Drops ums, repeats and corrected words", bundle: InterfaceLanguage.bundle),
                     isOn: toggleBinding(
                         { CleanupTaggerSettings().isEnabled },
                         { enabled in
@@ -253,8 +254,8 @@ struct DictationSettingsPage: View {
                 SettingsDivider()
 
                 SettingsToggleRow(
-                    title: String(localized: "Custom vocabulary"),
-                    detail: String(localized: "Spell names and terms your way"),
+                    title: String(localized: "Custom vocabulary", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Spell names and terms your way", bundle: InterfaceLanguage.bundle),
                     isOn: toggleBinding(
                         { CustomVocabularySettings().isEnabled },
                         { CustomVocabularySettings().isEnabled = $0 }
@@ -273,10 +274,10 @@ struct DictationSettingsPage: View {
 
             SettingsCard {
                 SettingsToggleRow(
-                    title: String(localized: "Speech model in keyboard"),
+                    title: String(localized: "Speech model in keyboard", bundle: InterfaceLanguage.bundle),
                     detail: keyboardParakeetFits
-                        ? String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
-                        : String(localized: "Needs an iPhone with 6 GB of memory or more"),
+                        ? String(localized: "Until it's ready, the keyboard uses Apple's speech recognition", bundle: InterfaceLanguage.bundle)
+                        : String(localized: "Needs an iPhone with 6 GB of memory or more", bundle: InterfaceLanguage.bundle),
                     isOn: $keyboardParakeet
                 )
                 .disabled(!keyboardParakeetFits)
@@ -305,13 +306,17 @@ struct DictationSettingsPage: View {
                 }
 
                 if keyboardParakeet {
-                    KeyboardParakeetStatus(
-                        download: KeyboardParakeetDownload.shared,
-                        multilingual: speechModel == .multilingual,
-                        offersMobileData: true
-                    )
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 12)
+                    DisclosureGroup("Local model status", isExpanded: $showDownloadOptions) {
+                        KeyboardParakeetStatus(
+                            download: KeyboardParakeetDownload.shared,
+                            multilingual: speechModel == .multilingual,
+                            offersMobileData: true
+                        )
+                    }
+                    .foregroundStyle(HexTheme.textBase)
+                    .tint(HexTheme.accent)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
                 }
             }
             .id(Self.speechModelRow)
@@ -328,7 +333,7 @@ struct DictationSettingsPage: View {
                 // Available on every iOS version; Off remains the iOS 26+ default.
                 if keepsWarmRow || dictation.showsKeepMicWarm {
                     VStack(alignment: .leading, spacing: 4) {
-                        SettingsAdaptiveRow(title: String(localized: "Keep mic warm")) {
+                        SettingsAdaptiveRow(title: String(localized: "Keep mic warm", bundle: InterfaceLanguage.bundle)) {
                             SettingsSegments(
                                 items: WarmSessionDuration.allCases,
                                 selected: dictation.warmDuration,
@@ -359,7 +364,7 @@ struct DictationSettingsPage: View {
                 // With a car, headset or headphones connected (`MicrophoneRoute`).
                 HStack(spacing: 12) {
                     SettingsRowLabel(
-                        title: String(localized: "Microphone"),
+                        title: String(localized: "Microphone", bundle: InterfaceLanguage.bundle),
                         detail: dictation.microphone.detail
                     )
                     Spacer(minLength: 8)
@@ -392,6 +397,7 @@ struct DictationSettingsPage: View {
             DictationController.shared.keyboardParakeetChanged()
         }
         .onAppear {
+            if opensAtSpeechModel { showDownloadOptions = true }
             keyboardParakeet = KeyboardParakeetSettings().isOn
             speechModel = SpeechModelChoice.current
             revision += 1

@@ -13,25 +13,25 @@ nonisolated struct ReturnKeyStyle: Equatable, Sendable {
     init(_ type: UIReturnKeyType?) {
         switch type ?? .default {
         case .send:
-            (symbol, isAction, accessibilityLabel) = ("arrow.up", true, String(localized: "Send"))
+            (symbol, isAction, accessibilityLabel) = ("arrow.up", true, String(localized: "Send", bundle: InterfaceLanguage.bundle))
         case .go:
-            (symbol, isAction, accessibilityLabel) = ("arrow.right", true, String(localized: "Go"))
+            (symbol, isAction, accessibilityLabel) = ("arrow.right", true, String(localized: "Go", bundle: InterfaceLanguage.bundle))
         case .join:
-            (symbol, isAction, accessibilityLabel) = ("arrow.right", true, String(localized: "Join"))
+            (symbol, isAction, accessibilityLabel) = ("arrow.right", true, String(localized: "Join", bundle: InterfaceLanguage.bundle))
         case .route:
-            (symbol, isAction, accessibilityLabel) = ("arrow.right", true, String(localized: "Route"))
+            (symbol, isAction, accessibilityLabel) = ("arrow.right", true, String(localized: "Route", bundle: InterfaceLanguage.bundle))
         case .google, .yahoo, .search:
-            (symbol, isAction, accessibilityLabel) = ("magnifyingglass", true, String(localized: "Search"))
+            (symbol, isAction, accessibilityLabel) = ("magnifyingglass", true, String(localized: "Search", bundle: InterfaceLanguage.bundle))
         case .done:
-            (symbol, isAction, accessibilityLabel) = ("checkmark", true, String(localized: "Done"))
+            (symbol, isAction, accessibilityLabel) = ("checkmark", true, String(localized: "Done", bundle: InterfaceLanguage.bundle))
         case .emergencyCall:
-            (symbol, isAction, accessibilityLabel) = ("phone", true, String(localized: "Emergency call"))
+            (symbol, isAction, accessibilityLabel) = ("phone", true, String(localized: "Emergency call", bundle: InterfaceLanguage.bundle))
         case .next:
-            (symbol, isAction, accessibilityLabel) = ("chevron.right", false, String(localized: "Next"))
+            (symbol, isAction, accessibilityLabel) = ("chevron.right", false, String(localized: "Next", bundle: InterfaceLanguage.bundle))
         case .continue:
-            (symbol, isAction, accessibilityLabel) = ("chevron.right", false, String(localized: "Continue"))
+            (symbol, isAction, accessibilityLabel) = ("chevron.right", false, String(localized: "Continue", bundle: InterfaceLanguage.bundle))
         default:
-            (symbol, isAction, accessibilityLabel) = ("return", false, String(localized: "Return"))
+            (symbol, isAction, accessibilityLabel) = ("return", false, String(localized: "Return", bundle: InterfaceLanguage.bundle))
         }
     }
 

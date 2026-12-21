@@ -106,6 +106,7 @@ extension FullKeyboardEngineTests {
     }
 
     func testSpaceBarNamesTheDictationLanguage() {
+        LanguageSettings(defaults: defaults).keyboardLanguages = [] // Explicit Automatic layout.
         let model = KeyboardViewModel()
         let view = FullKeyboardView(model: model, target: target)
         view.languageSettings = LanguageSettings(defaults: defaults)
@@ -393,7 +394,7 @@ extension FullKeyboardEngineTests {
     /// Key haptics come from the same calls whatever the layout (a TestFlight tester felt
     /// none on the Portuguese one): every layout asks for a tap per key going down and a tick
     /// per accent step, the same number of times.
-    func testEveryLayoutAsksForTheSameKeyHaptics() {
+    func testEveryLayoutAsksForTheSameKeyHaptics() throws {
         var counts: [KeyboardLanguage: Int] = [:]
         for language in KeyboardLanguage.allCases {
             let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
@@ -408,9 +409,9 @@ extension FullKeyboardEngineTests {
             // Russian and Ukrainian have no Latin letters: press their own а and hold their own
             // е (Ukrainian's ʼ, its only key with long-press options); Greek its α and ε; Korean
             // its ㅂ (Hangul holds nothing).
-            let first = language == .korean ? "ㅂ" : language == .greek ? "α" : language.isLatin ? "a" : "а"
+            let first = language == .khmer ? "ក" : language == .korean ? "ㅂ" : language == .greek ? "α" : language.isLatin ? "a" : "а"
             for (id, kind) in [KeyKind.character(first), .space, .delete].enumerated() {
-                let key = view.engine.layout.key(kind)!
+                let key = try XCTUnwrap(view.engine.layout.key(kind), language.rawValue)
                 let sample = TypingLogTouchSample(point: CGPoint(x: key.frame.midX, y: key.frame.midY), timestamp: 0)
                 view.plane.began(id: id + 10, sample: sample)
                 view.plane.ended(id: id + 10, sample: sample)
@@ -425,6 +426,7 @@ extension FullKeyboardEngineTests {
             case .czech: "r"
             case .greek: "ε"
             case .korean: "ㅂ"
+            case .khmer: "រ"
             default: "e"
             }
             view.debugHoldAccent(held, selectIndex: 1)
@@ -440,15 +442,16 @@ extension FullKeyboardEngineTests {
     /// TestFlight: "Cannot hear the iOS typing sound when using your keyboard." Every key asks
     /// for the system click as it goes down, delete, shift, 123 and return too, once a press,
     /// whatever Haptics is set to.
-    func testEveryKeyClicksOnTouchDown() {
+    func testEveryKeyClicksOnTouchDown() throws {
         let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        view.engine.language = .english
         view.frame = CGRect(x: 0, y: 0, width: 393, height: 262)
         view.layoutIfNeeded()
         var clicks = 0
         view.playInputClick = { clicks += 1 }
         let kinds: [KeyKind] = [.character("a"), .shift, .space, .delete, .returnKey, .layerSwitch(.numbers)]
         for (index, kind) in kinds.enumerated() {
-            let key = view.engine.layout.key(kind)!
+            let key = try XCTUnwrap(view.engine.layout.key(kind))
             let sample = TypingLogTouchSample(point: CGPoint(x: key.frame.midX, y: key.frame.midY), timestamp: 0)
             view.plane.began(id: index + 10, sample: sample)
             XCTAssertEqual(clicks, index + 1, "\(kind) clicks going down")

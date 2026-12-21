@@ -122,7 +122,7 @@ matching `FAQPage`, `SoftwareApplication`, `Organization`, `WebSite`, and
 there passes 22 words (260 in all), and that every visible question and answer
 is its structured copy word for word.
 
-`/hex/mcp` (`src/mcp.ts`, `scripts/mcp.ts`) is the MCP page: where `hex` is on
+`/hex/mcp` (`src/mcp.ts`, `scripts/mcp.ts`) is the MCP page: where `soor` is on
 macOS, Windows, and Linux, one tab per client (OpenCode, Claude Code, Claude
 Desktop, Cursor; radio buttons and CSS, with every card in one grid cell so a
 tab never moves the page), and the five tools `src/meeting/mcp.rs` serves. Its

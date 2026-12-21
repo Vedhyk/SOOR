@@ -5,6 +5,7 @@ import {
   verifyGoogleIdToken,
 } from "./src/agy-relay-google-auth";
 import {
+  buildPairingDeepLink,
   createPairingCredentials,
   isValidAccountId,
   parsePairingRequest,
@@ -150,6 +151,7 @@ export default {
       if (!credentials) {
         return pairJson({ ok: false, error: "Unable to create session credentials" }, 500);
       }
+      const relayBaseWss = `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}`;
       return pairJson({
         ok: true,
         account: credentials.account,
@@ -157,6 +159,7 @@ export default {
         email: identity.email,
         name: identity.name ?? null,
         picture: identity.picture ?? null,
+        pairLink: buildPairingDeepLink(relayBaseWss, credentials.account, credentials.token),
         desktopUrl: buildRelayUrl(url, credentials.account, "desktop", credentials.token),
         mobileUrl: buildRelayUrl(url, credentials.account, "mobile", credentials.token),
       });
@@ -205,10 +208,12 @@ export default {
         );
       }
 
+      const relayBaseWss = `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}`;
       return pairJson({
         ok: true,
         account: credentials.account,
         token: credentials.token,
+        pairLink: buildPairingDeepLink(relayBaseWss, credentials.account, credentials.token),
         desktopUrl: buildRelayUrl(url, credentials.account, "desktop", credentials.token),
         mobileUrl: buildRelayUrl(url, credentials.account, "mobile", credentials.token),
       });

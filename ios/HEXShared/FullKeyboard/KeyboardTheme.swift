@@ -10,6 +10,7 @@ import UIKit
 /// default, leaves every colour exactly as it was.
 nonisolated enum KeyboardTheme: String, CaseIterable, Sendable {
     case automatic
+    case soor
     case black
     case white
     case navy
@@ -20,13 +21,14 @@ nonisolated enum KeyboardTheme: String, CaseIterable, Sendable {
     /// The theme's name, in Settings › Labs' Theme menu.
     var name: String {
         switch self {
-        case .automatic: String(localized: "Automatic")
-        case .black: String(localized: "Black")
-        case .white: String(localized: "White")
-        case .navy: String(localized: "Navy")
-        case .forest: String(localized: "Forest")
-        case .ember: String(localized: "Ember")
-        case .burgundy: String(localized: "Burgundy")
+        case .automatic: String(localized: "Automatic", bundle: InterfaceLanguage.bundle)
+        case .soor: String(localized: "SOOR", bundle: InterfaceLanguage.bundle)
+        case .black: String(localized: "Black", bundle: InterfaceLanguage.bundle)
+        case .white: String(localized: "White", bundle: InterfaceLanguage.bundle)
+        case .navy: String(localized: "Navy", bundle: InterfaceLanguage.bundle)
+        case .forest: String(localized: "Forest", bundle: InterfaceLanguage.bundle)
+        case .ember: String(localized: "Ember", bundle: InterfaceLanguage.bundle)
+        case .burgundy: String(localized: "Burgundy", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -34,6 +36,7 @@ nonisolated enum KeyboardTheme: String, CaseIterable, Sendable {
     var colors: KeyboardThemeColors? {
         switch self {
         case .automatic: nil
+        case .soor: KeyboardThemeColors.soor
         case .black: KeyboardThemeColors.black
         case .white: KeyboardThemeColors.white
         case .navy: KeyboardThemeColors.navy
@@ -107,6 +110,20 @@ nonisolated struct KeyboardThemeColors: Equatable, Sendable {
 }
 
 fileprivate extension KeyboardThemeColors {
+    /// SOOR's signature palette: Obsidian Ink keys (the brand's ink 700) and an Angkor brass
+    /// return key, 5.5:1 under white.
+    static let soor = KeyboardThemeColors(
+        keyFill: 0x2B364A,
+        keyPressedFill: 0x435068,
+        keyHeldFill: 0x49576F,
+        functionHeldFill: 0x526179,
+        spaceHeldFill: 0x364359,
+        bubbleFill: 0x35425A,
+        accentSelectFill: 0x526179,
+        actionFill: 0x8F5F0A,
+        actionPressedFill: 0x764D07
+    )
+
     /// Black keys with white labels, on whichever glass the phone shows.
     static let black = KeyboardThemeColors(
         keyFill: 0x000000,

@@ -26,19 +26,19 @@ nonisolated enum WarmSessionDuration: String, Codable, CaseIterable, Sendable {
 
     var shortLabel: String {
         switch self {
-        case .off: String(localized: "Off")
-        case .fiveMinutes: String(localized: "5m")
-        case .fifteenMinutes: String(localized: "15m")
-        case .oneHour: String(localized: "1h")
+        case .off: String(localized: "Off", bundle: InterfaceLanguage.bundle)
+        case .fiveMinutes: String(localized: "5m", bundle: InterfaceLanguage.bundle)
+        case .fifteenMinutes: String(localized: "15m", bundle: InterfaceLanguage.bundle)
+        case .oneHour: String(localized: "1h", bundle: InterfaceLanguage.bundle)
         }
     }
 
     var title: String {
         switch self {
-        case .off: String(localized: "One shot")
-        case .fiveMinutes: String(localized: "5 minutes")
-        case .fifteenMinutes: String(localized: "15 minutes")
-        case .oneHour: String(localized: "1 hour")
+        case .off: String(localized: "One shot", bundle: InterfaceLanguage.bundle)
+        case .fiveMinutes: String(localized: "5 minutes", bundle: InterfaceLanguage.bundle)
+        case .fifteenMinutes: String(localized: "15 minutes", bundle: InterfaceLanguage.bundle)
+        case .oneHour: String(localized: "1 hour", bundle: InterfaceLanguage.bundle)
         }
     }
 }
@@ -506,7 +506,17 @@ struct KeyboardBridge {
     nonisolated static let appGroup = "group.anomaly.hex.mobile"
     /// Single cached App Group UserDefaults handle across the app and keyboard extension,
     /// avoiding repeated CFPreferences suite setup on hot paths and timer ticks.
-    nonisolated(unsafe) static let sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroup)
+    nonisolated(unsafe) static let sharedDefaults: UserDefaults? = {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let index = args.firstIndex(of: "--snap-state"), args.indices.contains(index + 1),
+           !args[index + 1].hasPrefix("hosted-keyboard") {
+            // A simulated screen must never reconfigure the live extension in another app.
+            return UserDefaults(suiteName: "soor.debug.snapshot")
+        }
+        #endif
+        return UserDefaults(suiteName: appGroup)
+    }()
 
     nonisolated static func defaults(suiteName: String) -> UserDefaults? {
         suiteName == appGroup ? sharedDefaults : UserDefaults(suiteName: suiteName)

@@ -7,7 +7,7 @@ import Foundation
 /// day and only for this build, so Hex picks another engine instead. An app update starts the
 /// count again: iOS ends the old build for it, mid-load or not.
 nonisolated struct ParakeetLoadGuard {
-    static let message = String(localized: "SOOR closed while loading the speech model. Close other apps, then tap Set up.")
+    static var message: String { String(localized: "SOOR closed while loading the speech model. Close other apps, then tap Set up.", bundle: InterfaceLanguage.bundle) }
     /// How long a set-aside load stays set aside.
     static let setAsideDuration: TimeInterval = 24 * 60 * 60
 

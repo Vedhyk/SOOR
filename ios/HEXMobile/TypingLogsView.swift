@@ -93,7 +93,6 @@ struct TypingLogsView: View {
             }
             .refreshable { reload() }
         }
-        .preferredColorScheme(.dark)
         .onAppear(perform: reload)
         #if HEX_RESEARCH
         .sheet(item: $researchPreview) { ResearchPreview(item: $0) }
@@ -122,8 +121,8 @@ struct TypingLogsView: View {
 
     private func title(_ day: TypingLogDay) -> String {
         guard let date = day.date else { return day.day }
-        if Calendar.current.isDateInToday(date) { return String(localized: "Today") }
-        if Calendar.current.isDateInYesterday(date) { return String(localized: "Yesterday") }
+        if Calendar.current.isDateInToday(date) { return String(localized: "Today", bundle: InterfaceLanguage.bundle) }
+        if Calendar.current.isDateInYesterday(date) { return String(localized: "Yesterday", bundle: InterfaceLanguage.bundle) }
         return date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
     }
 
@@ -131,8 +130,8 @@ struct TypingLogsView: View {
         let size = ByteCountFormatter.string(fromByteCount: Int64(day.bytes), countStyle: .file)
         guard let count = counts[countKey(day)] else { return size }
         return count == 1
-            ? String(localized: "\(size) · 1 event")
-            : String(localized: "\(size) · \(count.formatted()) events")
+            ? String(localized: "\(size) · 1 event", bundle: InterfaceLanguage.bundle)
+            : String(localized: "\(size) · \(count.formatted()) events", bundle: InterfaceLanguage.bundle)
     }
 
     private func countKey(_ day: TypingLogDay) -> String {
@@ -222,7 +221,6 @@ struct ExperimentsSnapshotStage: View {
                 ExperimentsSettingsPage()
             }
             .tint(HexTheme.textBase)
-            .preferredColorScheme(.dark)
         }
     }
 }

@@ -4,6 +4,10 @@ import UIKit
 @main
 struct HEXMobileApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(InterfaceLanguage.key, store: KeyboardBridge.sharedDefaults)
+    private var interfaceLanguage = InterfaceLanguage.khmer
+    @AppStorage(SoorAppearance.key, store: KeyboardBridge.sharedDefaults)
+    private var appearance = SoorAppearance.system
     @State private var dictation = DictationController.shared
     @State private var openedFromKeyboard = Self.initialOpenedFromKeyboard
     @State private var showSetup = SettingsSnapshotFixture.showsSetupSheet
@@ -14,6 +18,12 @@ struct HEXMobileApp: App {
     init() {
         TypingLogSettings().turnOffOnce()
         #if DEBUG
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--repair-legacy-settings-preview"),
+           let defaults = KeyboardBridge.sharedDefaults {
+            SettingsSnapshotFixture.repairLegacyPreview(in: defaults)
+        }
+        #endif
         FullKeyboardSettings().applyLaunchArguments()
         TypingLogSettings().applyLaunchArguments()
         HinglishSettings().applyLaunchArguments()
@@ -67,19 +77,26 @@ struct HEXMobileApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-                Color.clear
-            } else {
-                #if DEBUG
-                if Self.hasDebugSnapshotScene {
-                    debugSnapshotView
+            Group {
+                if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+                    Color.clear
                 } else {
+                    #if DEBUG
+                    if Self.hasDebugSnapshotScene {
+                        debugSnapshotView
+                    } else {
+                        mainWindowContent
+                    }
+                    #else
                     mainWindowContent
+                    #endif
                 }
-                #else
-                mainWindowContent
-                #endif
             }
+            .preferredColorScheme(appearance.scheme)
+            .environment(\.locale, interfaceLanguage.locale)
+            .font(interfaceLanguage == .khmer
+                  ? .custom("KantumruyPro-Regular", size: 17, relativeTo: .body) : .body)
+            .lineSpacing(interfaceLanguage == .khmer ? 3 : 0)
         }
     }
 
@@ -100,6 +117,16 @@ struct HEXMobileApp: App {
             WhatsNew.openedByLink = true
             // A Hex words file from AirDrop, Files or Open in Hex: its review sheet.
             if HexInbox.open(url) { return }
+            // A `soor://pair?...` pairing link from QR code or desktop app.
+            if let pairing = AgyRelayPairingLink.parse(url) {
+                let relaySettings = AgyRelaySettings()
+                relaySettings.relayBaseWssURL = pairing.relayBaseWssURL
+                relaySettings.accountID = pairing.accountID
+                relaySettings.token = pairing.token
+                NotificationCenter.default.post(name: .soorPairingLinkApplied, object: nil)
+                openPage = .dictation
+                return
+            }
             guard let request = KeyboardLaunchRequest(url: url) else { return }
             if case .setup = request {
                 openedFromKeyboard = false

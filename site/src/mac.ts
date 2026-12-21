@@ -1,4 +1,4 @@
-// SOOR for Mac at /hex/mac: this build's DMG and Homebrew command
+// SOOR for Mac at /hex/mac: this build's DMG
 // (src/release.ts, passed in by scripts/pages.ts), the speech models, the
 // shortcut, Meetings, Annotate, and the iPhone keyboard. Every claim is checked
 // against docs/ and the iPhone page (src/iphone.ts).
@@ -15,8 +15,8 @@ const TITLE = "SOOR for Mac: offline voice dictation and meeting recorder"
 const DESCRIPTION =
   "Free, open-source voice dictation for Mac. Hold Option, speak, and a local model types into any app. Records meetings with no bot. Apple silicon, macOS 15 or later."
 
-// The DMG and Homebrew command the home page's macOS tab offers for this build's release.
-export type MacInstall = { dmg: string; homebrew: string }
+// The DMG the home page's macOS tab offers for this build's release.
+export type MacInstall = { dmg: string }
 
 const mono = (text: string) => `<code class="cmd">${escape(text)}</code>`
 
@@ -59,9 +59,10 @@ const QUESTIONS: Question[] = [
 
 export function renderMac(origin: string, install: MacInstall): string {
   const url = `${origin}/mac`
+  const link = "mkdir -p ~/.local/bin && ln -s /Applications/SOOR.app/Contents/MacOS/soor ~/.local/bin/soor"
   const rows = [
     `<div class="row row--copy"><span class="row__label">Download</span><span class="row__value">${mono("SOOR.dmg")}<small>Apple silicon, macOS 15 or later.</small></span>${download(install.dmg, "SOOR for Mac")}</div>`,
-    `<div class="row row--copy"><span class="row__label">Homebrew</span><span class="row__value">${mono(install.homebrew)}<small>Also links the <code>hex</code> command.</small></span>${copy(install.homebrew, "the Homebrew command")}</div>`,
+    `<div class="row row--copy"><span class="row__label">CLI</span><span class="row__value">${mono(link)}<small>Optional after installing SOOR in Applications. Add ~/.local/bin to your PATH if needed.</small></span>${copy(link, "the SOOR CLI link command")}</div>`,
   ].join("\n")
   const list = (entries: [string, string][]) => entries.map(([label, value]) => `<div class="row"><span class="row__label">${label}</span><span>${value}</span></div>`).join("\n")
 
@@ -100,13 +101,13 @@ ${list(REQUIREMENTS)}
 </div>
 
 <h2>From a terminal</h2>
-<pre class="block"><code>hex status --json               <span class="dim"># what SOOR is doing</span>
-hex dictation toggle            <span class="dim"># bind this anywhere</span>
-hex transcribe call.m4a         <span class="dim"># a file, whether or not SOOR runs</span>
-hex meetings show latest --md   <span class="dim"># the last meeting as Markdown</span>
-hex mcp                         <span class="dim"># meetings for your coding agent</span></code></pre>
-<p class="note">Homebrew links <code>hex</code> for you. With the DMG, link it yourself, then <a href="${withBase("/mcp")}">set up hex mcp</a> for OpenCode, Claude Code, Claude Desktop, or Cursor.</p>
-<pre class="block"><code>ln -s /Applications/SOOR.app/Contents/MacOS/hex ~/.local/bin/hex</code></pre>
+<pre class="block"><code>soor status --json               <span class="dim"># what SOOR is doing</span>
+soor dictation toggle            <span class="dim"># bind this anywhere</span>
+soor transcribe call.m4a         <span class="dim"># a file, whether or not SOOR runs</span>
+soor meetings show latest --md   <span class="dim"># the last meeting as Markdown</span>
+soor mcp                         <span class="dim"># meetings for your coding agent</span></code></pre>
+<p class="note">If <code>soor --version</code> fails, use the CLI command above. Then <a href="${withBase("/mcp")}">set up soor mcp</a> for OpenCode, Claude Code, Claude Desktop, or Cursor.</p>
+
 
 ${questions(QUESTIONS)}
 

@@ -109,8 +109,8 @@ struct CleanupV3ModelStatus: View {
     private var line: String? {
         guard let unmetered = download.unmetered else { return nil }
         if unmetered || download.allowsCellular {
-            return String(localized: "Getting the cleanup model ready (\(CleanupV3Download.size))")
+            return String(localized: "Getting the cleanup model ready (\(CleanupV3Download.size))", bundle: InterfaceLanguage.bundle)
         }
-        return String(localized: "Waiting for Wi-Fi (\(CleanupV3Download.size))")
+        return String(localized: "Waiting for Wi-Fi (\(CleanupV3Download.size))", bundle: InterfaceLanguage.bundle)
     }
 }

@@ -7,11 +7,9 @@ import Foundation
 protocol HexDescribedError: LocalizedError {}
 
 extension Locale {
-    /// The language Hex's own words are in: the app's when the iPhone's language is one Hex
-    /// is translated into, else English. The keyboard shares the app's String Catalog, so it
-    /// follows the same language (its own labels are mostly English still).
+    /// Shared by SOOR and its keyboard, independent of the device and dictation languages.
     static var hexInterface: Locale {
-        Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        InterfaceLanguage.current.locale
     }
 }
 
@@ -25,15 +23,15 @@ nonisolated enum UserFacingError {
 
         var fallback: String {
             switch self {
-            case .microphone: String(localized: "SOOR couldn't start the microphone. Try again.")
-            case .transcription: String(localized: "SOOR couldn't transcribe that. Try again.")
-            case .model: String(localized: "SOOR couldn't get speech recognition ready. Try again.")
+            case .microphone: String(localized: "SOOR couldn't start the microphone. Try again.", bundle: InterfaceLanguage.bundle)
+            case .transcription: String(localized: "SOOR couldn't transcribe that. Try again.", bundle: InterfaceLanguage.bundle)
+            case .model: String(localized: "SOOR couldn't get speech recognition ready. Try again.", bundle: InterfaceLanguage.bundle)
             }
         }
     }
 
     static var offline: String {
-        String(localized: "SOOR couldn't download the speech model. Check your connection and try again.")
+        String(localized: "SOOR couldn't download the speech model. Check your connection and try again.", bundle: InterfaceLanguage.bundle)
     }
 
     /// Audio session errors get their own message, Hex's own errors (`HexDescribedError`)
@@ -78,19 +76,19 @@ nonisolated enum UserFacingError {
     static func message(for code: AVAudioSession.ErrorCode) -> String? {
         switch code {
         case .cannotInterruptOthers:
-            String(localized: "Another app is using audio. Try again.")
+            String(localized: "Another app is using audio. Try again.", bundle: InterfaceLanguage.bundle)
         case .insufficientPriority:
-            String(localized: "Another app is using the microphone. Try again.")
+            String(localized: "Another app is using the microphone. Try again.", bundle: InterfaceLanguage.bundle)
         case .siriIsRecording:
-            String(localized: "Siri is using the microphone. Try again.")
+            String(localized: "Siri is using the microphone. Try again.", bundle: InterfaceLanguage.bundle)
         case .isBusy:
-            String(localized: "The microphone is busy. Try again.")
+            String(localized: "The microphone is busy. Try again.", bundle: InterfaceLanguage.bundle)
         case .cannotStartRecording, .cannotStartPlaying:
-            String(localized: "Open SOOR, then try again.")
+            String(localized: "Open SOOR, then try again.", bundle: InterfaceLanguage.bundle)
         case .mediaServicesFailed:
-            String(localized: "Audio restarted on this iPhone. Try again.")
+            String(localized: "Audio restarted on this iPhone. Try again.", bundle: InterfaceLanguage.bundle)
         case .resourceNotAvailable:
-            String(localized: "No microphone is available right now.")
+            String(localized: "No microphone is available right now.", bundle: InterfaceLanguage.bundle)
         default:
             nil
         }

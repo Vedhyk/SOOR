@@ -128,11 +128,11 @@ actor OnDeviceSpeechTranscriber: LocalTranscribing {
         var errorDescription: String? {
             switch self {
             case .notAllowed:
-                String(localized: "Allow Speech Recognition for SOOR in Settings. It runs on this iPhone.")
+                String(localized: "Allow Speech Recognition for SOOR in Settings. It runs on this iPhone.", bundle: InterfaceLanguage.bundle)
             case .emptyTranscript:
-                String(localized: "No speech heard.")
+                String(localized: "No speech heard.", bundle: InterfaceLanguage.bundle)
             case .unavailable:
-                String(localized: "Apple's speech recognition can't dictate this language on this iPhone.")
+                String(localized: "Apple's speech recognition can't dictate this language on this iPhone.", bundle: InterfaceLanguage.bundle)
             }
         }
     }
@@ -170,13 +170,13 @@ actor OnDeviceSpeechTranscriber: LocalTranscribing {
         progressHandler: @escaping @Sendable (ModelPreparationProgress) -> Void
     ) async throws {
         guard recognizer == nil else { return }
-        progressHandler(ModelPreparationProgress(fractionCompleted: 0.2, detail: String(localized: "Checking on-device speech recognition")))
+        progressHandler(ModelPreparationProgress(fractionCompleted: 0.2, detail: String(localized: "Checking on-device speech recognition", bundle: InterfaceLanguage.bundle)))
         var status = access.status()
         if status == .notDetermined {
             progressHandler(
                 ModelPreparationProgress(
                     fractionCompleted: 0.4,
-                    detail: String(localized: "Allow Speech Recognition. It stays on this iPhone.")
+                    detail: String(localized: "Allow Speech Recognition. It stays on this iPhone.", bundle: InterfaceLanguage.bundle)
                 )
             )
             status = await access.request()
@@ -200,7 +200,7 @@ actor OnDeviceSpeechTranscriber: LocalTranscribing {
         languages.resolvedDictationLanguage = language
         recognizer.queue = OperationQueue()
         self.recognizer = recognizer
-        progressHandler(ModelPreparationProgress(fractionCompleted: 1, detail: String(localized: "Ready")))
+        progressHandler(ModelPreparationProgress(fractionCompleted: 1, detail: String(localized: "Ready", bundle: InterfaceLanguage.bundle)))
     }
 
     func transcribe(_ audioURL: URL) async throws -> String {

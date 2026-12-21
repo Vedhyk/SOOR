@@ -1185,9 +1185,9 @@ final class DictationControllerTests: XCTestCase {
             for style in [DictationStyle.polished, .casual, .notes] {
                 controller.clearTranscript()
                 controller.startRecording(keyboardJobID: "count-\(style)-\(lower)", styleOverride: style)
-                try await settle()
+                try await waitUntil { controller.isRecording }
                 controller.finishRecording()
-                try await settle()
+                try await waitUntil { !controller.transcript.isEmpty }
                 for heard in ["Test one, 2, 3.", "Test 123"] {
                     let keyboard = await DictationPipeline(
                         style: style, language: "en-US", lowercase: lower, formatLists: true

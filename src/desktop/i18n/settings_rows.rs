@@ -279,7 +279,7 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("New builds every day. They may break", "Minden nap új buildek. Elromolhatnak"),
     ("Transcription", "Átírás"),
     ("Set up…", "Beállítás…"),
-    ("Teach me about SOOR and help me set it up", "Mutasd be a Hexet, és segíts beállítani"),
+    ("Teach me about SOOR and help me set it up", "Mutasd be a SOOR alkalmazást, és segíts beállítani"),
     ("Find misheard words and add them to Vocabulary", "Keresd meg a félrehallott szavakat, és add hozzá őket a Szókincshez"),
     ("Icons", "Ikonok"),
     ("Shortcut behavior", "Billentyűparancs működése"),
@@ -299,7 +299,7 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("Things to ask", "Amit kérdezhetsz"),
     ("Here's what SOOR can do. Want me to turn on Learn from your fixes?", "Ezt tudja a SOOR. Bekapcsoljam a Tanulás a javításaidból beállítást?"),
     ("Selected", "Kiválasztva"),
-    ("Teach me about SOOR", "Mutasd be a Hexet"),
+    ("Teach me about SOOR", "Mutasd be a SOOR alkalmazást"),
     ("Fix misheard words", "Félrehallott szavak javítása"),
 ];
 

@@ -898,6 +898,7 @@ final class KeyboardLayoutTests: XCTestCase {
             .hungarian: [.own, .qwerty],
             .dutch: [.qwerty, .azerty, .qwertz],
             .korean: [.own],
+            .khmer: [.own],
         ]
         for language in KeyboardLanguage.allCases {
             XCTAssertEqual(language.letterLayouts, offered[language], "\(language)")
@@ -2912,12 +2913,17 @@ final class KeyboardLayoutTests: XCTestCase {
 
     /// The languages read the one layout chosen before them, and write their first for an
     /// older build.
+    @MainActor
     func testLanguagesReadTheOneLayoutChosenBefore() {
         let suite = "KeyboardLayoutTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = LanguageSettings(defaults: defaults)
-        XCTAssertEqual(settings.keyboardLanguages, [], "Automatic")
+        XCTAssertEqual(settings.keyboardLanguages, [.khmer, .english])
+        XCTAssertEqual(KeyboardLanguage.khmer.letterRows, KhmerKeyboardLayout.baseRows)
+        XCTAssertEqual(KeyboardLanguage.khmer.letterRows.map { $0.count }, [10, 10, 9])
+        XCTAssertEqual(KhmerKeyboardLayout.shiftedKeys["ា"], "ាំ")
+        XCTAssertFalse(FullKeyboardSettings(defaults: defaults).haptics)
         defaults.set("fr-CA", forKey: "settings.keyboardLayout")
         XCTAssertEqual(settings.keyboardLanguages, [.frenchCanadian])
         settings.keyboardLanguages = [.english, .french, .english]

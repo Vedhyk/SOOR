@@ -14,7 +14,7 @@ struct PrivacySettingsPage: View {
             HStack(spacing: 7) {
                 Image(systemName: "lock.fill")
                     .font(.caption.weight(.medium))
-                Text("Everything stays on this iPhone")
+                Text("Speech stays on this iPhone unless you enable desktop dictation.")
                     .font(.subheadline)
             }
             .foregroundStyle(HexTheme.textMuted)
@@ -25,8 +25,8 @@ struct PrivacySettingsPage: View {
                 // Not only for the full keyboard: it also learns from dictations the
                 // dictation bar inserts. On until turned off (`TypingJournalSettings`).
                 SettingsToggleRow(
-                    title: String(localized: "Learn how I type"),
-                    detail: String(localized: "Learns on this iPhone from your taps and the words you use and fix in SOOR"),
+                    title: String(localized: "Learn how I type", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Learns on this iPhone from your taps and the words you use and fix in SOOR", bundle: InterfaceLanguage.bundle),
                     isOn: $learnTyping
                 )
 
@@ -45,8 +45,8 @@ struct PrivacySettingsPage: View {
                 // Apart from Learn how I type: this keeps everything, to export and train on.
                 // Turning it on asks first (App Review 2.5.14); turning it off doesn't.
                 SettingsToggleRow(
-                    title: String(localized: "Record typing logs"),
-                    detail: String(localized: "Keeps 14 days of taps and typed text on this iPhone, to export"),
+                    title: String(localized: "Record typing logs", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Keeps 14 days of taps and typed text on this iPhone, to export", bundle: InterfaceLanguage.bundle),
                     isOn: Binding(
                         get: { typingLogs },
                         set: { on in
@@ -72,7 +72,7 @@ struct PrivacySettingsPage: View {
                     Button {
                         showTypingLogs = true
                     } label: {
-                        SettingsLinkLabel(title: String(localized: "Typing logs"))
+                        SettingsLinkLabel(title: String(localized: "Typing logs", bundle: InterfaceLanguage.bundle))
                     }
                     .buttonStyle(.plain)
                 }

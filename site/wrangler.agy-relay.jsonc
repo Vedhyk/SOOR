@@ -4,6 +4,10 @@
   "main": "agy-relay-worker.ts",
   "compatibility_date": "2026-04-01",
   "workers_dev": true,
+  "vars": {
+    "GOOGLE_CLIENT_IDS": "116579950487-9lqdr2aqm431c7rmltrlcg6vllcm3p8r.apps.googleusercontent.com",
+    "GOOGLE_IOS_CLIENT_ID": "116579950487-9lqdr2aqm431c7rmltrlcg6vllcm3p8r.apps.googleusercontent.com"
+  },
   "durable_objects": {
     "bindings": [
       {

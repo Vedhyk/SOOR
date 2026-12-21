@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "SOOR ប្រើកាមេរ៉ាដើម្បីស្កេនកូដ QR សម្រាប់ផ្គូផ្គងជាមួយកុំព្យូទ័រ។";
+"NSMicrophoneUsageDescription" = "SOOR ប្រើមីក្រូហ្វូនដើម្បីបម្លែងសំឡេងទៅជាអក្សរ។ អ្នកអាចជ្រើសផ្ញើសំឡេងទៅកុំព្យូទ័រដែលបានផ្គូផ្គង។";
+"NSSpeechRecognitionUsageDescription" = "SOOR ប្រើមុខងារសម្គាល់សំឡេងរបស់ Apple លើឧបករណ៍ដើម្បីបម្លែងសំឡេងទៅជាអក្សរ។";

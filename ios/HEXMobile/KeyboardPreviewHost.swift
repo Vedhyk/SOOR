@@ -6,6 +6,7 @@ import SwiftUI
 struct KeyboardSnapshotStage: View {
     let scene: String
     @StateObject private var viewModel = KeyboardViewModel()
+    @State private var previewLetters = false
 
     static var requestedScene: String? {
         let args = ProcessInfo.processInfo.arguments
@@ -39,11 +40,13 @@ struct KeyboardSnapshotStage: View {
             Divider()
                 .overlay(HexTheme.borderWeak)
 
-            KeyboardSurfaceView(model: viewModel)
+            KeyboardSurfaceView(model: viewModel, showLetters: { previewLetters = true })
                 .frame(height: 146)
         }
-        .background(Color(red: 0x07 / 255.0, green: 0x08 / 255.0, blue: 0x09 / 255.0).ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .background(HexTheme.bgDeep.ignoresSafeArea())
+        .overlay {
+            if previewLetters { FullKeyboardSnapshotStage(scene: "full-keyboard-idle-dark") }
+        }
         .onAppear {
             configureScene()
         }

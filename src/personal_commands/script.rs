@@ -442,7 +442,7 @@ impl Resolver for WorkspaceLoader {
             return refuse("modules load only with the config; import it at the top of a file");
         }
         match name {
-            COMMANDS => Ok(name.into()),
+            COMMANDS | "@soor/commands" => Ok(COMMANDS.into()),
             HOST if base == ENTRY => Ok(name.into()),
             IO if base == WEB || base == CHILD_PROCESS => Ok(name.into()),
             CHILD_PROCESS | "child_process" => {
@@ -450,7 +450,7 @@ impl Resolver for WorkspaceLoader {
                 Ok(CHILD_PROCESS.into())
             }
             UTIL | "util" => Ok(UTIL.into()),
-            "@hex/commands/effect" => {
+            "@hex/commands/effect" | "@soor/commands/effect" => {
                 refuse("Effect handlers are not supported; use plain functions")
             }
             _ if name.starts_with("./") || name.starts_with("../") => self
@@ -460,7 +460,7 @@ impl Resolver for WorkspaceLoader {
                 "SOOR provides only node:child_process (exec, execFile) and node:util (promisify)",
             ),
             _ => refuse(
-                "only @hex/commands, node:child_process, node:util, and relative imports are available",
+                "only @soor/commands, node:child_process, node:util, and relative imports are available",
             ),
         }
     }

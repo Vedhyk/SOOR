@@ -97,7 +97,7 @@ interface Row {
   choose?: (id: string) => void
 }
 
-type Package = "deb" | "rpm" | "nix" | "aur"
+type Package = "deb" | "rpm"
 
 interface Choices {
   arch: Arch
@@ -126,7 +126,6 @@ function rows(os: Os, intelMac: boolean, { arch, setArch, pkg, setPkg }: Choices
   if (os === "mac")
     return [
       { label: "Download", note: "Apple silicon, macOS 15 or later", file: RELEASE.mac.url },
-      { label: "Homebrew", command: RELEASE.homebrew },
     ]
   if (os === "windows")
     return [
@@ -152,8 +151,6 @@ function rows(os: Os, intelMac: boolean, { arch, setArch, pkg, setPkg }: Choices
   const packages: (Choice & { command: string })[] = [
     { id: "deb", label: "Debian", command: linux.deb[arch] },
     { id: "rpm", label: "Fedora", command: linux.rpm[arch] },
-    { id: "nix", label: "Nix", command: RELEASE.nix },
-    ...(linux.aur !== undefined ? [{ id: "aur", label: "AUR", command: linux.aur }] : []),
   ]
   const chosenPackage = packages.find((entry) => entry.id === pkg) ?? packages[0]
   return [
@@ -322,7 +319,6 @@ const PLAIN_OSES: { id: Os; label: string; rows: PlainRow[] }[] = [
     label: "macOS",
     rows: [
       { label: "Download", note: "Apple silicon, macOS 15 or later", file: RELEASE.mac.url },
-      { label: "Homebrew", command: RELEASE.homebrew },
     ],
   },
   {
@@ -343,8 +339,6 @@ const PLAIN_OSES: { id: Os; label: string; rows: PlainRow[] }[] = [
       { label: "Debian ARM64", command: RELEASE.linux.deb.arm64 },
       { label: "Fedora x64", command: RELEASE.linux.rpm.x64 },
       { label: "Fedora ARM64", command: RELEASE.linux.rpm.arm64 },
-      ...(RELEASE.linux.aur === undefined ? [] : [{ label: "AUR", command: RELEASE.linux.aur }]),
-      { label: "Nix", command: RELEASE.nix },
       { label: "Binary x64", arch: "x64", file: RELEASE.linux.binary.x64 },
       { label: "Binary ARM64", arch: "ARM64", file: RELEASE.linux.binary.arm64 },
     ],

@@ -39,7 +39,7 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[(
 #[rustfmt::skip]
 pub(super) const HUNGARIAN: &[(&str, &str)] = &[(
     NOTE,
-    "A SOOR egy másik hangkártyáról rögzít, nem erről a mikrofonról. Telepítsd a pipewire-alsa csomagot, majd indítsd újra a Hexet.",
+    "A SOOR egy másik hangkártyáról rögzít, nem erről a mikrofonról. Telepítsd a pipewire-alsa csomagot, majd indítsd újra a SOOR alkalmazást.",
 )];
 
 #[rustfmt::skip]

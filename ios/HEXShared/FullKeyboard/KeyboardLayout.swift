@@ -1129,8 +1129,12 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         // long for full-size shift and delete (Russian's nine) narrows them to fit instead, as
         // Apple's Russian keyboard does; every other layout keeps them at `modW`.
         let middle = rows[2]
+        // Khmer has 10/10/9 keys. Give Shift and Delete their own columns
+        // instead of squeezing both into one remaining letter column.
+        let middleWidth = language == .khmer && layer == .letters
+            ? letterWidth(innerWidth: innerWidth, metrics: m, columns: middle.count + 2) : lw
         let row3ModW = layer == .letters
-            ? min(modW, (innerWidth - 2 * m.side - CGFloat(middle.count) * lw - CGFloat(middle.count + 1) * m.gap) / 2)
+            ? min(modW, (innerWidth - 2 * m.side - CGFloat(middle.count) * middleWidth - CGFloat(middle.count + 1) * m.gap) / 2)
             : modW
         if !dvorak {
             switch layer {
@@ -1142,7 +1146,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 add(.layerSwitch(.numbers), row: 2, x: left, w: modW, label: "123")
             }
             if layer == .letters {
-                addCharacters(middle, row: 2, startX: centredStart(count: middle.count, keyWidth: lw), keyWidth: lw)
+                addCharacters(middle, row: 2, startX: centredStart(count: middle.count, keyWidth: middleWidth), keyWidth: middleWidth)
             } else {
                 // Apple's punctuation row: five wide keys aligned to the s..k columns between modifiers.
                 let edgeGap = 1.5 * (lw + m.gap) - modW

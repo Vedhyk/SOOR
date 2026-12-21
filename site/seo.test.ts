@@ -55,12 +55,13 @@ test("the below-the-fold copy names the product category and its facts", () => {
     "Apple Speech",
     "your mic and system audio",
     "No bot joins the call",
-    "hex.config.ts",
-    "hex transcribe",
-    "hex mcp",
+    "JavaScript transforms",
+    "soor transcribe",
+    "soor mcp",
   ]) {
     expect(detailsText).toContain(phrase)
   }
+  expect(detailsText).not.toMatch(/\b(?:hex|opencode)\b/i)
 })
 
 // The section is a spec sheet, not an essay: a wall of prose here fails.
@@ -115,19 +116,19 @@ test("the MCP page is prerendered, complete, and truthful about the tools", () =
   const page = renderMcp("https://anoma.ly/hex")
   expect(page).toContain("<title>SOOR MCP: meeting transcripts for your agent</title>")
   expect(page).toContain('<link rel="canonical" href="https://anoma.ly/hex/mcp">')
-  expect(page).toContain('<meta name="description" content="hex mcp is SOOR')
+  expect(page).toContain('<meta name="description" content="soor mcp is SOOR')
   expect(page).toContain("Your meetings, readable by your agent.")
   for (const tool of ["list_meetings", "search_transcripts", "get_transcript", "get_meeting_notes", "get_chapters"]) {
     expect(page).toContain(tool)
   }
   for (const client of ["OpenCode", "Claude Code", "Claude Desktop", "Cursor"]) expect(page).toContain(client)
-  expect(page).toContain("claude mcp add hex -- hex mcp")
+  expect(page).toContain("claude mcp add soor -- soor mcp")
   expect(page).toContain("mcpServers")
   expect(page).toContain("hex-meeting://")
   // OpenCode's config nests servers under mcp.servers.
-  expect(JSON.parse(CONFIG_OPENCODE)).toEqual({ mcp: { servers: { hex: { type: "local", command: ["hex", "mcp"] } } } })
+  expect(JSON.parse(CONFIG_OPENCODE)).toEqual({ mcp: { servers: { soor: { type: "local", command: ["soor", "mcp"] } } } })
   expect(page.includes(`<pre><code>${escape(CONFIG_OPENCODE)}</code></pre>`)).toBe(true)
-  expect(page.includes("opencode mcp add hex -- hex mcp")).toBe(true)
+  expect(page.includes("opencode mcp add soor -- soor mcp")).toBe(true)
   // Names the server does not have.
   expect(page).not.toContain("get_meeting<")
   expect(page).not.toContain("search_meetings")
@@ -135,9 +136,9 @@ test("the MCP page is prerendered, complete, and truthful about the tools", () =
   expect((JSON.parse(ld as string) as { "@type": string })["@type"]).toBe("SoftwareApplication")
 })
 
-test("the MCP page says where hex is on macOS, Windows, and Linux", () => {
+test("the MCP page says where soor is on macOS, Windows, and Linux", () => {
   const page = renderMcp("https://anoma.ly/hex")
-  for (const path of ["/Applications/SOOR.app/Contents/MacOS/hex", "%APPDATA%\\hex\\bin\\hex.com", "~/.local/bin/hex", "/usr/bin/hex", "%APPDATA%\\Claude\\", "~/Library/Application Support/Claude/", "%USERPROFILE%"]) {
+  for (const path of ["/Applications/SOOR.app/Contents/MacOS/soor", "%APPDATA%\\soor\\bin\\soor.com", "~/.local/bin/soor", "/usr/bin/soor", "%APPDATA%\\Claude\\", "~/Library/Application Support/Claude/", "%USERPROFILE%"]) {
     expect([path, page.includes(path)]).toEqual([path, true])
   }
   for (const os of ["macOS", "Windows", "Linux"]) expect([os, page.includes(`<span class="row__label">${os}</span>`)]).toEqual([os, true])
@@ -166,12 +167,12 @@ test("every agent file exists and points at every new page", () => {
   // Meetings ships in the sidebar on every desktop OS, not Mac-only or in Labs.
   for (const file of [index, full, skill]) {
     expect(/macOS, (Windows|Linux), and (Linux|Windows)/.test(file.replace(/\s+/g, " "))).toBe(true)
-    expect(/on the Mac today|Mac feature today|hex labs on meetings/.test(file)).toBe(false)
+    expect(/on the Mac today|Mac feature today|soor labs on meetings/.test(file)).toBe(false)
   }
   expect(index).toContain("open-source")
   expect(index).toContain("offline")
-  expect(full).toContain("hex mcp")
-  expect(skill).toStartWith("---\nname: hex\n")
+  expect(full).toContain("soor mcp")
+  expect(skill).toStartWith("---\nname: soor-control\n")
   expect(skill).toContain("list_meetings")
   expect(skill).toContain("claude mcp add")
 })

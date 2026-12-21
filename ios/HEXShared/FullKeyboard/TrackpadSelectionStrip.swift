@@ -33,11 +33,11 @@ final class TrackpadSelectionStripView: UIView {
         addSubview(textLabel)
 
         let actions: [(TrackpadSelectionSession.Action, String)] = [
-            (.delete, String(localized: "Delete")),
-            (.cut, String(localized: "Cut")),
-            (.copy, String(localized: "Copy")),
-            (.dictate, String(localized: "Dictate")),
-            (.cancel, String(localized: "Cancel")),
+            (.delete, String(localized: "Delete", bundle: InterfaceLanguage.bundle)),
+            (.cut, String(localized: "Cut", bundle: InterfaceLanguage.bundle)),
+            (.copy, String(localized: "Copy", bundle: InterfaceLanguage.bundle)),
+            (.dictate, String(localized: "Dictate", bundle: InterfaceLanguage.bundle)),
+            (.cancel, String(localized: "Cancel", bundle: InterfaceLanguage.bundle)),
         ]
         buttons = actions.map { item -> (action: TrackpadSelectionSession.Action, button: UIButton) in
             let button = UIButton(type: .system)
@@ -85,8 +85,8 @@ final class TrackpadSelectionStripView: UIView {
         } else {
             textLabel.attributedText = attributed(presentation)
             textLabel.accessibilityLabel = presentation.hasSelection
-                ? String(localized: "Selected: \(presentation.selected)")
-                : String(localized: "No text selected")
+                ? String(localized: "Selected: \(presentation.selected)", bundle: InterfaceLanguage.bundle)
+                : String(localized: "No text selected", bundle: InterfaceLanguage.bundle)
             textLabel.frame = bounds.insetBy(dx: 12, dy: 0)
         }
         setNeedsLayout()

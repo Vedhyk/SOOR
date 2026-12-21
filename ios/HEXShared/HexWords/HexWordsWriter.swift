@@ -5,7 +5,7 @@ import Foundation
 /// out every entry a reader would skip, by the reader's own rules in the reader's order, and
 /// says which and why, so it never writes a file its own reader would skip anything in.
 nonisolated enum HexWordsWriter {
-    static let fileName = "hex-words.hexwords"
+    static let fileName = "soor-words.hexwords"
     static let appName = "SOOR for iPhone"
 
     /// A learned dictation fix; only one in use (applied and not switched off) is exported.

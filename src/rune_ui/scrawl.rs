@@ -502,10 +502,10 @@ fn transcriber_row(ui: &Ui, p: Paint) -> El {
 }
 
 /// The command the copy row hands to people who manage skills themselves.
-const SKILLS_COMMAND: &str = "npx skills add anomalyco/hex --skill hex-annotate";
+const SKILLS_COMMAND: &str = "npx skills add mengkhy/SOOR --skill soor-annotate";
 
 /// The Annotate pane's Agents section (Labs › Install agent skill from
-/// Annotate): each coding agent's skill folder and, on macOS, the hex link.
+/// Annotate): each coding agent's skill folder and, on macOS, the soor link.
 /// The folders are read when the pane opens and after an install, never
 /// while drawing.
 #[derive(Default)]
@@ -522,7 +522,7 @@ pub(super) struct Agents {
 }
 
 impl Agents {
-    /// Reads every agent's folder and the hex link, and checks each found
+    /// Reads every agent's folder and the soor link, and checks each found
     /// agent that cannot read this SOOR's skill.
     pub(super) fn refresh(&mut self) {
         self.paths = agent_install::Paths::current();
@@ -614,35 +614,35 @@ impl Agents {
                     agent: Agent::OpenCode,
                     found: true,
                     skill: SkillState::Current,
-                    path: home.join(".config/opencode/skills/hex-annotate/SKILL.md"),
+                    path: home.join(".config/opencode/skills/soor-annotate/SKILL.md"),
                     linked: false,
                 },
                 AgentStatus {
                     agent: Agent::ClaudeCode,
                     found: true,
                     skill: SkillState::Missing,
-                    path: home.join(".claude/skills/hex-annotate/SKILL.md"),
+                    path: home.join(".claude/skills/soor-annotate/SKILL.md"),
                     linked: false,
                 },
                 AgentStatus {
                     agent: Agent::Codex,
                     found: true,
                     skill: SkillState::Outdated,
-                    path: home.join(".agents/skills/hex-annotate/SKILL.md"),
+                    path: home.join(".agents/skills/soor-annotate/SKILL.md"),
                     linked: false,
                 },
                 AgentStatus {
                     agent: Agent::Pi,
                     found: false,
                     skill: SkillState::Missing,
-                    path: home.join(".pi/agent/skills/hex-annotate/SKILL.md"),
+                    path: home.join(".pi/agent/skills/soor-annotate/SKILL.md"),
                     linked: false,
                 },
             ],
             selected: vec![false, true, true, false],
             cli: Some(agent_install::cli::Status {
                 state: agent_install::cli::State::Installed,
-                path: std::path::PathBuf::from("/opt/homebrew/bin/hex"),
+                path: std::path::PathBuf::from("/opt/homebrew/bin/soor"),
                 off_path: false,
             }),
             ..Self::default()
@@ -777,7 +777,7 @@ fn cli_rows(ui: &Ui, p: Paint) -> Vec<El> {
 fn agents_section(ui: &Ui, p: Paint) -> El {
     let mut rows = vec![note(
         "agents-intro",
-        tr("Let coding agents read your captures with the hex-annotate skill"),
+        tr("Let coding agents read your captures with the soor-annotate skill"),
         p.muted(),
     )];
     for status in &ui.agents.statuses {
@@ -968,7 +968,7 @@ pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         content = content.child(agents_section(ui, p));
     }
     // Apple's speech recognizer, keeping Hex out of recordings, and replay
-    // are macOS's; Linux and Windows transcribe with Hex's model.
+    // are macOS's; Linux and Windows transcribe with SOOR's model.
     if cfg!(target_os = "macos") {
         content = content.child(section(p, "advanced", tr("Recording"), more_rows(ui, p)));
     }
@@ -1288,12 +1288,9 @@ mod tests {
         let off = pane("mac-scrawl");
         assert!(off.find("agents").is_none());
         assert!(off.find("agents-install").is_none());
-        assert!(
-            !texts(&off)
-                .iter()
-                .any(|text| text
-                    == "Let coding agents read your captures with the hex-annotate skill")
-        );
+        assert!(!texts(&off).iter().any(
+            |text| text == "Let coding agents read your captures with the soor-annotate skill"
+        ));
 
         let on = pane("mac-scrawl-agents");
         assert!(on.find("agents").is_some());
@@ -1324,7 +1321,7 @@ mod tests {
             assert!(
                 shown
                     .iter()
-                    .any(|text| text == "Installed at /opt/homebrew/bin/hex")
+                    .any(|text| text == "Installed at /opt/homebrew/bin/soor")
             );
         }
     }
@@ -1345,16 +1342,16 @@ mod tests {
         );
         tap(&mut rt, "agents-install");
         assert_eq!(
-            std::fs::read(home.join(".claude/skills/hex-annotate/SKILL.md")).unwrap(),
+            std::fs::read(home.join(".claude/skills/soor-annotate/SKILL.md")).unwrap(),
             agent_install::SKILL.as_bytes()
         );
         assert_eq!(
-            std::fs::read(home.join(".agents/skills/hex-annotate/SKILL.md")).unwrap(),
+            std::fs::read(home.join(".agents/skills/soor-annotate/SKILL.md")).unwrap(),
             agent_install::SKILL.as_bytes(),
             "Codex reads the shared copy"
         );
         assert!(
-            std::fs::read(home.join(".pi/agent/skills/hex-annotate/SKILL.md")).is_err(),
+            std::fs::read(home.join(".pi/agent/skills/soor-annotate/SKILL.md")).is_err(),
             "Pi was not found, so nothing was written for it"
         );
         assert_eq!(
@@ -1404,11 +1401,11 @@ mod tests {
         let home = temp.path().join("home");
         let outside = temp.path().join("outside");
         std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
-        std::fs::create_dir_all(outside.join("hex-annotate")).unwrap();
-        std::fs::write(outside.join("hex-annotate/SKILL.md"), "an older skill").unwrap();
+        std::fs::create_dir_all(outside.join("soor-annotate")).unwrap();
+        std::fs::write(outside.join("soor-annotate/SKILL.md"), "an older skill").unwrap();
         std::os::unix::fs::symlink(
-            outside.join("hex-annotate"),
-            home.join(".claude/skills/hex-annotate"),
+            outside.join("soor-annotate"),
+            home.join(".claude/skills/soor-annotate"),
         )
         .unwrap();
         let mut rt = agents_pane(&home);
@@ -1428,7 +1425,7 @@ mod tests {
         assert_eq!(rt.state.agents.selected, vec![false; 4]);
         tap(&mut rt, "agents-install");
         assert_eq!(
-            std::fs::read_to_string(outside.join("hex-annotate/SKILL.md")).unwrap(),
+            std::fs::read_to_string(outside.join("soor-annotate/SKILL.md")).unwrap(),
             "an older skill",
             "nothing was written through the link"
         );

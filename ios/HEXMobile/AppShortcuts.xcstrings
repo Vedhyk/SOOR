@@ -13,6 +13,15 @@
             ]
           }
         },
+        "km" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "សរសេរតាមសំឡេងជាមួយ ${applicationName}",
+              "ចាប់ផ្ដើមនិយាយក្នុង ${applicationName}"
+            ]
+          }
+        },
         "zh-Hans" : {
           "stringSet" : {
             "state" : "translated",
@@ -33,6 +42,15 @@
             "values" : [
               "Warm ${applicationName} keyboard",
               "Start ${applicationName} session"
+            ]
+          }
+        },
+        "km" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "ត្រៀមក្ដារចុច ${applicationName}",
+              "ចាប់ផ្ដើមវគ្គ ${applicationName}"
             ]
           }
         },

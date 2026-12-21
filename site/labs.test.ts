@@ -29,7 +29,7 @@ test("a lab the Mac doesn't have offers no deep link", () => {
   const windows = labs.find((lab) => !lab.oses.includes("macos"))!
   const html = renderLab(windows, { dev: true }, origin)
   expect(html).not.toContain("hex://")
-  expect(html).toContain(`hex labs on ${windows.id}`)
+  expect(html).toContain(`soor labs on ${windows.id}`)
 })
 
 test("the stable release has a lab when its source names it", () => {

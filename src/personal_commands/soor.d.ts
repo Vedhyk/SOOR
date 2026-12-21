@@ -1,5 +1,5 @@
 // Types for SOOR config scripts. SOOR writes this file and replaces it when it
-// changes, so edit hex.config.ts instead.
+// changes, so edit your config instead.
 
 declare module "@hex/commands" {
   export type Modifier = "command" | "control" | "option" | "shift"
@@ -206,6 +206,11 @@ declare module "@hex/commands" {
       readonly commands?: { readonly [Id in keyof Captures]: CommandFor<Captures[Id]> }
     },
   ): typeof config
+}
+
+declare module "@soor/commands" {
+  export * from "@hex/commands"
+  export { defineHexConfig as defineSoorConfig, HexConfig as SoorConfig } from "@hex/commands"
 }
 
 /** Writes to SOOR's log. */

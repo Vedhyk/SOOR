@@ -5,7 +5,7 @@ import SwiftUI
 /// the full keyboard never autocorrects away, completes and swipes.
 struct CustomVocabularyEditor: View {
     private let settings = CustomVocabularySettings()
-    var footer = String(localized: "Fixes spelling, not words SOOR mishears")
+    var footer = String(localized: "Fixes spelling, not words SOOR mishears", bundle: InterfaceLanguage.bundle)
 
     @State private var terms: [String] = []
     @State private var draft = ""
@@ -104,19 +104,19 @@ struct CustomVocabularyEditor: View {
         guard !candidate.isEmpty else { return }
 
         guard candidate.count <= CustomVocabularySettings.maxTermLength else {
-            notice = String(localized: "Too long")
+            notice = String(localized: "Too long", bundle: InterfaceLanguage.bundle)
             return
         }
         let key = VocabularySpelling.normalizedKey(candidate)
         guard key.count >= 2 else {
-            notice = String(localized: "Needs at least two letters or digits")
+            notice = String(localized: "Needs at least two letters or digits", bundle: InterfaceLanguage.bundle)
             return
         }
         let isDuplicate = terms.contains {
             VocabularySpelling.normalizedKey($0) == key
         }
         guard !isDuplicate else {
-            notice = String(localized: "Already in the list")
+            notice = String(localized: "Already in the list", bundle: InterfaceLanguage.bundle)
             return
         }
 
@@ -145,10 +145,10 @@ struct KeyboardVocabularyRow: View {
         } label: {
             HStack(spacing: 12) {
                 SettingsRowLabel(
-                    title: String(localized: "Vocabulary"),
+                    title: String(localized: "Vocabulary", bundle: InterfaceLanguage.bundle),
                     detail: count == 0
-                        ? String(localized: "Words autocorrect keeps and suggests")
-                        : String(localized: "\(count) words autocorrect keeps and suggests")
+                        ? String(localized: "Words autocorrect keeps and suggests", bundle: InterfaceLanguage.bundle)
+                        : String(localized: "\(count) words autocorrect keeps and suggests", bundle: InterfaceLanguage.bundle)
                 )
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
@@ -165,7 +165,7 @@ struct KeyboardVocabularyRow: View {
             SettingsPageScaffold(title: "Vocabulary") {
                 SettingsCard {
                     CustomVocabularyEditor(
-                        footer: String(localized: "Hold a word you typed in the keyboard's suggestions to add it. Dictation spells these too while Custom vocabulary is on.")
+                        footer: String(localized: "Hold a word you typed in the keyboard's suggestions to add it. Dictation spells these too while Custom vocabulary is on.", bundle: InterfaceLanguage.bundle)
                     )
                     .padding(16)
                 }

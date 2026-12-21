@@ -14,17 +14,17 @@ nonisolated enum MicrophoneChoice: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .automatic: String(localized: "Automatic")
-        case .iPhone: String(localized: "iPhone")
-        case .bluetooth: String(localized: "Bluetooth")
+        case .automatic: String(localized: "Automatic", bundle: InterfaceLanguage.bundle)
+        case .iPhone: String(localized: "iPhone", bundle: InterfaceLanguage.bundle)
+        case .bluetooth: String(localized: "Bluetooth", bundle: InterfaceLanguage.bundle)
         }
     }
 
     var detail: String {
         switch self {
-        case .automatic: String(localized: "Car mic in CarPlay, otherwise iPhone")
-        case .iPhone: String(localized: "Keeps music playing and starts faster")
-        case .bluetooth: String(localized: "AirPods and car mics, in call quality")
+        case .automatic: String(localized: "Car mic in CarPlay, otherwise iPhone", bundle: InterfaceLanguage.bundle)
+        case .iPhone: String(localized: "Keeps music playing and starts faster", bundle: InterfaceLanguage.bundle)
+        case .bluetooth: String(localized: "AirPods and car mics, in call quality", bundle: InterfaceLanguage.bundle)
         }
     }
 

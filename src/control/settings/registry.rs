@@ -1,4 +1,4 @@
-//! The `hex settings` key registry: every key, its kind, the retired names,
+//! The `soor settings` key registry: every key, its kind, the retired names,
 //! and the capability each key needs.
 
 use crate::app_settings::{HotkeySlot, ScreenshotFormat};
@@ -834,7 +834,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.history_stats",
         Kind::Bool,
-        "Labs: a summary of retained dictations at the top of History, with a year-long heatmap and all-time totals from a daily rollup in usage.json (counts only, no text or app names) kept beyond History's retention. While off, the rollup is never written or read; hex history stats prints it too",
+        "Labs: a summary of retained dictations at the top of History, with a year-long heatmap and all-time totals from a daily rollup in usage.json (counts only, no text or app names) kept beyond History's retention. While off, the rollup is never written or read; soor history stats prints it too",
     ),
     key(
         "labs.history_stats_strip",
@@ -947,7 +947,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.annotate_replay",
         Kind::Bool,
-        "Labs: keep a rolling 15-second screen buffer so hex capture replay or capture.replay_hotkey saves what just happened; macOS shows the screen-recording dot the whole time it's on (macOS 27+)",
+        "Labs: keep a rolling 15-second screen buffer so soor capture replay or capture.replay_hotkey saves what just happened; macOS shows the screen-recording dot the whole time it's on (macOS 27+)",
     ),
     key(
         "labs.copy_capture_zip",
@@ -957,12 +957,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.annotate_agent_tools",
         Kind::Bool,
-        "Labs: hex annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
+        "Labs: soor annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
     ),
     key(
         "labs.annotate_agent_install",
         Kind::Bool,
-        "Labs: Annotate gains an Agents section that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, copies the npx skills add command, and on macOS links hex onto PATH without replacing another program's hex (macOS, Linux, Windows)",
+        "Labs: Annotate gains an Agents section that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, copies the npx skills add command, and on macOS links soor onto PATH without replacing another program's soor (macOS, Linux, Windows)",
     ),
     key(
         "labs.annotate_last_session",
@@ -1228,12 +1228,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_retranscribe",
         Kind::Bool,
-        "Labs: a finished meeting's saved audio can be transcribed again in another language, keeping the old transcript to restore (hex meetings retranscribe)",
+        "Labs: a finished meeting's saved audio can be transcribed again in another language, keeping the old transcript to restore (soor meetings retranscribe)",
     ),
     key(
         "labs.meeting_lifecycle_events",
         Kind::Bool,
-        "Labs: hex status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
+        "Labs: soor status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
     ),
     key(
         "labs.meeting_tags",

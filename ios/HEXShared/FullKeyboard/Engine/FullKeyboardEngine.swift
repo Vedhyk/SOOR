@@ -1084,6 +1084,12 @@ final class FullKeyboardEngine {
     /// `down`: where a tap's finger went down, for Adaptive touch (nil for a slide from shift).
     private func commitCharacter(_ key: KeyboardKey, at point: CGPoint, down: CGPoint? = nil) {
         guard let character = key.character else { return }
+        if layout.language == .khmer, layerState.layer == .letters {
+            let token = displayLabel(for: key)
+            shift.didType()
+            insert(token, source: "key", at: point)
+            return
+        }
         if typeHangul(character) {
             shift.didTypeOneShot()
             return

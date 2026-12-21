@@ -126,44 +126,36 @@ struct FullKeyboardPalette: Equatable {
     static let cornerRadius: CGFloat = 8.5
 }
 
-/// The Hex mark (two hexagon outlines and a filled core) as UIKit paths.
+/// The SOOR mark (Angkor silhouette over two reflection bars) as UIKit paths; the same
+/// shapes as `HexMarkView` in SwiftUI. Bars take `coreColor` when given.
 enum HexMarkPath {
-    private static let outer: [CGPoint] = [
-        CGPoint(x: 32, y: 4), CGPoint(x: 57, y: 18.5), CGPoint(x: 57, y: 45.5),
-        CGPoint(x: 32, y: 60), CGPoint(x: 7, y: 45.5), CGPoint(x: 7, y: 18.5),
-    ]
-    private static let middle: [CGPoint] = [
-        CGPoint(x: 32, y: 15), CGPoint(x: 48, y: 24.25), CGPoint(x: 48, y: 39.75),
-        CGPoint(x: 32, y: 49), CGPoint(x: 16, y: 39.75), CGPoint(x: 16, y: 24.25),
-    ]
-    private static let core: [CGPoint] = [
-        CGPoint(x: 32, y: 24), CGPoint(x: 39.5, y: 28.25), CGPoint(x: 39.5, y: 36.75),
-        CGPoint(x: 32, y: 41), CGPoint(x: 24.5, y: 36.75), CGPoint(x: 24.5, y: 28.25),
+    private static let crown: [(CGFloat, CGFloat)] = [
+        (2, 25), (2, 19), (4, 14), (6, 19), (6, 22), (8, 22), (8, 14), (10, 8), (12, 14), (12, 19),
+        (15, 19), (15, 10), (18, 3), (21, 10), (21, 19), (24, 19), (24, 14), (26, 8), (28, 14),
+        (28, 22), (30, 22), (30, 19), (32, 14), (34, 19), (34, 25), (21, 25), (21, 22),
     ]
 
     static func draw(in context: CGContext, rect: CGRect, color: UIColor, coreColor: UIColor?) {
         let side = min(rect.width, rect.height)
-        let s = side / 64
-        let origin = CGPoint(x: rect.midX - side / 2, y: rect.midY - side / 2)
+        let s = side / 36
+        let ox = rect.midX - side / 2
+        let oy = rect.midY - side / 2
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
 
-        func path(_ points: [CGPoint]) -> CGPath {
-            let p = CGMutablePath()
-            p.addLines(between: points.map { CGPoint(x: origin.x + $0.x * s, y: origin.y + $0.y * s) })
-            p.closeSubpath()
-            return p
-        }
+        let path = CGMutablePath()
+        path.move(to: pt(crown[0].0, crown[0].1))
+        for p in crown.dropFirst() { path.addLine(to: pt(p.0, p.1)) }
+        path.addArc(center: pt(18, 22), radius: 3 * s, startAngle: 0, endAngle: .pi, clockwise: true)
+        path.addLine(to: pt(15, 25))
+        path.closeSubpath()
 
         context.saveGState()
-        context.setLineWidth(max(1.15, 4.5 * s))
-        context.setLineCap(.round)
-        context.setLineJoin(.round)
-        context.setStrokeColor(color.cgColor)
-        context.addPath(path(outer))
-        context.addPath(path(middle))
-        context.strokePath()
-        context.setFillColor((coreColor ?? color).cgColor)
-        context.addPath(path(core))
+        context.setFillColor(color.cgColor)
+        context.addPath(path)
         context.fillPath()
+        context.setFillColor((coreColor ?? color).cgColor)
+        context.fill(CGRect(x: ox + 3 * s, y: oy + 27 * s, width: 30 * s, height: 2 * s))
+        context.fill(CGRect(x: ox + 7 * s, y: oy + 31 * s, width: 22 * s, height: 2 * s))
         context.restoreGState()
     }
 }

@@ -49,13 +49,13 @@ actor ParakeetTranscriber: LocalTranscribing {
         var errorDescription: String? {
             switch self {
             case .notPrepared:
-                String(localized: "The speech model isn't ready.")
+                String(localized: "The speech model isn't ready.", bundle: InterfaceLanguage.bundle)
             case .emptyTranscript:
-                String(localized: "No speech heard.")
+                String(localized: "No speech heard.", bundle: InterfaceLanguage.bundle)
             case .downloadFailed:
-                String(localized: "The speech model didn't download. Check your connection and try again.")
+                String(localized: "The speech model didn't download. Check your connection and try again.", bundle: InterfaceLanguage.bundle)
             case .notEnoughMemory:
-                String(localized: "Not enough memory for the speech model.")
+                String(localized: "Not enough memory for the speech model.", bundle: InterfaceLanguage.bundle)
             }
         }
     }
@@ -249,7 +249,7 @@ nonisolated struct ParakeetPreparationProgress: Sendable, Equatable {
     init(
         downloads: Bool,
         compiledBefore: Bool,
-        downloadDetail: String = String(localized: "Downloading the speech model")
+        downloadDetail: String = String(localized: "Downloading the speech model", bundle: InterfaceLanguage.bundle)
     ) {
         self.downloads = downloads
         self.compiledBefore = compiledBefore
@@ -296,7 +296,7 @@ nonisolated struct ParakeetPreparationProgress: Sendable, Equatable {
 
     func snapshot(at now: TimeInterval) -> ModelPreparationProgress {
         if isFinished {
-            return ModelPreparationProgress(fractionCompleted: 1, detail: String(localized: "Ready"))
+            return ModelPreparationProgress(fractionCompleted: 1, detail: String(localized: "Ready", bundle: InterfaceLanguage.bundle))
         }
         let downloadShare = downloads ? Self.downloadShare : 0
         guard let loadStartedAt else {
@@ -306,16 +306,16 @@ nonisolated struct ParakeetPreparationProgress: Sendable, Equatable {
                     detail: downloadDetail
                 )
             }
-            return ModelPreparationProgress(fractionCompleted: 0, detail: String(localized: "Checking the speech model"))
+            return ModelPreparationProgress(fractionCompleted: 0, detail: String(localized: "Checking the speech model", bundle: InterfaceLanguage.bundle))
         }
         let fraction = downloadShare + (1 - downloadShare) * loadFraction(at: now)
         let detail: String
         if compiledBefore {
-            detail = String(localized: "Loading the speech model")
+            detail = String(localized: "Loading the speech model", bundle: InterfaceLanguage.bundle)
         } else if now - loadStartedAt < expectedLoadSeconds * 2 {
-            detail = String(localized: "Optimizing for this iPhone, about a minute")
+            detail = String(localized: "Optimizing for this iPhone, about a minute", bundle: InterfaceLanguage.bundle)
         } else {
-            detail = String(localized: "Still optimizing. The first time can take a few minutes.")
+            detail = String(localized: "Still optimizing. The first time can take a few minutes.", bundle: InterfaceLanguage.bundle)
         }
         return ModelPreparationProgress(fractionCompleted: min(0.99, fraction), detail: detail)
     }

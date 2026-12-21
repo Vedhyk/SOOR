@@ -237,9 +237,9 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.animateSuggestions) }
     }
 
-    /// A light tap under your finger for each key press. On by default.
+    /// A light tap under your finger for each key press. Off by default.
     var haptics: Bool {
-        get { defaults?.object(forKey: Key.haptics) as? Bool ?? true }
+        get { defaults?.object(forKey: Key.haptics) as? Bool ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Key.haptics) }
     }
 
@@ -294,15 +294,17 @@ struct FullKeyboardSettings {
     /// and iOS's own strip above the keyboard keep it either way. Stored as
     /// `experiments.keyboardThemes`.
     var keyboardThemesEnabled: Bool {
-        get { defaults?.object(forKey: Key.keyboardThemes) as? Bool ?? false }
+        get { defaults?.object(forKey: Key.keyboardThemes) as? Bool ?? (defaults != nil) }
         nonmutating set { defaults?.set(newValue, forKey: Key.keyboardThemes) }
     }
 
     /// Settings › Labs › Key colors: the theme the full keyboard draws with.
-    /// Automatic when unset, unknown, or without the App Group.
+    /// SOOR when unset (Automatic without the App Group); Automatic when the stored value is unknown.
     var keyboardTheme: KeyboardTheme {
         get {
-            defaults?.string(forKey: Key.keyboardTheme).flatMap(KeyboardTheme.init(rawValue:)) ?? .automatic
+            guard let defaults else { return .automatic }
+            guard let raw = defaults.string(forKey: Key.keyboardTheme) else { return .soor }
+            return KeyboardTheme(rawValue: raw) ?? .automatic
         }
         nonmutating set { defaults?.set(newValue.rawValue, forKey: Key.keyboardTheme) }
     }

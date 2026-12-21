@@ -1,15 +1,17 @@
 import SafariServices
 import UIKit
 
-/// Hex's web pages for the iPhone app.
+/// SOOR's web pages for the iPhone app.
 enum HexLinks {
-    static let site = URL(string: "https://anoma.ly/hex")!
-    static let privacyPolicy = site.appending(path: "privacy")
-    static let support = site.appending(path: "iphone")
-    static let appStoreReview = URL(string: "itms-apps://itunes.apple.com/app/id6836837368?action=write-review")!
+    static let site = URL(string: "https://soor-web.vercel.app/")!
+    // Point to the main site until dedicated /privacy and /support routes are live.
+    static let privacyPolicy = site
+    static let support = site
+    /// Nil until SOOR has its own App Store listing ID; hides the Rate row while unset.
+    static let appStoreReview: URL? = nil
 }
 
-/// Opens a web page in Safari inside Hex (`SFSafariViewController`), over whatever is showing.
+/// Opens a web page in Safari inside SOOR (`SFSafariViewController`), over whatever is showing.
 @MainActor
 enum SafariSheet {
     static func present(_ url: URL) {

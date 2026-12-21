@@ -661,7 +661,7 @@ in as spoken (a failed or skipped translation).
 
 **Words file** (`WordsFilePage`) has **Open a words file…** (the Files picker), **Export** with
 **Include fixes SOOR learned** (off by default, shown only while a learned fix is in use) and
-**Share…**, the share sheet with `hex-words.hexwords` (`HexWordsWriter`; its Save to Files is
+**Share…**, the share sheet with `soor-words.hexwords` (`HexWordsWriter`; its Save to Files is
 where Android's Save to… goes), written atomically to a temporary folder that is deleted once
 sharing ends. The line under it then says what was exported and what was left out and why. It
 writes Custom vocabulary's terms, Word replacements and, with the switch on, the learned

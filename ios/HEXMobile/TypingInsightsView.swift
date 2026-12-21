@@ -37,8 +37,8 @@ struct TypingInsightsView: View {
 
             if !snapshot.dictationOutcomes.isEmpty {
                 section("Dictation") {
-                    row(String(localized: "Kept as is"), detail: share(of: .kept))
-                    row(String(localized: "Edited"), detail: share(of: .edited))
+                    row(String(localized: "Kept as is", bundle: InterfaceLanguage.bundle), detail: share(of: .kept))
+                    row(String(localized: "Edited", bundle: InterfaceLanguage.bundle), detail: share(of: .edited))
                 }
             }
 
@@ -53,8 +53,8 @@ struct TypingInsightsView: View {
                         } label: {
                             Text(
                                 showingAllFixes
-                                    ? String(localized: "Show fewer")
-                                    : String(localized: "Show all (\(allTypingFixes.count))")
+                                    ? String(localized: "Show fewer", bundle: InterfaceLanguage.bundle)
+                                    : String(localized: "Show all (\(allTypingFixes.count))", bundle: InterfaceLanguage.bundle)
                             )
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(HexTheme.textMuted)
@@ -112,14 +112,14 @@ struct TypingInsightsView: View {
 
     private var summary: String {
         if snapshot.isEmpty {
-            return String(localized: "Nothing learned yet")
+            return String(localized: "Nothing learned yet", bundle: InterfaceLanguage.bundle)
         }
         let taps = snapshot.tapCount
         let fixes = snapshot.corrections.filter(\.teaches).count
         let dictations = snapshot.dictationOutcomes.count
         return dictations == 1
-            ? String(localized: "\(taps) taps, \(fixes) typing fixes and 1 dictation learned")
-            : String(localized: "\(taps) taps, \(fixes) typing fixes and \(dictations) dictations learned")
+            ? String(localized: "\(taps) taps, \(fixes) typing fixes and 1 dictation learned", bundle: InterfaceLanguage.bundle)
+            : String(localized: "\(taps) taps, \(fixes) typing fixes and \(dictations) dictations learned", bundle: InterfaceLanguage.bundle)
     }
 
     /// Learned fixes, most used first; each can be switched off. With Learn each language
@@ -182,14 +182,14 @@ struct TypingInsightsView: View {
     /// "low and right": where taps land from the key's centre, empty when they're centred.
     private static func direction(low: Bool?, right: Bool?) -> String {
         switch (low, right) {
-        case (true?, true?): String(localized: "low and right")
-        case (true?, false?): String(localized: "low and left")
-        case (false?, true?): String(localized: "high and right")
-        case (false?, false?): String(localized: "high and left")
-        case (true?, nil): String(localized: "low")
-        case (false?, nil): String(localized: "high")
-        case (nil, true?): String(localized: "right")
-        case (nil, false?): String(localized: "left")
+        case (true?, true?): String(localized: "low and right", bundle: InterfaceLanguage.bundle)
+        case (true?, false?): String(localized: "low and left", bundle: InterfaceLanguage.bundle)
+        case (false?, true?): String(localized: "high and right", bundle: InterfaceLanguage.bundle)
+        case (false?, false?): String(localized: "high and left", bundle: InterfaceLanguage.bundle)
+        case (true?, nil): String(localized: "low", bundle: InterfaceLanguage.bundle)
+        case (false?, nil): String(localized: "high", bundle: InterfaceLanguage.bundle)
+        case (nil, true?): String(localized: "right", bundle: InterfaceLanguage.bundle)
+        case (nil, false?): String(localized: "left", bundle: InterfaceLanguage.bundle)
         case (nil, nil): ""
         }
     }
@@ -244,7 +244,7 @@ struct TypingInsightsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Edit \(fix.label)"))
+            .accessibilityLabel(String(localized: "Edit \(fix.label)", bundle: InterfaceLanguage.bundle))
             .accessibilityValue("\(fix.count)×")
 
             Button {
@@ -260,7 +260,7 @@ struct TypingInsightsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Remove \(fix.label)"))
+            .accessibilityLabel(String(localized: "Remove \(fix.label)", bundle: InterfaceLanguage.bundle))
         }
     }
 }
@@ -310,7 +310,7 @@ private struct TypingFixEditSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SettingsCard {
                         fieldRow(
-                            title: String(localized: "Typed"),
+                            title: String(localized: "Typed", bundle: InterfaceLanguage.bundle),
                             text: $typed,
                             field: .typed,
                             submitLabel: .next
@@ -319,7 +319,7 @@ private struct TypingFixEditSheet: View {
                         }
                         SettingsDivider()
                         fieldRow(
-                            title: String(localized: "Fixed to"),
+                            title: String(localized: "Fixed to", bundle: InterfaceLanguage.bundle),
                             text: $final,
                             field: .final,
                             submitLabel: .done
@@ -367,7 +367,6 @@ private struct TypingFixEditSheet: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .presentationBackground(HexTheme.bgDeep)
-        .preferredColorScheme(.dark)
         .onAppear {
             focusedField = .final
         }

@@ -115,9 +115,9 @@ extension FullKeyboardView {
     var modelNotice: KeyboardStripNotice? {
         guard showsModelNotice, !isDictating else { return nil }
         return KeyboardStripNotice(
-            title: String(localized: "New speech model"),
-            detail: String(localized: "Downloads in SOOR on Wi-Fi"),
-            button: String(localized: "Open SOOR"),
+            title: String(localized: "New speech model", bundle: InterfaceLanguage.bundle),
+            detail: String(localized: "Downloads in SOOR on Wi-Fi", bundle: InterfaceLanguage.bundle),
+            button: String(localized: "Open SOOR", bundle: InterfaceLanguage.bundle),
             dismissible: true
         )
     }

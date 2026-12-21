@@ -322,7 +322,7 @@ extension FullKeyboardEngineTests {
         XCTAssertTrue(hex.hitFrame.contains(overQ))
     }
 
-    /// Left: ✓ where the Hex key was, ✕ after it, then the Dot Scope well; Right mirrors it.
+    /// Done stays at the microphone position, with Cancel across the waveform.
     func testTheRecordingBarMirrorsWithTheHexKey() throws {
         for onLeft in [false, true] {
             let panel = HexKeyRecordingPanel(loudness: { -62 })
@@ -336,12 +336,16 @@ extension FullKeyboardEngineTests {
             if onLeft {
                 XCTAssertEqual(done.frame.minX, KeyboardMetrics.portrait.side, accuracy: 0.5)
                 XCTAssertLessThan(done.frame.maxX, cancel.frame.minX)
-                XCTAssertLessThan(cancel.frame.maxX, well.frame.minX)
+                XCTAssertLessThan(done.frame.maxX, well.frame.minX)
+                XCTAssertLessThan(well.frame.maxX, cancel.frame.minX)
             } else {
                 XCTAssertEqual(done.frame.maxX, 393 - KeyboardMetrics.portrait.side, accuracy: 0.5)
                 XCTAssertLessThan(cancel.frame.maxX, done.frame.minX)
-                XCTAssertLessThan(well.frame.maxX, cancel.frame.minX)
+                XCTAssertLessThan(cancel.frame.maxX, well.frame.minX)
+                XCTAssertLessThan(well.frame.maxX, done.frame.minX)
             }
+            XCTAssertEqual(well.frame.midX, panel.bounds.midX, accuracy: 0.5)
+            XCTAssertEqual(well.frame.width, (393 - 2 * KeyboardMetrics.portrait.side) * 0.69, accuracy: 1)
         }
     }
 
@@ -437,19 +441,20 @@ extension FullKeyboardEngineTests {
 
     /// The same through the view: the key plane lies over the strip and claims its lower half
     /// while you type, so the suggestions never see the touch.
-    func testTheKeysTakeTheStripsLowerHalfWhileTyping() {
+    func testTheKeysTakeTheStripsLowerHalfWhileTyping() throws {
         let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
         var clock: TimeInterval = 50
         view.engine.clock = { clock }
+        view.engine.language = .english
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         view.layoutIfNeeded()
         let layout = view.engine.layout
-        let e = layout.key(.character("e"))!
+        let e = try XCTUnwrap(layout.key(.character("e")))
         let aimedHigh = CGPoint(x: e.frame.midX, y: layout.stripFrame.maxY - 6)
         XCTAssertFalse(view.hitTest(aimedHigh, with: nil) === view.plane, "the strip's, before typing")
 
         for (id, letter) in ["t", "h"].enumerated() {
-            let key = layout.key(.character(letter))!
+            let key = try XCTUnwrap(layout.key(.character(letter)))
             let sample = TypingLogTouchSample(point: CGPoint(x: key.frame.midX, y: key.frame.midY), timestamp: 0)
             view.plane.began(id: id + 1, sample: sample)
             view.plane.ended(id: id + 1, sample: sample)
@@ -461,7 +466,7 @@ extension FullKeyboardEngineTests {
         view.plane.ended(id: 3, sample: sample)
         XCTAssertEqual(target.text, "the")
 
-        let p = layout.key(.character("p"))!
+        let p = try XCTUnwrap(layout.key(.character("p")))
         let overP = CGPoint(x: p.frame.midX, y: layout.stripBarFrame.maxY - 5)
         let hexCenter = CGPoint(x: view.hexKey.frame.midX, y: layout.metrics.stripTextCenter)
         XCTAssertTrue(view.hitTest(overP, with: nil) === view.plane, "mid-word high P tap routes through plane instead of SOOR")

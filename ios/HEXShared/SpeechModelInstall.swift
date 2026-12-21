@@ -36,21 +36,21 @@ nonisolated struct SpeechModelUnavailable: HexDescribedError, Equatable {
         let name = Self.interfaceName(language)
         switch reason {
         case .downloadFailed:
-            return String(localized: "\(name) speech didn't download. Check your connection.")
+            return String(localized: "\(name) speech didn't download. Check your connection.", bundle: InterfaceLanguage.bundle)
         case .notOnThisIPhone:
             guard let fallback else {
-                return String(localized: "\(name) isn't available for dictation on this iPhone yet.")
+                return String(localized: "\(name) isn't available for dictation on this iPhone yet.", bundle: InterfaceLanguage.bundle)
             }
             let other = Self.interfaceName(fallback)
             return automatic
-                ? String(localized: "\(name) isn't available on this iPhone yet. Using \(other).")
-                : String(localized: "\(name) isn't available on this iPhone yet. Try \(other).")
+                ? String(localized: "\(name) isn't available on this iPhone yet. Using \(other).", bundle: InterfaceLanguage.bundle)
+                : String(localized: "\(name) isn't available on this iPhone yet. Try \(other).", bundle: InterfaceLanguage.bundle)
         }
     }
 
     /// Beside Home's Use <language> button, which says the rest: without "Try English."
     var lineBesideOffer: String {
-        String(localized: "\(Self.interfaceName(language)) isn't available on this iPhone yet.")
+        String(localized: "\(Self.interfaceName(language)) isn't available on this iPhone yet.", bundle: InterfaceLanguage.bundle)
     }
 
     /// "Russian", "Norwegian Bokmål": the language alone, in Hex's interface language.
@@ -263,7 +263,7 @@ nonisolated enum SpeechModelInstall {
 /// doesn't count: a poll that comes back far later than asked restarts the wait.
 nonisolated enum StallWatch {
     struct Stalled: HexDescribedError {
-        var errorDescription: String? { String(localized: "The download stopped. Check your connection and try again.") }
+        var errorDescription: String? { String(localized: "The download stopped. Check your connection and try again.", bundle: InterfaceLanguage.bundle) }
     }
 
     /// How much later than asked a poll may come back before the wait counts as suspended.

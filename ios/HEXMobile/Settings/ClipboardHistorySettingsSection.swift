@@ -25,8 +25,8 @@ struct ClipboardHistorySettingsSection: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Clipboard history"),
-                detail: String(localized: "Keeps recent copies and dictations on this device. Hold Paste or tap the clipboard icon to open."),
+                title: String(localized: "Clipboard history", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Keeps recent copies and dictations on this device. Hold Paste or tap the clipboard icon to open.", bundle: InterfaceLanguage.bundle),
                 isOn: Binding(
                     get: { isEnabled },
                     set: { enabled in
@@ -53,7 +53,7 @@ struct ClipboardHistorySettingsSection: View {
 
     private var retentionRow: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SettingsAdaptiveRow(title: String(localized: "Keep clips for")) {
+            SettingsAdaptiveRow(title: String(localized: "Keep clips for", bundle: InterfaceLanguage.bundle)) {
                 Menu {
                     ForEach(ClipboardRetention.allCases, id: \.self) { option in
                         Button {
@@ -72,7 +72,7 @@ struct ClipboardHistorySettingsSection: View {
                 } label: {
                     SettingsMenuValue(value: retention.label)
                 }
-                .accessibilityLabel(String(localized: "Keep clips for"))
+                .accessibilityLabel(String(localized: "Keep clips for", bundle: InterfaceLanguage.bundle))
             }
             Text("Applies to unpinned clips. Pinned clips stay until you delete them.")
                 .font(.footnote)
@@ -107,7 +107,7 @@ struct ClipboardHistorySettingsSection: View {
             .frame(height: 28)
             .background(Color.white.opacity(0.09), in: Capsule())
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Open iOS Settings for paste access"))
+            .accessibilityLabel(String(localized: "Open iOS Settings for paste access", bundle: InterfaceLanguage.bundle))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -134,7 +134,7 @@ struct ClipboardHistorySettingsSection: View {
         }
         .buttonStyle(.plain)
         .disabled(counts.isEmpty)
-        .accessibilityLabel(String(localized: "Clear clipboard history"))
+        .accessibilityLabel(String(localized: "Clear clipboard history", bundle: InterfaceLanguage.bundle))
         .accessibilityValue(counts.summaryText)
         .confirmationDialog("Clear clipboard history?", isPresented: $confirmingClear, titleVisibility: .visible) {
             if counts.unpinnedClips > 0 {

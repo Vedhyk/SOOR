@@ -407,7 +407,7 @@ final class TypingLMDownload {
         if let free = freeBytesCheck(), free < TypingLMInstaller.freeSpaceNeeded {
             if !automatic {
                 let needed = KeyboardParakeetDownload.format(TypingLMInstaller.freeSpaceNeeded)
-                state = .failed(String(localized: "Free up \(needed) to download the typing model."))
+                state = .failed(String(localized: "Free up \(needed) to download the typing model.", bundle: InterfaceLanguage.bundle))
             }
             return
         }
@@ -460,11 +460,11 @@ final class TypingLMDownload {
     }
 
     private nonisolated static var downloadFailed: String {
-        String(localized: "The typing model didn't download. Check your connection and try again.")
+        String(localized: "The typing model didn't download. Check your connection and try again.", bundle: InterfaceLanguage.bundle)
     }
 
     private nonisolated static var prepareFailed: String {
-        String(localized: "The typing model couldn't be prepared. Try again.")
+        String(localized: "The typing model couldn't be prepared. Try again.", bundle: InterfaceLanguage.bundle)
     }
 
     private func show(_ next: State, generation: Int) {
@@ -587,18 +587,18 @@ struct SmartContextStatus: View {
         installedBytes: Int64?,
         downloadBytes: Int64 = TypingLMModelStore.release.bytes
     ) -> String {
-        guard eligible else { return String(localized: "Needs an iPhone with 6 GB of memory") }
+        guard eligible else { return String(localized: "Needs an iPhone with 6 GB of memory", bundle: InterfaceLanguage.bundle) }
         switch state {
         case .downloading:
-            return String(localized: "Downloading…")
+            return String(localized: "Downloading…", bundle: InterfaceLanguage.bundle)
         case .preparing:
-            return String(localized: "Preparing model…")
+            return String(localized: "Preparing model…", bundle: InterfaceLanguage.bundle)
         case .failed(let message):
             return message
         case .idle:
             // What it takes on the iPhone is on the Remove button beside it.
-            if installedBytes != nil { return String(localized: "Ready") }
-            return String(localized: "Not downloaded · \(KeyboardParakeetDownload.wholeMegabytes(downloadBytes))")
+            if installedBytes != nil { return String(localized: "Ready", bundle: InterfaceLanguage.bundle) }
+            return String(localized: "Not downloaded · \(KeyboardParakeetDownload.wholeMegabytes(downloadBytes))", bundle: InterfaceLanguage.bundle)
         }
     }
 }

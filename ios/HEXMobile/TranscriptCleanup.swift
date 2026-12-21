@@ -39,11 +39,11 @@ nonisolated enum AppleIntelligenceCleanupAvailability: Equatable, Sendable {
     var reason: String? {
         switch self {
         case .available: nil
-        case .requiresIOS26: String(localized: "Requires iOS 26")
-        case .deviceNotEligible: String(localized: "Not available on this iPhone")
-        case .appleIntelligenceOff: String(localized: "Turn on Apple Intelligence in Settings")
-        case .modelNotReady: String(localized: "Apple Intelligence is getting ready")
-        case .unavailable: String(localized: "Apple Intelligence is unavailable")
+        case .requiresIOS26: String(localized: "Requires iOS 26", bundle: InterfaceLanguage.bundle)
+        case .deviceNotEligible: String(localized: "Not available on this iPhone", bundle: InterfaceLanguage.bundle)
+        case .appleIntelligenceOff: String(localized: "Turn on Apple Intelligence in Settings", bundle: InterfaceLanguage.bundle)
+        case .modelNotReady: String(localized: "Apple Intelligence is getting ready", bundle: InterfaceLanguage.bundle)
+        case .unavailable: String(localized: "Apple Intelligence is unavailable", bundle: InterfaceLanguage.bundle)
         }
     }
 }

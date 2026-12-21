@@ -1245,7 +1245,7 @@ pub(super) fn shell_word(path: &str) -> String {
     }
 }
 
-/// Formats an executable path for invoking `hex` with arguments in a shell:
+/// Formats an executable path for invoking `soor` with arguments in a shell:
 /// POSIX single-quoting on Unix, and PowerShell's call operator `& '...'` on
 /// Windows when the path needs quoting (paths with only ASCII alphanumerics
 /// and `\ / . _ - : + @ %` run unquoted in both PowerShell and cmd.exe).
@@ -1264,11 +1264,11 @@ pub(super) fn command_for_path(path: &str, windows: bool) -> String {
     }
 }
 
-/// This SOOR's executable, to run its `hex meetings` commands.
+/// This SOOR's executable, to run its `soor meetings` commands.
 pub(super) fn hex_command() -> String {
     std::env::current_exe()
         .map(|path| command_for_path(&path.to_string_lossy(), cfg!(target_os = "windows")))
-        .unwrap_or_else(|_| "hex".to_owned())
+        .unwrap_or_else(|_| "soor".to_owned())
 }
 
 /// Tells a coding agent how to read meeting `id` with this SOOR executable.
@@ -1280,7 +1280,7 @@ pub(in crate::rune_ui) fn meeting_agent_prompt(
     agent_prompt(&hex_command(), id, title, recording)
 }
 
-/// Tells a coding agent how to read meeting `id` with `hex meetings`.
+/// Tells a coding agent how to read meeting `id` with `soor meetings`.
 /// `recording` is how far its transcript reaches while it still records.
 pub(super) fn agent_prompt(hex: &str, id: &str, title: &str, recording: Option<u64>) -> String {
     let id = shell_word(id);

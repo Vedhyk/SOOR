@@ -47,26 +47,26 @@ struct HexWordsReviewSheet: View {
     }
 
     private var title: String {
-        if let added, !undone, added.summary.changesAnything { return String(localized: "Words added") }
-        return String(localized: "Words from a file")
+        if let added, !undone, added.summary.changesAnything { return String(localized: "Words added", bundle: InterfaceLanguage.bundle) }
+        return String(localized: "Words from a file", bundle: InterfaceLanguage.bundle)
     }
 
     @ViewBuilder
     private var content: some View {
         switch result {
         case nil:
-            paragraph(String(localized: "SOOR couldn’t open that file."))
-            buttons(primary: String(localized: "Done")) { dismiss() }
+            paragraph(String(localized: "SOOR couldn’t open that file.", bundle: InterfaceLanguage.bundle))
+            buttons(primary: String(localized: "Done", bundle: InterfaceLanguage.bundle)) { dismiss() }
         case .refused(let reason):
             paragraph(Self.sentence(for: reason))
-            buttons(primary: String(localized: "Done")) { dismiss() }
+            buttons(primary: String(localized: "Done", bundle: InterfaceLanguage.bundle)) { dismiss() }
         case .read(let file):
             if undone {
-                paragraph(String(localized: "Your lists are back as they were."))
-                buttons(primary: String(localized: "Done")) { dismiss() }
+                paragraph(String(localized: "Your lists are back as they were.", bundle: InterfaceLanguage.bundle))
+                buttons(primary: String(localized: "Done", bundle: InterfaceLanguage.bundle)) { dismiss() }
             } else if let added {
                 paragraph(Self.confirmation(added.summary))
-                buttons(primary: String(localized: "Done"), { dismiss() }, secondary: String(localized: "Undo")) {
+                buttons(primary: String(localized: "Done", bundle: InterfaceLanguage.bundle), { dismiss() }, secondary: String(localized: "Undo", bundle: InterfaceLanguage.bundle)) {
                     undone = HexWordsImport().undo()
                     NotificationCenter.default.post(name: .hexWordsListsDidChange, object: nil)
                 }
@@ -108,16 +108,16 @@ struct HexWordsReviewSheet: View {
         let claim = [file.madeByApp, file.madeByVersion].compactMap { $0 }.joined(separator: " ")
 
         if !claim.isEmpty {
-            note(String(localized: "Made by \(HexWordsText.display(claim)), as the file says"))
+            note(String(localized: "Made by \(HexWordsText.display(claim)), as the file says", bundle: InterfaceLanguage.bundle))
         }
         if file.isNewerVersion {
-            note(String(localized: "Made by a newer SOOR. Anything this version doesn’t know is left out."))
+            note(String(localized: "Made by a newer SOOR. Anything this version doesn’t know is left out.", bundle: InterfaceLanguage.bundle))
         }
         if !customVocabularyWasOn {
             SettingsCard {
                 SettingsToggleRow(
-                    title: String(localized: "Turn on Custom vocabulary"),
-                    detail: String(localized: "Off, the words are added but SOOR doesn’t use them until you turn it on."),
+                    title: String(localized: "Turn on Custom vocabulary", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Off, the words are added but SOOR doesn’t use them until you turn it on.", bundle: InterfaceLanguage.bundle),
                     isOn: $turnsOnVocabulary
                 )
             }
@@ -125,7 +125,7 @@ struct HexWordsReviewSheet: View {
         if !file.vocabulary.isEmpty {
             SettingsCard {
                 SettingsToggleRow(
-                    title: String(localized: "Vocabulary"),
+                    title: String(localized: "Vocabulary", bundle: InterfaceLanguage.bundle),
                     detail: Self.counts(new: summary.addedTerms, there: summary.alreadyHaveTerms, clashes: 0),
                     isOn: $parts.vocabulary
                 )
@@ -137,7 +137,7 @@ struct HexWordsReviewSheet: View {
         if !file.replacements.isEmpty || file.vocabulary.contains(where: { !$0.soundsLike.isEmpty }) {
             SettingsCard {
                 SettingsToggleRow(
-                    title: String(localized: "Word replacements"),
+                    title: String(localized: "Word replacements", bundle: InterfaceLanguage.bundle),
                     detail: Self.counts(new: summary.addedReplacements, there: summary.alreadyHaveReplacements, clashes: whole.clashes.count),
                     isOn: $parts.replacements
                 )
@@ -153,7 +153,7 @@ struct HexWordsReviewSheet: View {
             }
         }
         if !merged.notApplied.isEmpty {
-            section(String(localized: "Not usable on this iPhone")) {
+            section(String(localized: "Not usable on this iPhone", bundle: InterfaceLanguage.bundle)) {
                 let groups = HexWordsNotAppliedReason.allCases.compactMap { reason -> (HexWordsNotAppliedReason, [HexWordsNotApplied])? in
                     let items = merged.notApplied.filter { $0.reason == reason }
                     return items.isEmpty ? nil : (reason, items)
@@ -168,18 +168,18 @@ struct HexWordsReviewSheet: View {
             }
         }
         if !file.skipped.isEmpty {
-            section(String(localized: "Skipped in the file")) {
+            section(String(localized: "Skipped in the file", bundle: InterfaceLanguage.bundle)) {
                 let groups = HexWordsSkipReason.allCases.compactMap { reason -> (HexWordsSkipReason, Int)? in
                     let count = file.skipped.filter { $0.reason == reason }.count
                     return count == 0 ? nil : (reason, count)
                 }
                 ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
                     if index > 0 { SettingsDivider() }
-                    line(String(localized: "\(group.1) skipped: \(Self.skipped(group.0))"))
+                    line(String(localized: "\(group.1) skipped: \(Self.skipped(group.0))", bundle: InterfaceLanguage.bundle))
                 }
             }
         }
-        buttons(primary: String(localized: "Add"), { add(file) }, secondary: String(localized: "Cancel")) { dismiss() }
+        buttons(primary: String(localized: "Add", bundle: InterfaceLanguage.bundle), { add(file) }, secondary: String(localized: "Cancel", bundle: InterfaceLanguage.bundle)) { dismiss() }
     }
 
     private func note(_ text: String) -> some View {
@@ -214,7 +214,7 @@ struct HexWordsReviewSheet: View {
         }
         if items.count > Self.shownRows {
             SettingsDivider()
-            line(String(localized: "and \(items.count - Self.shownRows) more"), muted: true)
+            line(String(localized: "and \(items.count - Self.shownRows) more", bundle: InterfaceLanguage.bundle), muted: true)
         }
     }
 
@@ -234,11 +234,11 @@ struct HexWordsReviewSheet: View {
                 .font(.body.weight(.medium))
                 .foregroundStyle(HexTheme.textBase)
                 .lineLimit(2)
-            Text(verbatim: String(localized: "Yours: \(HexWordsText.display(clash.yours))"))
+            Text(verbatim: String(localized: "Yours: \(HexWordsText.display(clash.yours))", bundle: InterfaceLanguage.bundle))
                 .font(.subheadline)
                 .foregroundStyle(HexTheme.textMuted)
                 .lineLimit(3)
-            Text(verbatim: String(localized: "This file: \(HexWordsText.display(clash.theirs))"))
+            Text(verbatim: String(localized: "This file: \(HexWordsText.display(clash.theirs))", bundle: InterfaceLanguage.bundle))
                 .font(.subheadline)
                 .foregroundStyle(HexTheme.textMuted)
                 .lineLimit(3)
@@ -285,14 +285,14 @@ struct HexWordsReviewSheet: View {
     // MARK: Words
 
     static func counts(new: Int, there: Int, clashes: Int) -> String {
-        var pieces = [String(localized: "\(new) new")]
-        if there > 0 { pieces.append(String(localized: "\(there) already there")) }
-        if clashes > 0 { pieces.append(String(localized: "\(clashes) different from yours")) }
+        var pieces = [String(localized: "\(new) new", bundle: InterfaceLanguage.bundle)]
+        if there > 0 { pieces.append(String(localized: "\(there) already there", bundle: InterfaceLanguage.bundle)) }
+        if clashes > 0 { pieces.append(String(localized: "\(clashes) different from yours", bundle: InterfaceLanguage.bundle)) }
         return pieces.joined(separator: " · ")
     }
 
-    static func terms(_ count: Int) -> String { String(localized: "\(count) terms") }
-    static func replacements(_ count: Int) -> String { String(localized: "\(count) replacements") }
+    static func terms(_ count: Int) -> String { String(localized: "\(count) terms", bundle: InterfaceLanguage.bundle) }
+    static func replacements(_ count: Int) -> String { String(localized: "\(count) replacements", bundle: InterfaceLanguage.bundle) }
 
     /// One line: "Added 2 terms and 2 replacements · 1 already there · kept yours for 1".
     static func confirmation(_ summary: HexWordsSummary) -> String {
@@ -300,65 +300,65 @@ struct HexWordsReviewSheet: View {
         let replacements = summary.addedReplacements > 0 ? replacements(summary.addedReplacements) : nil
         var pieces: [String] = []
         if let terms, let replacements {
-            pieces.append(String(localized: "Added \(terms) and \(replacements)"))
+            pieces.append(String(localized: "Added \(terms) and \(replacements)", bundle: InterfaceLanguage.bundle))
         } else if let one = terms ?? replacements {
-            pieces.append(String(localized: "Added \(one)"))
+            pieces.append(String(localized: "Added \(one)", bundle: InterfaceLanguage.bundle))
         } else if summary.changedReplacements == 0 {
-            pieces.append(String(localized: "No new words in that file"))
+            pieces.append(String(localized: "No new words in that file", bundle: InterfaceLanguage.bundle))
         }
         let there = summary.alreadyHaveTerms + summary.alreadyHaveReplacements
-        if there > 0 { pieces.append(String(localized: "\(there) already there")) }
-        if summary.keptYours > 0 { pieces.append(String(localized: "kept yours for \(summary.keptYours)")) }
-        if summary.changedReplacements > 0 { pieces.append(String(localized: "used the file’s for \(summary.changedReplacements)")) }
+        if there > 0 { pieces.append(String(localized: "\(there) already there", bundle: InterfaceLanguage.bundle)) }
+        if summary.keptYours > 0 { pieces.append(String(localized: "kept yours for \(summary.keptYours)", bundle: InterfaceLanguage.bundle)) }
+        if summary.changedReplacements > 0 { pieces.append(String(localized: "used the file’s for \(summary.changedReplacements)", bundle: InterfaceLanguage.bundle)) }
         return pieces.joined(separator: " · ")
     }
 
     static func sentence(for refusal: HexWordsRefusal) -> String {
         switch refusal {
-        case .tooLarge: String(localized: "SOOR didn’t open this file: it’s larger than 8 MB.")
-        case .notUTF8: String(localized: "SOOR didn’t open this file: it isn’t text SOOR can read.")
-        case .empty: String(localized: "SOOR didn’t open this file: it’s empty.")
-        case .tooDeep: String(localized: "SOOR didn’t open this file: it’s nested too deeply to be a words file.")
-        case .duplicateKey: String(localized: "SOOR didn’t open this file: it names the same field twice.")
-        case .notJSON: String(localized: "SOOR didn’t open this file: it’s damaged or isn’t a words file.")
-        case .notAnObject, .notHexWords: String(localized: "SOOR didn’t open this file: it isn’t a SOOR words file.")
-        case .badVersion: String(localized: "SOOR didn’t open this file: its version isn’t one SOOR understands.")
+        case .tooLarge: String(localized: "SOOR didn’t open this file: it’s larger than 8 MB.", bundle: InterfaceLanguage.bundle)
+        case .notUTF8: String(localized: "SOOR didn’t open this file: it isn’t text SOOR can read.", bundle: InterfaceLanguage.bundle)
+        case .empty: String(localized: "SOOR didn’t open this file: it’s empty.", bundle: InterfaceLanguage.bundle)
+        case .tooDeep: String(localized: "SOOR didn’t open this file: it’s nested too deeply to be a words file.", bundle: InterfaceLanguage.bundle)
+        case .duplicateKey: String(localized: "SOOR didn’t open this file: it names the same field twice.", bundle: InterfaceLanguage.bundle)
+        case .notJSON: String(localized: "SOOR didn’t open this file: it’s damaged or isn’t a words file.", bundle: InterfaceLanguage.bundle)
+        case .notAnObject, .notHexWords: String(localized: "SOOR didn’t open this file: it isn’t a SOOR words file.", bundle: InterfaceLanguage.bundle)
+        case .badVersion: String(localized: "SOOR didn’t open this file: its version isn’t one SOOR understands.", bundle: InterfaceLanguage.bundle)
         }
     }
 
     static func notUsable(_ reason: HexWordsNotAppliedReason, count: Int, examples: String) -> String {
         switch reason {
         case .tooShortForThisDevice:
-            String(localized: "\(count) terms have fewer than 2 letters or digits, too short for this iPhone: \(examples)")
+            String(localized: "\(count) terms have fewer than 2 letters or digits, too short for this iPhone: \(examples)", bundle: InterfaceLanguage.bundle)
         case .overDeviceLimit:
-            String(localized: "\(count) didn’t fit, as this iPhone keeps up to 100 terms and 1,000 replacements: \(examples)")
+            String(localized: "\(count) didn’t fit, as this iPhone keeps up to 100 terms and 1,000 replacements: \(examples)", bundle: InterfaceLanguage.bundle)
         case .deletionNotSupported:
-            String(localized: "\(count) replacements write nothing, or only spaces or line breaks, which this iPhone can't do yet: \(examples)")
+            String(localized: "\(count) replacements write nothing, or only spaces or line breaks, which this iPhone can't do yet: \(examples)", bundle: InterfaceLanguage.bundle)
         case .duplicate:
-            String(localized: "\(count) spellings repeat words the file already replaces, so the first one is used: \(examples)")
+            String(localized: "\(count) spellings repeat words the file already replaces, so the first one is used: \(examples)", bundle: InterfaceLanguage.bundle)
         }
     }
 
     static func skipped(_ reason: HexWordsSkipReason) -> String {
         switch reason {
-        case .badPart: String(localized: "a part that isn’t a list")
-        case .badEntry: String(localized: "entries of the wrong shape")
-        case .badField: String(localized: "fields of the wrong shape")
-        case .unknownField: String(localized: "fields this SOOR doesn’t know")
-        case .hiddenCharacters: String(localized: "hidden characters")
-        case .noLetters: String(localized: "no letters or digits")
-        case .tooLong: String(localized: "longer than the limit")
-        case .tooManyWords: String(localized: "more than 8 words")
-        case .duplicate: String(localized: "already in the file")
-        case .sameAsTerm: String(localized: "a spelling the same as its term")
-        case .overLimit: String(localized: "past the file’s limit")
+        case .badPart: String(localized: "a part that isn’t a list", bundle: InterfaceLanguage.bundle)
+        case .badEntry: String(localized: "entries of the wrong shape", bundle: InterfaceLanguage.bundle)
+        case .badField: String(localized: "fields of the wrong shape", bundle: InterfaceLanguage.bundle)
+        case .unknownField: String(localized: "fields this SOOR doesn’t know", bundle: InterfaceLanguage.bundle)
+        case .hiddenCharacters: String(localized: "hidden characters", bundle: InterfaceLanguage.bundle)
+        case .noLetters: String(localized: "no letters or digits", bundle: InterfaceLanguage.bundle)
+        case .tooLong: String(localized: "longer than the limit", bundle: InterfaceLanguage.bundle)
+        case .tooManyWords: String(localized: "more than 8 words", bundle: InterfaceLanguage.bundle)
+        case .duplicate: String(localized: "already in the file", bundle: InterfaceLanguage.bundle)
+        case .sameAsTerm: String(localized: "a spelling the same as its term", bundle: InterfaceLanguage.bundle)
+        case .overLimit: String(localized: "past the file’s limit", bundle: InterfaceLanguage.bundle)
         }
     }
 }
 
 private extension Bool {
     var clashChoice: String {
-        self ? String(localized: "Use this one") : String(localized: "Keep mine")
+        self ? String(localized: "Use this one", bundle: InterfaceLanguage.bundle) : String(localized: "Keep mine", bundle: InterfaceLanguage.bundle)
     }
 }
 

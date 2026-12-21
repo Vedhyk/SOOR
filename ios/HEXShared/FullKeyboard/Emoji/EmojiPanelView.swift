@@ -54,7 +54,7 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
             guard returnsToBar != oldValue else { return }
             lettersKey.title = returnsToBar ? nil : lettersTitle
             lettersKey.symbol = returnsToBar ? "chevron.left" : nil
-            lettersKey.accessibilityLabel = returnsToBar ? String(localized: "Back") : String(localized: "Letters")
+            lettersKey.accessibilityLabel = returnsToBar ? String(localized: "Back", bundle: InterfaceLanguage.bundle) : String(localized: "Letters", bundle: InterfaceLanguage.bundle)
         }
     }
     var onSearch: (() -> Void)?
@@ -113,7 +113,7 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
         self.library = library
         self.usage = usage
         grid = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewFlowLayout())
-        categoryBar = EmojiCategoryBar(items: [("clock", String(localized: "Frequently used"))] + EmojiCategory.allCases.map { ($0.symbol, $0.title) })
+        categoryBar = EmojiCategoryBar(items: [("clock", String(localized: "Frequently used", bundle: InterfaceLanguage.bundle))] + EmojiCategory.allCases.map { ($0.symbol, $0.title) })
         super.init(frame: .zero)
         // Clear to the eye, but every point of the panel takes touches (`keyboardTouchFill`).
         backgroundColor = .keyboardTouchFill
@@ -123,7 +123,7 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
             UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)),
             for: .normal
         )
-        searchButton.accessibilityLabel = String(localized: "Search emoji")
+        searchButton.accessibilityLabel = String(localized: "Search emoji", bundle: InterfaceLanguage.bundle)
         searchButton.layer.cornerCurve = .continuous
         searchButton.addTarget(self, action: #selector(searchTapped), for: .touchUpInside)
         addSubview(searchButton)
@@ -163,7 +163,7 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
         lettersKey.isPrimary = true
         lettersKey.drawsLikeKeys = true
         lettersKey.isPlain = true
-        lettersKey.accessibilityLabel = String(localized: "Letters")
+        lettersKey.accessibilityLabel = String(localized: "Letters", bundle: InterfaceLanguage.bundle)
         lettersKey.addTarget(self, action: #selector(lettersTapped), for: .touchUpInside)
         addSubview(lettersKey)
 
@@ -171,7 +171,7 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
         deleteKey.isPrimary = true
         deleteKey.drawsLikeKeys = true
         deleteKey.isPlain = true
-        deleteKey.accessibilityLabel = String(localized: "Delete")
+        deleteKey.accessibilityLabel = String(localized: "Delete", bundle: InterfaceLanguage.bundle)
         deleteKey.addTarget(self, action: #selector(deleteDown), for: .touchDown)
         deleteKey.addTarget(self, action: #selector(deleteUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         addSubview(deleteKey)
@@ -230,9 +230,9 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
         suggestionRow.setItems(suggestions.map { (display(for: $0), library.name(of: $0)) })
         var sections: [Section] = []
         if !pinned.isEmpty {
-            sections.append(Section(title: String(localized: "Favourites"), symbol: "star", entries: pinned))
+            sections.append(Section(title: String(localized: "Favourites", bundle: InterfaceLanguage.bundle), symbol: "star", entries: pinned))
         }
-        sections.append(Section(title: String(localized: "Frequently used"), symbol: "clock", entries: frequent))
+        sections.append(Section(title: String(localized: "Frequently used", bundle: InterfaceLanguage.bundle), symbol: "clock", entries: frequent))
         var byCategory = Array(repeating: [Int](), count: EmojiCategory.allCases.count)
         for (index, entry) in library.entries.enumerated() {
             byCategory[entry.category.rawValue].append(index)
@@ -748,8 +748,8 @@ extension EmojiPanelView: UIContextMenuInteractionDelegate {
         let pinned = usage.isPinned(item.emoji)
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             let title = pinned
-                ? String(localized: "Remove from Favourites")
-                : String(localized: "Add to Favourites")
+                ? String(localized: "Remove from Favourites", bundle: InterfaceLanguage.bundle)
+                : String(localized: "Add to Favourites", bundle: InterfaceLanguage.bundle)
             let action = UIAction(title: title, image: UIImage(systemName: pinned ? "star.slash" : "star")) { _ in
                 MainActor.assumeIsolated { self?.setPinned(!pinned, entry: entry) }
             }

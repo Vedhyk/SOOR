@@ -47,7 +47,7 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("Dictate from menu bar", "Diktálás a menüsorból"),
     (
         "Add Start Dictation to the menu bar, for when the shortcut doesn't reach SOOR",
-        "Diktálás indítása elem a menüsorban arra az esetre, ha a billentyűparancs nem jut el a Hexhez",
+        "Diktálás indítása elem a menüsorban arra az esetre, ha a billentyűparancs nem jut el a SOOR alkalmazáshoz",
     ),
     ("Start dictation", "Diktálás indítása"),
     ("Stop dictation", "Diktálás leállítása"),

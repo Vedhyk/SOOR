@@ -246,6 +246,6 @@ struct TranslateDictationRow: View {
     }
 
     private func name(of language: Locale.Language) -> String {
-        Locale.current.localizedString(forIdentifier: language.minimalIdentifier) ?? language.minimalIdentifier
+        Locale.hexInterface.localizedString(forIdentifier: language.minimalIdentifier) ?? language.minimalIdentifier
     }
 }

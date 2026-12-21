@@ -362,38 +362,38 @@ final class ParakeetUltraDownload {
 
     nonisolated static func message(for error: Error) -> String {
         if isOutOfSpace(error) {
-            return String(localized: "The multilingual model needs \(ParakeetUltraTranscriber.downloadSize) of free space. Free some up, then try again.")
+            return String(localized: "The multilingual model needs \(ParakeetUltraTranscriber.downloadSize) of free space. Free some up, then try again.", bundle: InterfaceLanguage.bundle)
         }
         if error is StallWatch.Stalled || error is URLError {
-            return String(localized: "The multilingual model's download stopped. Check your connection and try again.")
+            return String(localized: "The multilingual model's download stopped. Check your connection and try again.", bundle: InterfaceLanguage.bundle)
         }
         if let downloadError = error as? DownloadError {
             switch downloadError {
             case .stalled:
-                return String(localized: "The multilingual model's download stopped. Check your connection and try again.")
+                return String(localized: "The multilingual model's download stopped. Check your connection and try again.", bundle: InterfaceLanguage.bundle)
             case .rateLimited(429, _):
-                return String(localized: "Hugging Face is limiting downloads right now. Try again in a few minutes.")
+                return String(localized: "Hugging Face is limiting downloads right now. Try again in a few minutes.", bundle: InterfaceLanguage.bundle)
             case .rateLimited(let status, _):
-                return String(localized: "The multilingual model didn't download (error \(status)). Try again later.")
+                return String(localized: "The multilingual model didn't download (error \(status)). Try again later.", bundle: InterfaceLanguage.bundle)
             case .downloadFailed(_, let underlying):
                 if underlying is URLError {
-                    return String(localized: "The multilingual model's download stopped. Check your connection and try again.")
+                    return String(localized: "The multilingual model's download stopped. Check your connection and try again.", bundle: InterfaceLanguage.bundle)
                 }
                 let ns = underlying as NSError
                 if ns.domain == "HTTP" {
                     if ns.code == 429 {
-                        return String(localized: "Hugging Face is limiting downloads right now. Try again in a few minutes.")
+                        return String(localized: "Hugging Face is limiting downloads right now. Try again in a few minutes.", bundle: InterfaceLanguage.bundle)
                     }
-                    return String(localized: "The multilingual model didn't download (error \(ns.code)). Try again later.")
+                    return String(localized: "The multilingual model didn't download (error \(ns.code)). Try again later.", bundle: InterfaceLanguage.bundle)
                 }
-                return String(localized: "The multilingual model didn't download. Try again.")
+                return String(localized: "The multilingual model didn't download. Try again.", bundle: InterfaceLanguage.bundle)
             case .invalidArtifact, .htmlErrorResponse:
-                return String(localized: "Part of the multilingual model arrived damaged. Try again.")
+                return String(localized: "Part of the multilingual model arrived damaged. Try again.", bundle: InterfaceLanguage.bundle)
             case .invalidResponse, .modelNotFound, .networkDisabled, .modelMissing:
-                return String(localized: "The multilingual model didn't download. Try again.")
+                return String(localized: "The multilingual model didn't download. Try again.", bundle: InterfaceLanguage.bundle)
             }
         }
-        return String(localized: "The multilingual model didn't download. Try again.")
+        return String(localized: "The multilingual model didn't download. Try again.", bundle: InterfaceLanguage.bundle)
     }
 
     /// What Hex says about it, or nil while there's nothing to say.
@@ -402,17 +402,17 @@ final class ParakeetUltraDownload {
         case .idle:
             nil
         case .downloading(let bytes):
-            String(localized: "Downloading the multilingual model: \(Self.size(bytes)) of \(Self.size(total))")
+            String(localized: "Downloading the multilingual model: \(Self.size(bytes)) of \(Self.size(total))", bundle: InterfaceLanguage.bundle)
         case .waiting(_, let seconds?):
-            String(localized: "The multilingual model's download stopped. Trying again in \(seconds) s.")
+            String(localized: "The multilingual model's download stopped. Trying again in \(seconds) s.", bundle: InterfaceLanguage.bundle)
         case .waiting(_, nil):
-            String(localized: "The multilingual model's download resumes when you open SOOR.")
+            String(localized: "The multilingual model's download resumes when you open SOOR.", bundle: InterfaceLanguage.bundle)
         case .loading:
-            String(localized: "Getting the multilingual model ready")
+            String(localized: "Getting the multilingual model ready", bundle: InterfaceLanguage.bundle)
         case .failed(let message):
             message
         case .waitingForWiFi:
-            String(localized: "Downloads on Wi-Fi.")
+            String(localized: "Downloads on Wi-Fi.", bundle: InterfaceLanguage.bundle)
         }
     }
 

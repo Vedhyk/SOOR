@@ -333,13 +333,13 @@
     <string name="words_file">词汇文件</string>
     <string name="words_file_detail">打开、分享或保存你的词汇</string>
     <string name="words_open">打开词汇文件…</string>
-    <string name="words_open_detail">先查看 .hexwords 文件会添加什么，确认后才会更改</string>
+    <string name="words_open_detail">先查看要添加的词汇和替换规则，确认后才会更改</string>
     <string name="words_export">导出</string>
     <string name="words_include_learned">包含 SOOR 学到的修正</string>
     <string name="words_include_learned_detail">加入正在使用的学到的修正，并标注为学到的</string>
     <string name="words_share">分享…</string>
     <string name="words_save">保存到…</string>
-    <string name="words_export_detail">将你的自定词汇和词语替换导出为 hex-words.hexwords，Mac、PC、iPhone 或 Android 手机上的 SOOR 都能打开。</string>
+    <string name="words_export_detail">将你的自定词汇和词语替换导出为文件，Mac、PC、iPhone 或 Android 手机上的 SOOR 都能打开。</string>
     <string name="words_exported">已导出 %1$s 和 %2$s。</string>
     <string name="words_left_out">未导出 %1$d 项：%2$s。</string>
     <string name="words_export_failed">SOOR 无法写入该文件。</string>

@@ -859,7 +859,7 @@ test("the built page adds the crawlable section, title, and structured data", ()
   expect(built).toContain(`<title>${ANNOTATE_TITLE}</title>`)
   expect(built).toContain(ANNOTATE_DESCRIPTION.slice(0, 40))
   expect(built.indexOf('<section class="mx"')).toBeLessThan(built.indexOf('<footer class="site-footer">'))
-  for (const phrase of ["How SOOR Annotate works", "Which session gets it?", "Save a rule", "on your computer", "Page URL", "Desktop app", "Terminal folder", ".hexannotation", "summary.md", "contact-sheet.webp", "annotation.json", "Does SOOR send it automatically?", "Claude Code, Codex or Pi", "hex annotate inspect"]) {
+  for (const phrase of ["How SOOR Annotate works", "Which session gets it?", "Save a rule", "on your computer", "Page URL", "Desktop app", "Terminal folder", ".hexannotation", "summary.md", "contact-sheet.webp", "annotation.json", "Does SOOR send it automatically?", "Claude Code, Codex or Pi", "soor annotate inspect"]) {
     expect(built).toContain(phrase)
   }
   expect(built).toContain('aria-label="Operating system"')
@@ -904,7 +904,7 @@ test("the agent docs name the real capture files, timing, and send paths", () =>
   expect(index).toContain("send the capture to OpenCode or paste it into Claude Code, Codex, or Pi")
   expect(index).not.toContain("SOOR sends the capture to OpenCode, Claude Code, Codex, or Pi")
   const skill = read("./public/skill.md")
-  expect(skill).toContain("Run `hex annotate list` for the newest captures first.")
+  expect(skill).toContain("Run `soor annotate list` for the newest captures first.")
   const gated = skill.slice(skill.indexOf("With Labs › Agent tools for captures on"), skill.indexOf("The capture is the bug report"))
-  expect(gated).not.toContain("hex annotate list")
+  expect(gated).not.toContain("soor annotate list")
 })

@@ -16,7 +16,7 @@ extension DictationController {
 
         let currentTime = now()
         if request.isHandoffExpired(at: currentTime) {
-            handoffNotice = String(localized: "Timed out")
+            handoffNotice = String(localized: "Timed out", bundle: InterfaceLanguage.bundle)
             pendingHandoff = PendingKeyboardHandoff(
                 jobID: nil,
                 style: style,
@@ -57,7 +57,7 @@ extension DictationController {
         guard let handoff = pendingHandoff else { return }
 
         if now() - handoff.requestedAt > KeyboardLaunchRequest.handoffWindow {
-            handoffNotice = String(localized: "Timed out")
+            handoffNotice = String(localized: "Timed out", bundle: InterfaceLanguage.bundle)
             pendingHandoff = PendingKeyboardHandoff(
                 jobID: nil,
                 style: handoff.style,
@@ -115,7 +115,7 @@ extension DictationController {
                 // Cancel went unread and the recording ran to its 60 s limit.
                 startKeyboardSessionLoop()
             } else {
-                handoffNotice = String(localized: "Timed out")
+                handoffNotice = String(localized: "Timed out", bundle: InterfaceLanguage.bundle)
             }
             return
         }
@@ -132,7 +132,7 @@ extension DictationController {
                     )
                     return
                 } else {
-                    handoffNotice = String(localized: "Timed out")
+                    handoffNotice = String(localized: "Timed out", bundle: InterfaceLanguage.bundle)
                 }
             }
             return
@@ -150,7 +150,7 @@ extension DictationController {
                 self.pendingHandoff = nil
                 transition(capture: .failed(
                     message: TimedMessage(
-                        text: String(localized: "Allow microphone access in Settings to dictate."),
+                        text: String(localized: "Allow microphone access in Settings to dictate.", bundle: InterfaceLanguage.bundle),
                         at: now()
                     ),
                     retryableWithModelReady: false
@@ -175,7 +175,7 @@ extension DictationController {
             }
 
             if let jobID = handoff?.jobID, !jobID.isEmpty {
-                self.handoffNotice = String(localized: "Timed out")
+                self.handoffNotice = String(localized: "Timed out", bundle: InterfaceLanguage.bundle)
             }
 
             do {

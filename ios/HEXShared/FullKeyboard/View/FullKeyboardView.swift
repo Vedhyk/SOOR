@@ -263,7 +263,7 @@ final class FullKeyboardView: UIView {
         }
         selectionStrip.onAction = { [weak self] action in self?.selectionAction(action) }
 
-        globeButton.accessibilityLabel = String(localized: "Next keyboard")
+        globeButton.accessibilityLabel = String(localized: "Next keyboard", bundle: InterfaceLanguage.bundle)
         globeButton.isAccessibilityElement = true
         globeButton.addTarget(self, action: #selector(globeTapped), for: .touchUpInside)
 
@@ -575,7 +575,13 @@ final class FullKeyboardView: UIView {
         engine.switchesLanguage = list.switches
         engine.layoutLanguage = list.layout == list.current ? nil : list.layout
         engine.letterLayout = letters
+        let languageChanged = engine.language != list.current
         engine.language = list.current
+        // Khmer has no automatic case. Re-evaluate the field when entering or leaving it.
+        if languageChanged {
+            engine.refreshAutoCapitalization()
+            applyAppearance()
+        }
         engine.partnerLanguage = list.partner(available: Self.spellCheckLanguages)
         syncSpatialAutocorrect()
         refreshSpaceLabel()
@@ -603,7 +609,7 @@ final class FullKeyboardView: UIView {
     /// With two or more languages the space bar names the keyboard's; otherwise, with Full
     /// Access, the dictation language's.
     private func refreshSpaceLabel() {
-        plane.spaceLabel = languages.spaceLabel ?? (model.hasFullAccess ? model.languageSummary : nil)
+        plane.spaceLabel = languages.spaceLabel ?? languageOverride?.displayName ?? (model.hasFullAccess ? model.languageSummary : nil)
     }
 
     /// Fixtures pin where the Hex key sits; otherwise Settings › Keyboard › Hex key.
@@ -807,9 +813,14 @@ final class FullKeyboardView: UIView {
     func applyAppearance() {
         let isDark = appearanceOverride
             ?? FullKeyboardPalette.isDark(traits: traitCollection)
-        let next = FullKeyboardPalette(isDark: isDark, theme: keyboardTheme)
+        let native = engine.language == .khmer || (engine.language == .english && keyboardTheme == .soor)
+        let resolvedTheme: KeyboardTheme = native ? .automatic
+            : (keyboardTheme == .soor && !isDark ? .white : keyboardTheme)
+        let next = FullKeyboardPalette(isDark: isDark, theme: resolvedTheme)
         // iOS's glass is the background, with or without a theme: a theme colours the keys.
-        backgroundColor = drawsBackdrop ? next.backdrop : .clear
+        backgroundColor = !native && keyboardTheme == .soor
+            ? UIColor(HexTheme.bgDeep).resolvedColor(with: UITraitCollection(userInterfaceStyle: isDark ? .dark : .light))
+            : (drawsBackdrop ? next.backdrop : .clear)
         stripView.inSystemPlatter = !drawsBackdrop
         guard next != palette || !didApplyPalette else { return }
         didApplyPalette = true
@@ -965,7 +976,7 @@ final class FullKeyboardView: UIView {
     /// Hex, and ✕.
     var dictationBlockNotice: KeyboardStripNotice? {
         guard model.hasFullAccess, let block = model.dictationBlock else { return nil }
-        return KeyboardStripNotice(title: block.line, detail: "", button: block.opensHex ? String(localized: "Open SOOR") : "", dismissible: true)
+        return KeyboardStripNotice(title: block.line, detail: "", button: block.opensHex ? String(localized: "Open SOOR", bundle: InterfaceLanguage.bundle) : "", dismissible: true)
     }
 
     /// The notice's ✕ puts away the notice that shows.
@@ -981,14 +992,14 @@ final class FullKeyboardView: UIView {
     /// A dictation the keyboard closing cut short: where it stopped, why, and Paste.
     private var stoppedNotice: KeyboardStripNotice? {
         guard let note = model.stoppedNote else { return nil }
-        return KeyboardStripNotice(title: note.title, detail: note.detail, button: String(localized: "Paste"))
+        return KeyboardStripNotice(title: note.title, detail: note.detail, button: String(localized: "Paste", bundle: InterfaceLanguage.bundle))
     }
 
     /// The last dictation went in as spoken while Translate what I say was on: what happened,
     /// the fix, and Open Hex, which opens Settings › Dictation.
     private var translationNotice: KeyboardStripNotice? {
         guard model.hasFullAccess, let note = model.translationNote else { return nil }
-        return KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: String(localized: "Open SOOR"), dismissible: true)
+        return KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: String(localized: "Open SOOR", bundle: InterfaceLanguage.bundle), dismissible: true)
     }
 
     func refreshRecordingPanel() {

@@ -9,12 +9,16 @@ struct AgyRelaySettingsSection: View {
     @State private var showAdvanced = false
 
     private let settings = AgyRelaySettings()
+    @AppStorage("soor.agyRelay.appEnabled", store: KeyboardBridge.sharedDefaults)
+    private var appEnabled = false
+    @AppStorage("soor.agyRelay.keyboardEnabled", store: KeyboardBridge.sharedDefaults)
+    private var keyboardEnabled = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("SOOR voice")
+                    Text("Paired desktop")
                         .font(.body.weight(.medium))
                         .foregroundStyle(HexTheme.textBase)
                     Text(statusSubtitle)
@@ -29,20 +33,21 @@ struct AgyRelaySettingsSection: View {
                 showLoginSheet = true
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: settings.isSignedIn ? "person.crop.circle.fill" : "g.circle.fill")
+                    Image(systemName: settings.isSignedIn ? "person.crop.circle.fill" : (bridge.isPaired ? "laptopcomputer.and.iphone" : "qrcode.viewfinder"))
                         .font(.body)
-                    Text(settings.isSignedIn ? settings.userEmail : "Continue with Google")
+                    Text(primaryButtonTitle)
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                 }
-                .foregroundStyle(settings.isSignedIn ? HexTheme.textBase : HexTheme.obsidianInk)
+                .foregroundStyle((settings.isSignedIn || bridge.isPaired) ? HexTheme.textBase : HexTheme.obsidianInk)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .background(
-                    settings.isSignedIn ? HexTheme.ink850 : HexTheme.angkorGold,
+                    (settings.isSignedIn || bridge.isPaired) ? HexTheme.layer01 : HexTheme.angkorGold,
                     in: RoundedRectangle(cornerRadius: HexTheme.controlRadius)
                 )
             }
@@ -50,11 +55,15 @@ struct AgyRelaySettingsSection: View {
             Divider()
                 .overlay(HexTheme.borderWeak)
 
-            Toggle("Send keyboard recordings to my paired desktop", isOn: Binding(
-                get: { settings.keyboardRelayEnabled },
-                set: { settings.keyboardRelayEnabled = $0 }
-            ))
+            Toggle("Send app recordings to my paired desktop", isOn: $appEnabled)
             .disabled(!bridge.isPaired || bridge.selectedEngine != .agyCli)
+
+            Toggle("Send keyboard recordings to my paired desktop", isOn: $keyboardEnabled)
+            .disabled(!bridge.isPaired || bridge.selectedEngine != .agyCli)
+
+            Text("Enabled recordings travel through the SOOR relay after you stop. Keyboard dictation also requires Full Access. Leave both off for on-device speech.")
+                .font(.footnote)
+                .foregroundStyle(HexTheme.textMuted)
 
             Menu {
                 ForEach(AgyRelayEngine.allCases) { engine in
@@ -91,8 +100,8 @@ struct AgyRelaySettingsSection: View {
                 )
             }
 
-            if bridge.status == .signInRequired && !settings.isSignedIn {
-                Text("Sign in with Google on your phone and computer to sync voice typing.")
+            if bridge.status == .signInRequired && !settings.isSignedIn && !bridge.isPaired {
+                Text("Scan a pairing QR code or paste a pairing link to connect your computer.")
                     .font(.footnote)
                     .foregroundStyle(HexTheme.textMuted)
             }
@@ -124,7 +133,7 @@ struct AgyRelaySettingsSection: View {
                         .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.controlRadius))
 
                     HStack(spacing: 8) {
-                        Button(bridge.isConnected ? "Disconnect" : "Connect") {
+                        Button(bridge.isConnected ? String(localized: "Disconnect", bundle: InterfaceLanguage.bundle) : String(localized: "Connect", bundle: InterfaceLanguage.bundle)) {
                             if bridge.isConnected {
                                 bridge.disconnect()
                             } else {
@@ -156,32 +165,54 @@ struct AgyRelaySettingsSection: View {
             .foregroundStyle(HexTheme.textMuted)
             .tint(HexTheme.textMuted)
         }
+        .tint(HexTheme.angkorGold)
         .padding(16)
         .background(HexTheme.layer01, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
         .overlay(
             RoundedRectangle(cornerRadius: HexTheme.cardRadius)
                 .stroke(HexTheme.borderWeak, lineWidth: 1)
         )
+        .onAppear {
+            if bridge.isPaired && !bridge.isConnected && !ProcessInfo.processInfo.arguments.contains("--snap-state") {
+                bridge.connect()
+            }
+        }
         .sheet(isPresented: $showLoginSheet) {
             SoorLoginView(bridge: bridge)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .soorPairingLinkApplied)) { _ in
+            bridge.reloadFromSettingsAndConnect()
+        }
+    }
+
+    private var primaryButtonTitle: String {
+        if bridge.isPaired && ProcessInfo.processInfo.arguments.contains("--snap-state") {
+            return String(localized: "Manage pairing", bundle: InterfaceLanguage.bundle)
+        }
+        if settings.isSignedIn {
+            return settings.userEmail
+        }
+        if bridge.isPaired {
+            return String(localized: "Paired: \(bridge.accountID)", bundle: InterfaceLanguage.bundle)
+        }
+        return String(localized: "Pair with QR or link", bundle: InterfaceLanguage.bundle)
     }
 
     private func friendlyName(for engine: AgyRelayEngine) -> String {
         switch engine {
-        case .agyCli: "Automatic"
-        case .localKhmerOnnx: "Khmer offline"
-        case .localWhisper: "Multilingual offline"
-        case .localParakeet: "English offline"
-        case .cloudflareWhisper: "Cloud"
+        case .agyCli: String(localized: "SOOR Signature", bundle: InterfaceLanguage.bundle)
+        case .localKhmerOnnx: String(localized: "Khmer offline", bundle: InterfaceLanguage.bundle)
+        case .localWhisper: String(localized: "Multilingual offline", bundle: InterfaceLanguage.bundle)
+        case .localParakeet: String(localized: "English offline", bundle: InterfaceLanguage.bundle)
+        case .cloudflareWhisper: String(localized: "Cloud", bundle: InterfaceLanguage.bundle)
         }
     }
 
     private var statusSubtitle: String {
         switch bridge.status {
-        case .ready, .recording, .finishing: "Ready in every app"
-        case .desktopOffline: "Uses offline model when away"
-        case .signInRequired: "Sign in to connect your computer"
+        case .ready, .recording, .finishing: String(localized: "Desktop connected", bundle: InterfaceLanguage.bundle)
+        case .desktopOffline: String(localized: "Desktop offline", bundle: InterfaceLanguage.bundle)
+        case .signInRequired: String(localized: "Pair to connect your computer", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -195,11 +226,11 @@ struct AgyRelaySettingsSection: View {
         }()
         let label: String = {
             switch bridge.status {
-            case .ready: "Ready"
-            case .recording: "Listening"
-            case .finishing: "Finishing"
-            case .desktopOffline: "Offline"
-            case .signInRequired: "Sign in"
+            case .ready: String(localized: "Ready", bundle: InterfaceLanguage.bundle)
+            case .recording: String(localized: "Listening", bundle: InterfaceLanguage.bundle)
+            case .finishing: String(localized: "Finishing", bundle: InterfaceLanguage.bundle)
+            case .desktopOffline: String(localized: "Offline", bundle: InterfaceLanguage.bundle)
+            case .signInRequired: String(localized: "Pair", bundle: InterfaceLanguage.bundle)
             }
         }()
         return HStack(spacing: 5) {

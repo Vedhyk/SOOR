@@ -1,5 +1,5 @@
 // SOOR MCP at /hex/mcp: a static page for the local, read-only MCP server
-// (`hex mcp`, src/meeting/mcp.rs), with where `hex` lives on each OS and the
+// (`soor mcp`, src/meeting/mcp.rs), with where `soor` lives on each OS and the
 // setup each client needs. The tool names here are the ones the server
 // advertises. Every word is in the HTML a crawler or agent fetches: the client
 // tabs are radio buttons and CSS, and the page's one script only shows the
@@ -11,7 +11,7 @@ export const MCP_PATH = withBase("/mcp")
 export const MCP_CARD_PATH = withBase("/mcp.png")
 
 const DESCRIPTION =
-  "hex mcp is SOOR's local, read-only MCP server. It gives OpenCode, Claude Code, Claude Desktop, and Cursor your recorded meeting transcripts, chapters, and notes. No cloud, no account, no API key."
+  "soor mcp is SOOR's local, read-only MCP server. It gives OpenCode, Claude Code, Claude Desktop, and Cursor your recorded meeting transcripts, chapters, and notes. No cloud, no account, no API key."
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
@@ -89,18 +89,18 @@ const STYLE = `
 export const CONFIG_OPENCODE = `{
   "mcp": {
     "servers": {
-      "hex": { "type": "local", "command": ["hex", "mcp"] }
+      "soor": { "type": "local", "command": ["soor", "mcp"] }
     }
   }
 }`
 
 const CONFIG_DESKTOP = `{
   "mcpServers": {
-    "hex": { "command": "hex", "args": ["mcp"] }
+    "soor": { "command": "soor", "args": ["mcp"] }
   }
 }`
 
-const COMMAND_CLAUDE = "claude mcp add hex -- hex mcp"
+const COMMAND_CLAUDE = "claude mcp add soor -- soor mcp"
 
 const OPENCODE_JSONLD = {
   "@context": "https://schema.org",
@@ -138,17 +138,17 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 }
 </script>`
 
-// Where the installed `hex` is on each OS: packaging/homebrew/hex.rb and the
+// Where the installed `soor` is on each OS: the
 // README (macOS), docs/windows.md, and docs/linux.md with packaging/linux.
 const INSTALLS: { os: string; path: string; kind?: string; note: string }[] = [
   {
     os: "macOS",
-    path: "ln -s /Applications/SOOR.app/Contents/MacOS/hex ~/.local/bin/hex",
+    path: "mkdir -p ~/.local/bin && ln -s /Applications/SOOR.app/Contents/MacOS/soor ~/.local/bin/soor",
     kind: "command",
-    note: "After a DMG install, link it once. Homebrew links it for you.",
+    note: "If soor is missing, link it once and add ~/.local/bin to your PATH.",
   },
-  { os: "Windows", path: "%APPDATA%\\hex\\bin\\hex.com", note: "On your <code>PATH</code> after install. Reopen the terminal." },
-  { os: "Linux", path: "~/.local/bin/hex", note: "From the install script. Packages put it at <code>/usr/bin/hex</code>." },
+  { os: "Windows", path: "%APPDATA%\\soor\\bin\\soor.com", note: "On your <code>PATH</code> after install. Reopen the terminal." },
+  { os: "Linux", path: "~/.local/bin/soor", note: "From the install script. Packages put it at <code>/usr/bin/soor</code>." },
 ]
 
 type Client = { id: string; name: string; file: string; code: string; more: [label: string, value: string][] }
@@ -163,7 +163,7 @@ const CLIENTS: Client[] = [
     code: CONFIG_OPENCODE,
     more: [
       ["Every project", mono("~/.config/opencode/opencode.json")],
-      ["Or run", mono("opencode mcp add hex -- hex mcp")],
+      ["Or run", mono("opencode mcp add soor -- soor mcp")],
     ],
   },
   {
@@ -171,7 +171,7 @@ const CLIENTS: Client[] = [
     name: "Claude Code",
     file: "Terminal",
     code: COMMAND_CLAUDE,
-    more: [["Every project", mono("claude mcp add --scope user hex -- hex mcp")]],
+    more: [["Every project", mono("claude mcp add --scope user soor -- soor mcp")]],
   },
   {
     id: "claude-desktop",
@@ -207,7 +207,7 @@ const FACTS: [label: string, value: string][] = [
   ["Local", "Reads the meetings folder on disk. No network, login, or running SOOR."],
   ["Speakers", "Your microphone is <code>You</code>. System audio is <code>Them</code>."],
   ["Meetings", `On macOS, Windows, and Linux. Turn it on in SOOR's <a href="${withBase("/meetings/")}">Meetings</a> tab.`],
-  ["Elsewhere", "<code>hex mcp --meetings-dir &lt;path&gt;</code> reads a copied meetings folder."],
+  ["Elsewhere", "<code>soor mcp --meetings-dir &lt;path&gt;</code> reads a copied meetings folder."],
 ]
 
 function clientCard(client: Client): string {
@@ -235,10 +235,10 @@ export function renderMcp(origin: string): string {
   const body = `<div class="mcp">
 <p class="eyebrow">SOOR · MCP server</p>
 <h1>Your meetings, readable by your agent.</h1>
-<p class="lede"><code>hex mcp</code> is a read-only MCP server for the meetings SOOR records. It runs over stdio on your machine, with no account, API key, or network.</p>
+<p class="lede"><code>soor mcp</code> is a read-only MCP server for the meetings SOOR records. It runs over stdio on your machine, with no account, API key, or network.</p>
 
 <h2>Install</h2>
-<p class="sub">Get <a href="${withBase("/")}">SOOR</a>, then check that <code>hex --version</code> runs in a terminal.</p>
+<p class="sub">Get <a href="${withBase("/")}">SOOR</a>, then check that <code>soor --version</code> runs in a terminal.</p>
 <div class="rows">
 ${installs}
 </div>
@@ -251,7 +251,7 @@ ${radios}
 ${CLIENTS.map(clientCard).join("\n")}
 </div>
 </div>
-<p class="note">On Windows, <code>~</code> is <code>%USERPROFILE%</code>. A client that can't find <code>hex</code> takes its full path as the command.</p>
+<p class="note">On Windows, <code>~</code> is <code>%USERPROFILE%</code>. A client that can't find <code>soor</code> takes its full path as the command.</p>
 
 <h2>Tools</h2>
 <table>

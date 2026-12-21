@@ -257,7 +257,7 @@ impl Feature {
                 "Use Menu, Pause, or Scroll Lock as a shortcut by itself, such as Caps Lock remapped to Menu"
             }
             Self::HistoryStats => {
-                "Add a Stats button to History that summarizes the dictations you kept, with time saved against your typing speed, the hour you dictate most, a year-long heatmap, and all-time totals kept beyond History's retention (counts only, no text). The hex history stats command prints it too"
+                "Add a Stats button to History that summarizes the dictations you kept, with time saved against your typing speed, the hour you dictate most, a year-long heatmap, and all-time totals kept beyond History's retention (counts only, no text). The soor history stats command prints it too"
             }
             Self::HistoryStatsStrip => {
                 "Show your dictation totals in a compact strip at the top of History. Needs Dictation stats."
@@ -390,10 +390,10 @@ impl Feature {
                 "Add terms to Vocabulary from the menu bar, or open the Vocabulary sheet"
             }
             Self::AnnotateAgentTools => {
-                "Adds hex annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
+                "Adds soor annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
             }
             Self::AnnotateAgentInstall => {
-                "Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH"
+                "Adds an Agents section to the Annotate pane that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links soor onto PATH"
             }
             Self::AnnotateShortcutPastes => {
                 "Press the Annotate shortcut again to paste a finished capture when its capsule shows Paste"
@@ -484,7 +484,7 @@ impl Feature {
                 "Keep a Bluetooth headset's microphone open between dictations so recording starts right away. Headset audio stays in call quality while it's open."
             }
             Self::DictationMic => {
-                "hex dictation start --mic <name> records that dictation from the microphone named. Your saved microphone stays."
+                "soor dictation start --mic <name> records that dictation from the microphone named. Your saved microphone stays."
             }
             Self::BackupMicrophone => {
                 "When your microphone is connected but silent, like a wireless receiver whose transmitter is off, the backup records that dictation. The next one tries your microphone again."

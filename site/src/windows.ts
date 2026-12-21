@@ -72,7 +72,7 @@ export function renderWindows(origin: string, install: WindowsInstall): string {
 <p class="lede">Hold left Alt, speak, and SOOR types what you said into the app you're in. A speech model runs on your PC, and nothing you say leaves it.</p>
 
 <h2>Install</h2>
-<p class="sub">For Windows 10 and 11. The installer needs no administrator rights, adds SOOR to the Start menu, and puts <code>hex</code> on your PATH. The first run downloads a speech model.</p>
+<p class="sub">For Windows 10 and 11. The installer needs no administrator rights, adds SOOR to the Start menu, and puts <code>soor</code> on your PATH. The first run downloads a speech model.</p>
 <div class="rows">
 ${rows}
 </div>
@@ -99,12 +99,12 @@ ${list(REQUIREMENTS)}
 </div>
 
 <h2>From a terminal</h2>
-<pre class="block"><code>hex status --json               <span class="dim"># what SOOR is doing</span>
-hex dictation toggle            <span class="dim"># bind this anywhere</span>
-hex transcribe call.m4a         <span class="dim"># a file, whether or not SOOR runs</span>
-hex meetings show latest --md   <span class="dim"># the last meeting as Markdown</span>
-hex mcp                         <span class="dim"># meetings for your coding agent</span></code></pre>
-<p class="note">Settings and history live in <code>%APPDATA%\\hex</code>, logs and models in <code>%LOCALAPPDATA%\\hex</code>. The <a href="https://github.com/mengkhy/SOOR/blob/dev/docs/windows.md">Windows guide</a> has the details.</p>
+<pre class="block"><code>soor status --json               <span class="dim"># what SOOR is doing</span>
+soor dictation toggle            <span class="dim"># bind this anywhere</span>
+soor transcribe call.m4a         <span class="dim"># a file, whether or not SOOR runs</span>
+soor meetings show latest --md   <span class="dim"># the last meeting as Markdown</span>
+soor mcp                         <span class="dim"># meetings for your coding agent</span></code></pre>
+<p class="note">Settings and history live in <code>%APPDATA%\\soor</code>, logs and models in <code>%LOCALAPPDATA%\\soor</code>. The <a href="https://github.com/mengkhy/SOOR/blob/dev/docs/windows.md">Windows guide</a> has the details.</p>
 
 ${questions(QUESTIONS)}
 

@@ -1,9 +1,9 @@
-//! Hex's skills in coding agents' own folders, and hex on PATH for the agents
-//! that run it. Two skills ship: hex ([HEX_SKILL], the guide at
+//! SOOR's skills in coding agents' own folders, and soor on PATH for the agents
+//! that run it. Two skills ship: soor-control ([HEX_SKILL], the guide at
 //! anoma.ly/hex/skill.md, for General's Control with an agent card) and
-//! hex-annotate ([SKILL], for the Annotate pane's Agents section, Labs ›
+//! soor-annotate ([SKILL], for the Annotate pane's Agents section, Labs ›
 //! Install agent skill from Annotate). Every path is given, so a row reads a
-//! status and an install writes where it is asked, and a hex another program
+//! status and an install writes where it is asked, and a soor another program
 //! owns is never touched.
 //!
 //! Codex and Pi share ~/.agents/skills, where npx skills writes too, so a
@@ -13,10 +13,10 @@
 
 use std::path::{Path, PathBuf};
 
-/// The guide "hex annotate skill" prints, embedded from the repository.
+/// The guide "soor annotate skill" prints, embedded from the repository.
 pub(crate) use crate::control::cli::annotate_read::SKILL;
 
-/// The general hex skill: the guide the site serves at /hex/skill.md, so an
+/// The general soor skill: the guide the site serves at /hex/skill.md, so an
 /// agent that installs it and one that reads the page get the same words.
 pub(crate) const HEX_SKILL: &str = include_str!("../site/public/skill.md");
 
@@ -28,12 +28,12 @@ struct Skill {
 }
 
 const ANNOTATE: Skill = Skill {
-    folder: "hex-annotate",
+    folder: "soor-annotate",
     text: SKILL,
 };
 
 const HEX: Skill = Skill {
-    folder: "hex",
+    folder: "soor-control",
     text: HEX_SKILL,
 };
 /// One coding agent that reads skills from a folder of its own.
@@ -156,7 +156,7 @@ impl Paths {
         self.home.join(".agents")
     }
 
-    /// ~/.agents/skills/hex-annotate/SKILL.md.
+    /// ~/.agents/skills/soor-annotate/SKILL.md.
     #[cfg(test)]
     pub(crate) fn shared_skill(&self) -> PathBuf {
         self.shared(ANNOTATE)
@@ -180,7 +180,7 @@ impl Paths {
         }
     }
 
-    /// The hex-annotate SKILL.md the agent reads and an install writes.
+    /// The soor-annotate SKILL.md the agent reads and an install writes.
     /// Codex reads the shared copy; Pi reads the shared copy when npx skills
     /// already wrote one, else its own.
     #[cfg(test)]
@@ -188,10 +188,10 @@ impl Paths {
         self.path_of(agent, ANNOTATE)
     }
 
-    /// The general hex SKILL.md the agent reads, chosen as
-    /// [`Self::skill_path`] chooses: ~/.claude/skills/hex, ~/.agents/skills/hex
-    /// for Codex (and for Pi when it is there), ~/.config/opencode/skills/hex,
-    /// and ~/.pi/agent/skills/hex.
+    /// The general soor SKILL.md the agent reads, chosen as
+    /// [`Self::skill_path`] chooses: ~/.claude/skills/soor-control, ~/.agents/skills/soor-control
+    /// for Codex (and for Pi when it is there), ~/.config/opencode/skills/soor-control,
+    /// and ~/.pi/agent/skills/soor-control.
     #[cfg(test)]
     pub(crate) fn hex_skill_path(&self, agent: Agent) -> PathBuf {
         self.path_of(agent, HEX)
@@ -219,12 +219,12 @@ fn nonempty(name: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Every agent's folder and hex-annotate skill as this computer has them.
+/// Every agent's folder and soor-annotate skill as this computer has them.
 pub(crate) fn status(paths: &Paths) -> Vec<AgentStatus> {
     status_of(paths, ANNOTATE)
 }
 
-/// Every agent's folder and general hex skill as this computer has them.
+/// Every agent's folder and general soor skill as this computer has them.
 pub(crate) fn hex_status(paths: &Paths) -> Vec<AgentStatus> {
     status_of(paths, HEX)
 }
@@ -267,7 +267,7 @@ fn is_symlink(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
-/// Writes this SOOR's hex-annotate skill into the agent's folder, creating its
+/// Writes this SOOR's soor-annotate skill into the agent's folder, creating its
 /// directories, with a staging file renamed into place so a crash leaves the
 /// old file or the complete new one. Nothing else in the folder is touched. A
 /// symlinked skill or folder is left where it is.
@@ -275,13 +275,13 @@ pub(crate) fn install(paths: &Paths, agent: Agent) -> Result<PathBuf, String> {
     install_of(paths, agent, ANNOTATE)
 }
 
-/// Writes the general hex skill into the agent's folder, as [`install`]
-/// writes hex-annotate.
+/// Writes the general soor skill into the agent's folder, as [`install`]
+/// writes soor-annotate.
 pub(crate) fn install_hex(paths: &Paths, agent: Agent) -> Result<PathBuf, String> {
     install_of(paths, agent, HEX)
 }
 
-/// Writes the general hex skill for every agent found here that cannot read
+/// Writes the general soor skill for every agent found here that cannot read
 /// this SOOR's copy yet, and says how each went. An agent that isn't
 /// installed, one whose skill is current, and one whose skill is managed
 /// through a symlink are skipped. Codex's shared copy serves Pi too, so it
@@ -312,8 +312,8 @@ fn install_of(paths: &Paths, agent: Agent, skill: Skill) -> Result<PathBuf, Stri
     Ok(path)
 }
 
-/// Putting SOOR's hex on PATH for agents: /opt/homebrew/bin, /usr/local/bin,
-/// else ~/.local/bin. A hex that isn't SOOR's own link is never replaced. A
+/// Putting the `soor` executable on PATH for agents: /opt/homebrew/bin, /usr/local/bin,
+/// else ~/.local/bin. A soor that isn't SOOR's own link is never replaced. A
 /// SOOR.app does it by itself the first time it launches ([`auto_install`]).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod cli {
@@ -366,11 +366,11 @@ pub(crate) mod cli {
         OwnedByAnother,
     }
 
-    /// The hex link and the folder it is (or would be) in.
+    /// The soor link and the folder it is (or would be) in.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub(crate) struct Status {
         pub(crate) state: State,
-        /// The link path, folder/hex.
+        /// The link path, folder/soor.
         pub(crate) path: PathBuf,
         /// The folder is ~/.local/bin and $PATH doesn't name it.
         pub(crate) off_path: bool,
@@ -385,7 +385,7 @@ pub(crate) mod cli {
         Io(String),
     }
 
-    /// The link as this computer has it: an existing hex in any candidate
+    /// The link as this computer has it: an existing soor in any candidate
     /// folder wins, else the folder an install would use is named. A link
     /// whose target is gone is SOOR's own only when it names a SOOR app; one
     /// to anything else stays another program's.
@@ -399,8 +399,8 @@ pub(crate) mod cli {
         status_in(env, &target(env))
     }
 
-    /// Links hex into the first folder that takes it. A folder holding
-    /// another program's hex is left alone, and the status returned says so.
+    /// Links soor into the first folder that takes it. A folder holding
+    /// another program's soor is left alone, and the status returned says so.
     /// A system folder that exists but refuses the link (a root-owned
     /// /usr/local/bin) falls through to ~/.local/bin. A dangling link to a
     /// SOOR that was deleted is replaced; one to anything else is not.
@@ -419,7 +419,7 @@ pub(crate) mod cli {
                     Err(error) => {
                         return Err(LinkError::Io(format!(
                             "{}: {}",
-                            folder.join("hex").display(),
+                            folder.join("soor").display(),
                             error
                         )));
                     }
@@ -432,7 +432,7 @@ pub(crate) mod cli {
             std::fs::create_dir_all(&folder)
                 .map_err(|error| LinkError::Io(format!("{}: {}", folder.display(), error)))?;
             link(env, &folder).map_err(|error| {
-                LinkError::Io(format!("{}: {}", folder.join("hex").display(), error))
+                LinkError::Io(format!("{}: {}", folder.join("soor").display(), error))
             })?;
         }
         Ok(status_in(env, &folder))
@@ -456,7 +456,7 @@ pub(crate) mod cli {
     }
 
     fn status_in(env: &Environment, folder: &Path) -> Status {
-        let path = folder.join("hex");
+        let path = folder.join("soor");
         let state = match std::fs::symlink_metadata(&path) {
             Ok(meta) if meta.file_type().is_symlink() => match std::fs::read_link(&path) {
                 Ok(target) => {
@@ -466,7 +466,7 @@ pub(crate) mod cli {
                     } else if target.exists() {
                         State::Installed
                     } else {
-                        // A link to a Hex that is gone is ours to replace.
+                        // A link to a SOOR that is gone is ours to replace.
                         State::NotInstalled
                     }
                 }
@@ -501,9 +501,7 @@ pub(crate) mod cli {
     }
 
     fn is_bundle_hex(target: &Path) -> bool {
-        target
-            .file_name()
-            .is_some_and(|name| name == "soor" || name == "hex")
+        target.file_name().is_some_and(|name| name == "soor")
             && target
                 .parent()
                 .and_then(Path::file_name)
@@ -527,31 +525,31 @@ pub(crate) mod cli {
         /// The app runs from App Translocation or a mounted disk image, which
         /// a link would outlive.
         Temporary,
-        /// Another program's hex is on this computer; it is left alone.
+        /// Another program's soor is on this computer; it is left alone.
         Foreign(PathBuf),
         /// SOOR's link was already there.
         Present(PathBuf),
-        /// An earlier launch linked hex and the link is gone since: someone
+        /// An earlier launch linked soor and the link is gone since: someone
         /// removed it, so it stays removed.
         Removed,
         Linked(Status),
         Failed(String),
     }
 
-    /// The file in SOOR's data folder that says a launch linked hex once.
-    pub(crate) const LINKED_MARKER: &str = "cli-linked";
+    /// The file in SOOR's data folder that says a launch linked soor once.
+    pub(crate) const LINKED_MARKER: &str = "soor-cli-linked";
 
-    /// Folders under the home where another program's hex may live without
+    /// Folders under the home where another program's soor may live without
     /// being on a Finder launch's short PATH.
     const USER_BIN_FOLDERS: [&str; 4] = [".cargo/bin", "bin", "go/bin", ".bun/bin"];
 
-    /// Links hex onto PATH for a SOOR.app nobody has linked yet, without
+    /// Links soor onto PATH for a SOOR.app nobody has linked yet, without
     /// asking: what [`auto_install_for_app_bundle`] runs at launch. It links
     /// only when `env.exe` is a SOOR.app's own executable in a lasting place,
-    /// no other program's hex is in any folder it can see (the three it
+    /// no other program's soor is in any folder it can see (the three it
     /// links into, `$PATH`, and the home's usual bin folders), and there is
     /// no link yet or only one to a SOOR that is gone. `marker` remembers that
-    /// a launch linked hex, so a link someone removed since is not made
+    /// a launch linked soor, so a link someone removed since is not made
     /// again; Install in the window still makes it.
     pub(crate) fn auto_install(env: &Environment, marker: &Path) -> AutoLink {
         if !is_app_bundle_hex(&env.exe) || env.home.as_os_str().is_empty() {
@@ -606,24 +604,24 @@ pub(crate) mod cli {
         };
         let marker = support.join(LINKED_MARKER);
         let spawned = std::thread::Builder::new()
-            .name("hex-cli-link".into())
+            .name("soor-cli-link".into())
             .spawn(move || match auto_install(&env, &marker) {
                 AutoLink::Linked(linked) => tracing::info!(
                     path = %linked.path.display(),
                     off_path = linked.off_path,
-                    "linked the hex command-line tool"
+                    "linked the soor command-line tool"
                 ),
                 AutoLink::Present(path) => {
-                    tracing::debug!(path = %path.display(), "hex is already linked");
+                    tracing::debug!(path = %path.display(), "soor is already linked");
                 }
                 AutoLink::Foreign(path) => tracing::debug!(
                     path = %path.display(),
-                    "another program's hex is here, so hex was not linked"
+                    "another program's soor is here, so soor was not linked"
                 ),
                 AutoLink::Failed(error) => {
-                    tracing::debug!(%error, "could not link the hex command-line tool");
+                    tracing::debug!(%error, "could not link the soor command-line tool");
                 }
-                outcome => tracing::debug!(?outcome, "left the hex command-line tool as it is"),
+                outcome => tracing::debug!(?outcome, "left the soor command-line tool as it is"),
             });
         if let Err(error) = spawned {
             tracing::debug!(%error, "could not start the command-line link thread");
@@ -646,7 +644,7 @@ pub(crate) mod cli {
         exe.to_string_lossy().contains("/AppTranslocation/") || exe.starts_with("/Volumes")
     }
 
-    /// The first hex that isn't SOOR's, in any folder a shell may find it.
+    /// The first soor that isn't SOOR's, in any folder a shell may find it.
     fn foreign_hex(env: &Environment) -> Option<PathBuf> {
         let listed = env
             .path
@@ -667,7 +665,7 @@ pub(crate) mod cli {
     /// Whether a folder SOOR links into holds a link to a SOOR that is gone.
     fn stale_link(env: &Environment) -> bool {
         env.candidates().iter().any(|folder| {
-            std::fs::symlink_metadata(folder.join("hex")).is_ok()
+            std::fs::symlink_metadata(folder.join("soor")).is_ok()
                 && status_in(env, folder).state == State::NotInstalled
         })
     }
@@ -686,8 +684,8 @@ pub(crate) mod cli {
 
     #[cfg(unix)]
     pub(super) fn link(env: &Environment, folder: &Path) -> std::io::Result<()> {
-        let path = folder.join("hex");
-        // Only a dangling link to a Hex that is gone is ours to replace. A
+        let path = folder.join("soor");
+        // Only a dangling link to a SOOR that is gone is ours to replace. A
         // live link, a link to anything else, or a regular file is never
         // removed, even if a caller reaches this directly.
         match std::fs::symlink_metadata(&path) {
@@ -715,7 +713,7 @@ pub(crate) mod cli {
     fn link(_: &Environment, folder: &Path) -> std::io::Result<()> {
         Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
-            format!("linking hex is not supported here: {}", folder.display()),
+            format!("linking soor is not supported here: {}", folder.display()),
         ))
     }
 }
@@ -779,16 +777,16 @@ mod tests {
         assert_eq!(before[1].skill, SkillState::Missing);
         assert_eq!(
             before[1].path,
-            home.join(".claude/skills/hex-annotate/SKILL.md")
+            home.join(".claude/skills/soor-annotate/SKILL.md")
         );
         assert_eq!(
             before[2].path,
-            home.join(".agents/skills/hex-annotate/SKILL.md"),
+            home.join(".agents/skills/soor-annotate/SKILL.md"),
             "Codex reads the shared copy"
         );
         assert_eq!(
             before[3].path,
-            home.join(".pi/agent/skills/hex-annotate/SKILL.md")
+            home.join(".pi/agent/skills/soor-annotate/SKILL.md")
         );
 
         // A skill Hex wrote reads current; an edited one reads outdated.
@@ -835,7 +833,7 @@ mod tests {
         };
         assert_eq!(
             paths.skill_path(Agent::ClaudeCode),
-            claude.join("skills/hex-annotate/SKILL.md")
+            claude.join("skills/soor-annotate/SKILL.md")
         );
         assert_eq!(
             paths.skill_path(Agent::Codex),
@@ -844,11 +842,11 @@ mod tests {
         );
         assert_eq!(
             paths.skill_path(Agent::OpenCode),
-            config.join("opencode/skills/hex-annotate/SKILL.md")
+            config.join("opencode/skills/soor-annotate/SKILL.md")
         );
         assert_eq!(
             paths.skill_path(Agent::Pi),
-            pi.join("skills/hex-annotate/SKILL.md")
+            pi.join("skills/soor-annotate/SKILL.md")
         );
         let found: Vec<_> = status(&paths).into_iter().map(|s| s.found).collect();
         assert_eq!(found, [true, true, true, true]);
@@ -880,7 +878,9 @@ mod tests {
         install(&paths, Agent::Pi).unwrap();
         assert_eq!(std::fs::read(&shared).unwrap(), SKILL.as_bytes());
         assert!(
-            !home.join(".pi/agent/skills/hex-annotate/SKILL.md").exists(),
+            !home
+                .join(".pi/agent/skills/soor-annotate/SKILL.md")
+                .exists(),
             "no second copy is written"
         );
     }
@@ -892,10 +892,10 @@ mod tests {
         let home = temp.path().join("home");
         let outside = temp.path().join("outside");
         std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
-        write_file(&outside.join("hex-annotate/SKILL.md"), "an older skill");
+        write_file(&outside.join("soor-annotate/SKILL.md"), "an older skill");
         std::os::unix::fs::symlink(
-            outside.join("hex-annotate"),
-            home.join(".claude/skills/hex-annotate"),
+            outside.join("soor-annotate"),
+            home.join(".claude/skills/soor-annotate"),
         )
         .unwrap();
         let paths = Paths {
@@ -907,7 +907,7 @@ mod tests {
         assert_eq!(statuses[1].skill, SkillState::Outdated);
         install(&paths, Agent::ClaudeCode).unwrap();
         assert_eq!(
-            std::fs::read_to_string(outside.join("hex-annotate/SKILL.md")).unwrap(),
+            std::fs::read_to_string(outside.join("soor-annotate/SKILL.md")).unwrap(),
             "an older skill",
             "nothing was written through the link"
         );
@@ -921,7 +921,7 @@ mod tests {
             home: home.clone(),
             ..Paths::default()
         };
-        let folder = home.join(".agents/skills/hex-annotate");
+        let folder = home.join(".agents/skills/soor-annotate");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("NOTES.md"), "mine").unwrap();
 
@@ -960,7 +960,7 @@ mod tests {
         assert!(
             HEX_SKILL
                 .replace("\r\n", "\n")
-                .starts_with("---\nname: hex\n"),
+                .starts_with("---\nname: soor-control\n"),
             "a SKILL.md"
         );
         assert_ne!(HEX_SKILL, SKILL);
@@ -973,12 +973,18 @@ mod tests {
         };
         assert_eq!(hex_status(&paths)[1].skill, SkillState::Missing);
 
+        let existing = home.join(".claude/skills/soor/SKILL.md");
+        write_file(&existing, "custom SOOR guide");
         let path = install_hex(&paths, Agent::ClaudeCode).unwrap();
-        assert_eq!(path, home.join(".claude/skills/hex/SKILL.md"));
+        assert_eq!(
+            std::fs::read_to_string(existing).unwrap(),
+            "custom SOOR guide"
+        );
+        assert_eq!(path, home.join(".claude/skills/soor-control/SKILL.md"));
         assert_eq!(std::fs::read(&path).unwrap(), HEX_SKILL.as_bytes());
         assert_eq!(hex_status(&paths)[1].skill, SkillState::Current);
-        // Each skill is read on its own: hex-annotate is still missing, and
-        // installing it leaves hex alone.
+        // Each skill is read on its own: soor-annotate is still missing, and
+        // installing it leaves soor alone.
         assert_eq!(status(&paths)[1].skill, SkillState::Missing);
         install(&paths, Agent::ClaudeCode).unwrap();
         assert_eq!(status(&paths)[1].skill, SkillState::Current);
@@ -1001,20 +1007,20 @@ mod tests {
         };
         assert_eq!(
             paths.hex_skill_path(Agent::ClaudeCode),
-            home.join(".claude/skills/hex/SKILL.md")
+            home.join(".claude/skills/soor-control/SKILL.md")
         );
         assert_eq!(
             paths.hex_skill_path(Agent::Codex),
-            home.join(".agents/skills/hex/SKILL.md"),
+            home.join(".agents/skills/soor-control/SKILL.md"),
             "Codex reads the shared copy"
         );
         assert_eq!(
             paths.hex_skill_path(Agent::OpenCode),
-            home.join(".config/opencode/skills/hex/SKILL.md")
+            home.join(".config/opencode/skills/soor-control/SKILL.md")
         );
         assert_eq!(
             paths.hex_skill_path(Agent::Pi),
-            home.join(".pi/agent/skills/hex/SKILL.md")
+            home.join(".pi/agent/skills/soor-control/SKILL.md")
         );
 
         let overridden = Paths {
@@ -1026,20 +1032,21 @@ mod tests {
         };
         assert_eq!(
             overridden.hex_skill_path(Agent::ClaudeCode),
-            temp.path().join("claude-home/skills/hex/SKILL.md")
+            temp.path().join("claude-home/skills/soor-control/SKILL.md")
         );
         assert_eq!(
             overridden.hex_skill_path(Agent::Codex),
-            home.join(".agents/skills/hex/SKILL.md"),
+            home.join(".agents/skills/soor-control/SKILL.md"),
             "$CODEX_HOME moves Codex, not the shared skills"
         );
         assert_eq!(
             overridden.hex_skill_path(Agent::OpenCode),
-            temp.path().join("config-home/opencode/skills/hex/SKILL.md")
+            temp.path()
+                .join("config-home/opencode/skills/soor-control/SKILL.md")
         );
         assert_eq!(
             overridden.hex_skill_path(Agent::Pi),
-            temp.path().join("pi-home/skills/hex/SKILL.md")
+            temp.path().join("pi-home/skills/soor-control/SKILL.md")
         );
     }
 
@@ -1070,14 +1077,17 @@ mod tests {
         assert_eq!(after[1].skill, SkillState::Current);
         assert_eq!(after[2].skill, SkillState::Current);
         assert_eq!(after[3].skill, SkillState::Current);
-        assert_eq!(after[3].path, home.join(".agents/skills/hex/SKILL.md"));
-        assert!(!home.join(".pi/agent/skills/hex").exists());
+        assert_eq!(
+            after[3].path,
+            home.join(".agents/skills/soor-control/SKILL.md")
+        );
+        assert!(!home.join(".pi/agent/skills/soor-control").exists());
         assert!(
             !home.join(".config").exists(),
             "OpenCode isn't installed, so nothing is written for it"
         );
         assert!(
-            !home.join(".claude/skills/hex-annotate").exists(),
+            !home.join(".claude/skills/soor-annotate").exists(),
             "only the general skill is written"
         );
         // Everything is current now: a second press writes nothing.
@@ -1089,15 +1099,15 @@ mod tests {
     fn a_symlinked_hex_skill_is_read_and_never_written_through() {
         let temp = TempDir::new("hex-linked");
         let home = temp.path().join("home");
-        let outside = temp.path().join("dotfiles/skills/hex");
+        let outside = temp.path().join("dotfiles/skills/soor-control");
         std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
-        std::fs::create_dir_all(home.join(".config/opencode/skills/hex")).unwrap();
+        std::fs::create_dir_all(home.join(".config/opencode/skills/soor-control")).unwrap();
         write_file(&outside.join("SKILL.md"), "my own hex skill");
         // Claude Code's whole folder is a link; OpenCode's file is.
-        std::os::unix::fs::symlink(&outside, home.join(".claude/skills/hex")).unwrap();
+        std::os::unix::fs::symlink(&outside, home.join(".claude/skills/soor-control")).unwrap();
         std::os::unix::fs::symlink(
             outside.join("SKILL.md"),
-            home.join(".config/opencode/skills/hex/SKILL.md"),
+            home.join(".config/opencode/skills/soor-control/SKILL.md"),
         )
         .unwrap();
         let paths = Paths {
@@ -1120,7 +1130,7 @@ mod tests {
             "nothing was written through either link"
         );
         assert!(
-            std::fs::symlink_metadata(home.join(".claude/skills/hex"))
+            std::fs::symlink_metadata(home.join(".claude/skills/soor-control"))
                 .unwrap()
                 .file_type()
                 .is_symlink(),
@@ -1152,7 +1162,7 @@ mod tests {
         words
     }
 
-    /// An agent runs what the skill shows, so every `hex vocabulary` line in
+    /// An agent runs what the skill shows, so every `soor vocabulary` line in
     /// it is one this SOOR's command line takes. The macOS command line is
     /// the one checked: Linux and Windows parse the same control commands
     /// under their own top-level parsers.
@@ -1162,7 +1172,7 @@ mod tests {
         use clap::Parser;
         let commands: Vec<Vec<String>> = HEX_SKILL
             .lines()
-            .filter(|line| line.starts_with("hex vocabulary "))
+            .filter(|line| line.starts_with("soor vocabulary "))
             .map(shell_words)
             .collect();
         assert!(commands.len() >= 4, "{commands:?}");
@@ -1216,7 +1226,7 @@ mod tests {
 
         fn link_to(target: &Path, folder: &Path) {
             std::fs::create_dir_all(folder).unwrap();
-            std::os::unix::fs::symlink(target, folder.join("hex")).unwrap();
+            std::os::unix::fs::symlink(target, folder.join("soor")).unwrap();
         }
 
         /// A real file a link can point at, so it isn't dangling.
@@ -1232,16 +1242,16 @@ mod tests {
             let root = TempDir::new("choose");
             let (env, homebrew, usr_local) = environment(&root, "env");
             assert_eq!(status(&env).state, State::NotInstalled);
-            assert_eq!(status(&env).path, env.home.join(".local/bin/hex"));
+            assert_eq!(status(&env).path, env.home.join(".local/bin/soor"));
 
             std::fs::create_dir_all(&usr_local).unwrap();
             assert_eq!(
                 status(&env).path,
-                usr_local.join("hex"),
+                usr_local.join("soor"),
                 "the first existing writable system folder"
             );
             std::fs::create_dir_all(&homebrew).unwrap();
-            assert_eq!(status(&env).path, homebrew.join("hex"));
+            assert_eq!(status(&env).path, homebrew.join("soor"));
         }
 
         #[test]
@@ -1251,8 +1261,8 @@ mod tests {
             std::fs::create_dir_all(&homebrew).unwrap();
             let installed = install(&env).unwrap();
             assert_eq!(installed.state, State::Installed);
-            assert_eq!(installed.path, homebrew.join("hex"));
-            assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), env.exe);
+            assert_eq!(installed.path, homebrew.join("soor"));
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), env.exe);
             assert_eq!(status(&env).state, State::Installed);
         }
 
@@ -1261,11 +1271,11 @@ mod tests {
             let root = TempDir::new("foreign");
             let (env, homebrew, _) = environment(&root, "file");
             std::fs::create_dir_all(&homebrew).unwrap();
-            std::fs::write(homebrew.join("hex"), "another program").unwrap();
+            std::fs::write(homebrew.join("soor"), "another program").unwrap();
             let installed = install(&env).unwrap();
             assert_eq!(installed.state, State::OwnedByAnother);
             assert_eq!(
-                std::fs::read_to_string(homebrew.join("hex")).unwrap(),
+                std::fs::read_to_string(homebrew.join("soor")).unwrap(),
                 "another program"
             );
 
@@ -1287,7 +1297,7 @@ mod tests {
             link_to(&other, &homebrew);
             assert!(link(&env, &homebrew).is_err());
             assert_eq!(
-                std::fs::read_link(homebrew.join("hex")).unwrap(),
+                std::fs::read_link(homebrew.join("soor")).unwrap(),
                 other,
                 "the live foreign link is still there"
             );
@@ -1295,10 +1305,10 @@ mod tests {
             // A regular file.
             let regular = root.path().join("regular");
             std::fs::create_dir_all(&regular).unwrap();
-            std::fs::write(regular.join("hex"), "another program").unwrap();
+            std::fs::write(regular.join("soor"), "another program").unwrap();
             assert!(link(&env, &regular).is_err());
             assert_eq!(
-                std::fs::read_to_string(regular.join("hex")).unwrap(),
+                std::fs::read_to_string(regular.join("soor")).unwrap(),
                 "another program",
                 "the regular file is still there"
             );
@@ -1313,7 +1323,7 @@ mod tests {
             assert_eq!(status(&env).state, State::Installed);
             assert_eq!(install(&env).unwrap().state, State::Installed);
             assert_eq!(
-                std::fs::read_link(homebrew.join("hex")).unwrap(),
+                std::fs::read_link(homebrew.join("soor")).unwrap(),
                 other,
                 "another build's link is kept"
             );
@@ -1330,7 +1340,7 @@ mod tests {
             assert_eq!(status(&env).state, State::NotInstalled);
             let installed = install(&env).unwrap();
             assert_eq!(installed.state, State::Installed);
-            assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), env.exe);
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), env.exe);
         }
 
         #[test]
@@ -1342,7 +1352,7 @@ mod tests {
             assert_eq!(status(&env).state, State::OwnedByAnother);
             assert_eq!(install(&env).unwrap().state, State::OwnedByAnother);
             assert_eq!(
-                std::fs::read_link(homebrew.join("hex")).unwrap(),
+                std::fs::read_link(homebrew.join("soor")).unwrap(),
                 gone,
                 "the foreign link was left alone"
             );
@@ -1358,17 +1368,19 @@ mod tests {
             std::fs::create_dir_all(&homebrew).unwrap();
             assert_eq!(install(&env), Err(LinkError::Translocation));
             assert!(
-                !homebrew.join("hex").exists(),
+                !homebrew.join("soor").exists(),
                 "nothing was linked to a temporary folder"
             );
         }
 
         /// Where a test's launches keep their marker.
         fn marker(env: &Environment) -> PathBuf {
-            env.home.join("Library/Application Support/hex/cli-linked")
+            env.home
+                .join("Library/Application Support/soor")
+                .join(super::super::cli::LINKED_MARKER)
         }
 
-        /// Every hex under `root`, so a test can say nothing was linked.
+        /// Every soor under `root`, so a test can say nothing was linked.
         fn every_hex(root: &Path) -> Vec<PathBuf> {
             let mut found = Vec::new();
             let mut pending = vec![root.to_path_buf()];
@@ -1400,7 +1412,7 @@ mod tests {
                 "/Users/you/code/hex/target/debug/hex",
                 "/Users/you/code/hex/target/release/hex",
                 "/Users/you/code/hex/target/debug/deps/hex-0123456789abcdef",
-                "/usr/local/bin/hex",
+                "/usr/local/bin/soor",
                 "/opt/hex/Contents/MacOS/soor",
                 "/Applications/SOOR.app/Contents/MacOS/hex-service",
                 "/Applications/SOOR.app/Contents/Helpers/hex",
@@ -1426,16 +1438,31 @@ mod tests {
             let (env, homebrew, _) = environment(&root, "env");
             std::fs::create_dir_all(&homebrew).unwrap();
             let AutoLink::Linked(linked) = auto_install(&env, &marker(&env)) else {
-                panic!("the first launch links hex");
+                panic!("the first launch links soor");
             };
             assert_eq!(linked.state, State::Installed);
-            assert_eq!(linked.path, homebrew.join("hex"));
-            assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), env.exe);
+            assert_eq!(linked.path, homebrew.join("soor"));
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), env.exe);
             assert!(marker(&env).is_file(), "the launch remembers it linked");
             assert_eq!(
                 auto_install(&env, &marker(&env)),
-                AutoLink::Present(homebrew.join("hex"))
+                AutoLink::Present(homebrew.join("soor"))
             );
+        }
+
+        #[test]
+        fn launch_preserves_legacy_links_and_ignores_the_old_marker() {
+            let root = TempDir::new("legacy-link");
+            let (env, homebrew, _) = environment(&root, "env");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            let legacy = homebrew.join("hex");
+            std::os::unix::fs::symlink(&env.exe, &legacy).unwrap();
+            let marker = marker(&env);
+            std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+            std::fs::write(marker.with_file_name("cli-linked"), "").unwrap();
+            assert!(matches!(auto_install(&env, &marker), AutoLink::Linked(_)));
+            assert_eq!(std::fs::read_link(legacy).unwrap(), env.exe);
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), env.exe);
         }
 
         #[test]
@@ -1446,18 +1473,18 @@ mod tests {
             let (env, homebrew, usr_local) = environment(&root, "file");
             std::fs::create_dir_all(&homebrew).unwrap();
             std::fs::create_dir_all(&usr_local).unwrap();
-            std::fs::write(usr_local.join("hex"), "another program").unwrap();
+            std::fs::write(usr_local.join("soor"), "another program").unwrap();
             assert_eq!(
                 auto_install(&env, &marker(&env)),
-                AutoLink::Foreign(usr_local.join("hex"))
+                AutoLink::Foreign(usr_local.join("soor"))
             );
             assert_eq!(
-                std::fs::read_to_string(usr_local.join("hex")).unwrap(),
+                std::fs::read_to_string(usr_local.join("soor")).unwrap(),
                 "another program"
             );
             assert!(
-                !homebrew.join("hex").exists() && !env.home.join(".local/bin/hex").exists(),
-                "no second hex was put in front of it"
+                !homebrew.join("soor").exists() && !env.home.join(".local/bin/soor").exists(),
+                "no second soor was put in front of it"
             );
             assert!(!marker(&env).exists());
 
@@ -1467,9 +1494,9 @@ mod tests {
             link_to(&other, &homebrew);
             assert_eq!(
                 auto_install(&env, &marker(&env)),
-                AutoLink::Foreign(homebrew.join("hex"))
+                AutoLink::Foreign(homebrew.join("soor"))
             );
-            assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), other);
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), other);
 
             // A dangling link to something that isn't Hex.
             let (env, homebrew, _) = environment(&root, "dangling");
@@ -1477,9 +1504,9 @@ mod tests {
             link_to(&gone, &homebrew);
             assert_eq!(
                 auto_install(&env, &marker(&env)),
-                AutoLink::Foreign(homebrew.join("hex"))
+                AutoLink::Foreign(homebrew.join("soor"))
             );
-            assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), gone);
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), gone);
         }
 
         #[test]
@@ -1491,16 +1518,16 @@ mod tests {
             std::fs::create_dir_all(&homebrew).unwrap();
             let tools = root.path().join("listed/tools");
             std::fs::create_dir_all(&tools).unwrap();
-            std::fs::write(tools.join("hex"), "another program").unwrap();
+            std::fs::write(tools.join("soor"), "another program").unwrap();
             env.path = Some(std::ffi::OsString::from(format!(
                 "/usr/bin:{}",
                 tools.display()
             )));
             assert_eq!(
                 auto_install(&env, &marker(&env)),
-                AutoLink::Foreign(tools.join("hex"))
+                AutoLink::Foreign(tools.join("soor"))
             );
-            assert!(!homebrew.join("hex").exists());
+            assert!(!homebrew.join("soor").exists());
 
             // In a bin folder under the home that a Finder launch's PATH
             // doesn't name.
@@ -1508,14 +1535,14 @@ mod tests {
             std::fs::create_dir_all(&homebrew).unwrap();
             let cargo = env.home.join(".cargo/bin");
             std::fs::create_dir_all(&cargo).unwrap();
-            std::fs::write(cargo.join("hex"), "a hex dump tool").unwrap();
+            std::fs::write(cargo.join("soor"), "a hex dump tool").unwrap();
             assert_eq!(
                 auto_install(&env, &marker(&env)),
-                AutoLink::Foreign(cargo.join("hex"))
+                AutoLink::Foreign(cargo.join("soor"))
             );
-            assert!(!homebrew.join("hex").exists());
+            assert!(!homebrew.join("soor").exists());
             assert_eq!(
-                std::fs::read_to_string(cargo.join("hex")).unwrap(),
+                std::fs::read_to_string(cargo.join("soor")).unwrap(),
                 "a hex dump tool"
             );
         }
@@ -1529,9 +1556,9 @@ mod tests {
                 auto_install(&env, &marker(&env)),
                 AutoLink::Linked(_)
             ));
-            std::fs::remove_file(homebrew.join("hex")).unwrap();
+            std::fs::remove_file(homebrew.join("soor")).unwrap();
             assert_eq!(auto_install(&env, &marker(&env)), AutoLink::Removed);
-            assert!(!homebrew.join("hex").exists());
+            assert!(!homebrew.join("soor").exists());
             // Install in the window still makes it.
             assert_eq!(install(&env).unwrap().state, State::Installed);
         }
@@ -1544,7 +1571,7 @@ mod tests {
                 Path::new("/Applications/Gone.app/Contents/MacOS/soor"),
                 &homebrew,
             );
-            // Even after an earlier launch linked hex: the app moved, and
+            // Even after an earlier launch linked soor: the app moved, and
             // nobody removed the link.
             std::fs::create_dir_all(marker(&env).parent().unwrap()).unwrap();
             std::fs::write(marker(&env), "").unwrap();
@@ -1552,7 +1579,7 @@ mod tests {
                 auto_install(&env, &marker(&env)),
                 AutoLink::Linked(_)
             ));
-            assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), env.exe);
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), env.exe);
         }
 
         #[test]
@@ -1563,9 +1590,9 @@ mod tests {
             link_to(&other, &homebrew);
             assert_eq!(
                 auto_install(&env, &marker(&env)),
-                AutoLink::Present(homebrew.join("hex"))
+                AutoLink::Present(homebrew.join("soor"))
             );
-            assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), other);
+            assert_eq!(std::fs::read_link(homebrew.join("soor")).unwrap(), other);
         }
 
         #[test]
@@ -1584,7 +1611,7 @@ mod tests {
                     "{exe}"
                 );
             }
-            assert!(!homebrew.join("hex").exists());
+            assert!(!homebrew.join("soor").exists());
             assert!(!env.home.join(".local/bin").exists());
         }
 
@@ -1596,7 +1623,7 @@ mod tests {
             let AutoLink::Linked(linked) = auto_install(&env, &marker(&env)) else {
                 panic!("the launch links into ~/.local/bin");
             };
-            assert_eq!(linked.path, env.home.join(".local/bin/hex"));
+            assert_eq!(linked.path, env.home.join(".local/bin/soor"));
             assert!(linked.off_path);
         }
 
@@ -1613,7 +1640,7 @@ mod tests {
             std::fs::set_permissions(&homebrew, original).unwrap();
             let installed = installed.unwrap();
             assert_eq!(installed.state, State::Installed);
-            assert_eq!(installed.path, env.home.join(".local/bin/hex"));
+            assert_eq!(installed.path, env.home.join(".local/bin/soor"));
             assert!(installed.off_path, "~/.local/bin is not on this PATH");
         }
 
@@ -1633,7 +1660,7 @@ mod tests {
             assert!(!status(&env).off_path, "the folder is on PATH");
             let installed = status(&env);
             assert_eq!(installed.state, State::Installed);
-            assert_eq!(installed.path, local.join("hex"));
+            assert_eq!(installed.path, local.join("soor"));
         }
     }
 }

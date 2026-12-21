@@ -29,14 +29,14 @@ const FEATURES: { id: string; title: string; line: string; tags: ReactNode[] }[]
   {
     id: "annotate",
     title: "Annotate & transforms",
-    line: "Send a screenshot, window, or iPhone capture to OpenCode. Rewrite dictated text with your own JavaScript.",
-    tags: ["Screenshots", <a href={withBase("/docs/transforms")}>hex.config.ts ↗</a>],
+    line: "Share an annotated screenshot, window, or iPhone capture with your coding agent. Rewrite dictated text with your own JavaScript.",
+    tags: ["Screenshots", <a href={withBase("/docs/transforms")}>JavaScript transforms ↗</a>],
   },
   {
     id: "cli",
     title: "CLI & MCP",
     line: "Drive SOOR from a terminal, transcribe a file, or let your coding agent read your meetings.",
-    tags: ["hex transcribe", <a href={withBase("/mcp")}>hex mcp ↗</a>],
+    tags: ["soor transcribe", <a href={withBase("/mcp")}>soor mcp ↗</a>],
   },
 ]
 
@@ -61,8 +61,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
     question: "Can my coding agent read my meetings?",
     answer: (
       <>
-        Yes. <a href={withBase("/mcp")}>hex mcp</a> is a read-only MCP server for OpenCode, Claude Code, Claude Desktop, and
-        Cursor.
+        Yes. <a href={withBase("/mcp")}>soor mcp</a> is a read-only MCP server for compatible coding agents.
       </>
     ),
   },

@@ -344,13 +344,13 @@
     <string name="words_file">Wortdatei</string>
     <string name="words_file_detail">Öffne, teile oder speichere deine Wörter</string>
     <string name="words_open">Wortdatei öffnen…</string>
-    <string name="words_open_detail">Prüfe, was eine .hexwords-Datei hinzufügt, bevor sich etwas ändert</string>
+    <string name="words_open_detail">Prüfe, was die Datei hinzufügt, bevor sich etwas ändert</string>
     <string name="words_export">Exportieren</string>
     <string name="words_include_learned">Von SOOR gelernte Korrekturen einschließen</string>
     <string name="words_include_learned_detail">Fügt die verwendeten gelernten Korrekturen hinzu, als gelernt markiert</string>
     <string name="words_share">Teilen…</string>
     <string name="words_save">Speichern unter…</string>
-    <string name="words_export_detail">Exportiert die Begriffe aus deinem eigenen Vokabular und deine Wortersetzungen als hex-words.hexwords, das SOOR auf einem Mac, einem PC, einem iPhone oder einem Android-Telefon öffnen kann.</string>
+    <string name="words_export_detail">Exportiert die Begriffe aus deinem eigenen Vokabular und deine Wortersetzungen als Datei, die SOOR auf einem Mac, einem PC, einem iPhone oder einem Android-Telefon öffnen kann.</string>
     <string name="words_exported">%1$s und %2$s exportiert.</string>
     <string name="words_left_out">%1$d ausgelassen: %2$s.</string>
     <string name="words_export_failed">SOOR konnte die Datei nicht schreiben.</string>

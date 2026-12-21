@@ -67,15 +67,15 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
     var line: String {
         switch self {
         case .speechModel(let language):
-            String(localized: "Download \(SpeechModelUnavailable.interfaceName(language)) in SOOR to dictate")
+            String(localized: "Download \(SpeechModelUnavailable.interfaceName(language)) in SOOR to dictate", bundle: InterfaceLanguage.bundle)
         case .languageUnavailable(let language):
-            String(localized: "\(SpeechModelUnavailable.interfaceName(language)) isn't available on this iPhone yet")
+            String(localized: "\(SpeechModelUnavailable.interfaceName(language)) isn't available on this iPhone yet", bundle: InterfaceLanguage.bundle)
         case .memory:
-            String(localized: "Not enough memory to dictate here")
+            String(localized: "Not enough memory to dictate here", bundle: InterfaceLanguage.bundle)
         case .setUp:
-            String(localized: "Finish setting up SOOR to dictate")
+            String(localized: "Finish setting up SOOR to dictate", bundle: InterfaceLanguage.bundle)
         case .webCapture:
-            String(localized: "Lockdown Mode blocks dictation in the keyboard")
+            String(localized: "Lockdown Mode blocks dictation in the keyboard", bundle: InterfaceLanguage.bundle)
         }
     }
 

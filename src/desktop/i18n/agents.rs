@@ -6,7 +6,7 @@
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Agents", ["Agenci", "助手", "エージェント", "Agenten", "Agentes", "Агенти"]),
-    ("Let coding agents read your captures with the hex-annotate skill", ["Pozwól agentom kodującym czytać Twoje zrzuty dzięki umiejętności hex-annotate", "让编码助手用 hex-annotate 技能读取你的截图与录屏", "コーディングエージェントが hex-annotate スキルでキャプチャを読めるようにします", "Lass Coding-Agenten deine Aufnahmen mit dem hex-annotate-Skill lesen", "Deja que los agentes de código lean tus capturas con la habilidad hex-annotate", "Дозвольте агентам для коду читати ваші знімки й записи за допомогою навички hex-annotate"]),
+    ("Let coding agents read your captures with the soor-annotate skill", ["Pozwól agentom kodującym czytać Twoje zrzuty dzięki umiejętności soor-annotate", "让编码助手用 soor-annotate 技能读取你的截图与录屏", "コーディングエージェントが soor-annotate スキルでキャプチャを読めるようにします", "Lass Coding-Agenten deine Aufnahmen mit dem soor-annotate-Skill lesen", "Deja que los agentes de código lean tus capturas con la habilidad soor-annotate", "Дозвольте агентам для коду читати ваші знімки й записи за допомогою навички soor-annotate"]),
     ("Not found", ["Nie znaleziono", "未找到", "見つかりません", "Nicht gefunden", "No encontrado", "Не знайдено"]),
     ("Installed", ["Zainstalowano", "已安装", "インストール済み", "Installiert", "Instalado", "Встановлено"]),
     ("Update available", ["Dostępna aktualizacja", "有可用更新", "更新があります", "Aktualisierung verfügbar", "Actualización disponible", "Доступне оновлення"]),
@@ -22,14 +22,14 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Couldn't install the skill: {}", ["Nie udało się zainstalować umiejętności: {}", "无法安装技能：{}", "スキルをインストールできませんでした: {}", "Der Skill konnte nicht installiert werden: {}", "No se pudo instalar la habilidad: {}", "Не вдалося встановити навичку: {}"]),
     ("Couldn't link the command-line tool: {}", ["Nie udało się dodać narzędzia wiersza poleceń: {}", "无法链接命令行工具：{}", "コマンドラインツールをリンクできませんでした: {}", "Das Befehlszeilenwerkzeug konnte nicht verlinkt werden: {}", "No se pudo enlazar la herramienta de línea de comandos: {}", "Не вдалося додати інструмент командного рядка: {}"]),
     ("Install agent skill from Annotate", ["Zainstaluj umiejętność agenta z Annotate", "从 Annotate 安装助手技能", "Annotate からエージェントスキルをインストール", "Agenten-Skill aus Annotate installieren", "Instalar la habilidad de agente desde Annotate", "Встановлення навички агента з Annotate"]),
-    ("Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH", ["Dodaje sekcję Agenci w panelu Annotate, która zapisuje umiejętność hex-annotate w Claude Code, Codex, OpenCode lub Pi, a w macOS dodaje hex do PATH", "在 Annotate 面板中加入“助手”部分，把 hex-annotate 技能写入 Claude Code、Codex、OpenCode 或 Pi，并在 macOS 上把 hex 加入 PATH", "Annotate パネルに「エージェント」セクションを追加し、hex-annotate スキルを Claude Code、Codex、OpenCode、Pi に書き込み、macOS では hex を PATH にリンクします", "Fügt dem Annotate-Bereich einen Abschnitt „Agenten“ hinzu, der den hex-annotate-Skill in Claude Code, Codex, OpenCode oder Pi schreibt und unter macOS hex in den PATH verlinkt", "Añade una sección Agentes al panel Annotate que escribe la habilidad hex-annotate en Claude Code, Codex, OpenCode o Pi, y en macOS enlaza hex en el PATH", "Додає розділ «Агенти» до панелі Annotate, який записує навичку hex-annotate у Claude Code, Codex, OpenCode або Pi, а на macOS додає hex до PATH"]),
+    ("Adds an Agents section to the Annotate pane that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links soor onto PATH", ["Dodaje sekcję Agenci w panelu Annotate, która zapisuje umiejętność soor-annotate w Claude Code, Codex, OpenCode lub Pi, a w macOS dodaje soor do PATH", "在 Annotate 面板中加入“助手”部分，把 soor-annotate 技能写入 Claude Code、Codex、OpenCode 或 Pi，并在 macOS 上把 soor 加入 PATH", "Annotate パネルに「エージェント」セクションを追加し、soor-annotate スキルを Claude Code、Codex、OpenCode、Pi に書き込み、macOS では soor を PATH にリンクします", "Fügt dem Annotate-Bereich einen Abschnitt „Agenten“ hinzu, der den soor-annotate-Skill in Claude Code, Codex, OpenCode oder Pi schreibt und unter macOS soor in den PATH verlinkt", "Añade una sección Agentes al panel Annotate que escribe la habilidad soor-annotate en Claude Code, Codex, OpenCode o Pi, y en macOS enlaza soor en el PATH", "Додає розділ «Агенти» до панелі Annotate, який записує навичку soor-annotate у Claude Code, Codex, OpenCode або Pi, а на macOS додає soor до PATH"]),
 ];
 
 /// Brazilian Portuguese, for the strings above.
 #[rustfmt::skip]
 pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("Agents", "Agentes"),
-    ("Let coding agents read your captures with the hex-annotate skill", "Deixe os agentes de código lerem suas capturas com a habilidade hex-annotate"),
+    ("Let coding agents read your captures with the soor-annotate skill", "Deixe os agentes de código lerem suas capturas com a habilidade soor-annotate"),
     ("Not found", "Não encontrado"),
     ("Installed", "Instalado"),
     ("Update available", "Atualização disponível"),
@@ -45,14 +45,14 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("Couldn't install the skill: {}", "Não foi possível instalar a habilidade: {}"),
     ("Couldn't link the command-line tool: {}", "Não foi possível vincular a ferramenta de linha de comando: {}"),
     ("Install agent skill from Annotate", "Instalar a habilidade de agente do Annotate"),
-    ("Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH", "Adiciona uma seção Agentes ao painel Annotate que escreve a habilidade hex-annotate no Claude Code, Codex, OpenCode ou Pi e, no macOS, vincula o hex ao PATH"),
+    ("Adds an Agents section to the Annotate pane that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links soor onto PATH", "Adiciona uma seção Agentes ao painel Annotate que escreve a habilidade soor-annotate no Claude Code, Codex, OpenCode ou Pi e, no macOS, vincula o soor ao PATH"),
 ];
 
 /// French, for the strings above.
 #[rustfmt::skip]
 pub(super) const FRENCH: &[(&str, &str)] = &[
     ("Agents", "Agents"),
-    ("Let coding agents read your captures with the hex-annotate skill", "Laissez les agents de code lire vos captures avec la compétence hex-annotate"),
+    ("Let coding agents read your captures with the soor-annotate skill", "Laissez les agents de code lire vos captures avec la compétence soor-annotate"),
     ("Not found", "Introuvable"),
     ("Installed", "Installé"),
     ("Update available", "Mise à jour disponible"),
@@ -68,14 +68,14 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
     ("Couldn't install the skill: {}", "Impossible d'installer la compétence : {}"),
     ("Couldn't link the command-line tool: {}", "Impossible de lier l'outil en ligne de commande : {}"),
     ("Install agent skill from Annotate", "Installer la compétence d'agent depuis Annotate"),
-    ("Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH", "Ajoute une section Agents au panneau Annotate qui écrit la compétence hex-annotate dans Claude Code, Codex, OpenCode ou Pi, et sous macOS lie hex au PATH"),
+    ("Adds an Agents section to the Annotate pane that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links soor onto PATH", "Ajoute une section Agents au panneau Annotate qui écrit la compétence soor-annotate dans Claude Code, Codex, OpenCode ou Pi, et sous macOS lie soor au PATH"),
 ];
 
 /// Russian, for the strings above.
 #[rustfmt::skip]
 pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("Agents", "Агенты"),
-    ("Let coding agents read your captures with the hex-annotate skill", "Позвольте агентам для кода читать ваши снимки и записи с помощью навыка hex-annotate"),
+    ("Let coding agents read your captures with the soor-annotate skill", "Позвольте агентам для кода читать ваши снимки и записи с помощью навыка soor-annotate"),
     ("Not found", "Не найден"),
     ("Installed", "Установлено"),
     ("Update available", "Доступно обновление"),
@@ -91,14 +91,14 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("Couldn't install the skill: {}", "Не удалось установить навык: {}"),
     ("Couldn't link the command-line tool: {}", "Не удалось связать инструмент командной строки: {}"),
     ("Install agent skill from Annotate", "Установка навыка агента из Annotate"),
-    ("Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH", "Добавляет раздел «Агенты» на панель Annotate, который записывает навык hex-annotate в Claude Code, Codex, OpenCode или Pi, а на macOS добавляет hex в PATH"),
+    ("Adds an Agents section to the Annotate pane that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links soor onto PATH", "Добавляет раздел «Агенты» на панель Annotate, который записывает навык soor-annotate в Claude Code, Codex, OpenCode или Pi, а на macOS добавляет soor в PATH"),
 ];
 
 /// Hungarian, for the strings above.
 #[rustfmt::skip]
 pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("Agents", "Ügynökök"),
-    ("Let coding agents read your captures with the hex-annotate skill", "Hagyja, hogy a kódoló ügynökök elolvassák a felvételeit a hex-annotate készséggel"),
+    ("Let coding agents read your captures with the soor-annotate skill", "Hagyja, hogy a kódoló ügynökök elolvassák a felvételeit a soor-annotate készséggel"),
     ("Not found", "Nem található"),
     ("Installed", "Telepítve"),
     ("Update available", "Frissítés érhető el"),
@@ -109,18 +109,18 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("Installed at {}", "Telepítve: {}"),
     ("Owned by another program", "Egy másik program tulajdona"),
     ("{} isn't on your PATH", "{} nincs benne a PATH-ban"),
-    ("Move SOOR to Applications first", "Először helyezze át a Hexet az Alkalmazások mappába"),
+    ("Move SOOR to Applications first", "Először helyezze át a SOOR alkalmazást az Alkalmazások mappába"),
     ("The skill's zoom, inspect, and frames commands need Labs › Agent tools for captures on", "A készség zoom, inspect és frames parancsaihoz kapcsolja be a Labor › Ügynökeszközök a rögzítésekhez lehetőséget"),
     ("Couldn't install the skill: {}", "Nem sikerült telepíteni a készséget: {}"),
     ("Couldn't link the command-line tool: {}", "Nem sikerült összekapcsolni a parancssori eszközt: {}"),
     ("Install agent skill from Annotate", "Ügynökkészség telepítése az Annotálásból"),
-    ("Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH", "Hozzáad egy Ügynökök szakaszt az Annotálás panelhez, amely beírja a hex-annotate készséget a Claude Code-ba, a Codexbe, az OpenCode-ba vagy a Pibe, és macOS-en a hexet a PATH-hoz adja"),
+    ("Adds an Agents section to the Annotate pane that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links soor onto PATH", "Hozzáad egy Ügynökök szakaszt az Annotálás panelhez, amely beírja a soor-annotate készséget a Claude Code-ba, a Codexbe, az OpenCode-ba vagy a Pibe, és macOS-en a hexet a PATH-hoz adja"),
 ];
 
 #[rustfmt::skip]
 pub(super) const TURKISH: &[(&str, &str)] = &[
     ("Agents", "Ajanlar"),
-    ("Let coding agents read your captures with the hex-annotate skill", "Kodlama ajanlarının hex-annotate becerisiyle yakalamalarınızı okumasına izin verin"),
+    ("Let coding agents read your captures with the soor-annotate skill", "Kodlama ajanlarının soor-annotate becerisiyle yakalamalarınızı okumasına izin verin"),
     ("Not found", "Bulunamadı"),
     ("Installed", "Yüklü"),
     ("Update available", "Güncelleme var"),
@@ -136,5 +136,5 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
     ("Couldn't install the skill: {}", "Beceri yüklenemedi: {}"),
     ("Couldn't link the command-line tool: {}", "Komut satırı aracı bağlanamadı: {}"),
     ("Install agent skill from Annotate", "Ajan becerisini Annotate'ten yükle"),
-    ("Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH", "Annotate bölmesine, hex-annotate becerisini Claude Code, Codex, OpenCode veya Pi'ye yazan bir Ajanlar bölümü ekler ve macOS'te hex'i PATH'e bağlar"),
+    ("Adds an Agents section to the Annotate pane that writes the soor-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links soor onto PATH", "Annotate bölmesine, soor-annotate becerisini Claude Code, Codex, OpenCode veya Pi'ye yazan bir Ajanlar bölümü ekler ve macOS'te soor'i PATH'e bağlar"),
 ];

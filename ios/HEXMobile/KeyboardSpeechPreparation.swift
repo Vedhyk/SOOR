@@ -61,7 +61,7 @@ final class KeyboardSpeechPreparation {
             guard let self, self.task == started, self.state == .checking else { return }
             self.task?.cancel()
             self.task = nil
-            self.state = .failed(String(localized: "The speech model isn't ready. Try again."))
+            self.state = .failed(String(localized: "The speech model isn't ready. Try again.", bundle: InterfaceLanguage.bundle))
             // Nothing this check started may change the row after it failed: a cancelled Speech
             // call can still return late.
             self.generation &+= 1

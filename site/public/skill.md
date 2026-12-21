@@ -1,12 +1,12 @@
 ---
-name: hex
+name: soor-control
 description: Read SOOR's local dictation history and meeting transcripts, or drive SOOR dictation, settings, vocabulary, and models from the command line. Use when asked what was said in a meeting, for a transcript or notes, to search past dictations, to teach SOOR a name it mishears, or to install, configure, and manage SOOR. Everything is local; SOOR has no cloud API.
 ---
 
 # SOOR
 
 SOOR is a local voice appliance for macOS, Windows, and Linux: dictation, no-bot
-meeting transcription, screen capture, and a read-only MCP server. The `hex`
+meeting transcription, screen capture, and a read-only MCP server. The `soor`
 command reads files on this machine. It never sends audio or text anywhere.
 
 Source: https://github.com/mengkhy/SOOR (MIT). Docs:
@@ -15,18 +15,17 @@ https://anoma.ly/hex/llms-full.txt.
 ## Check what is installed
 
 ```sh
-hex --version
-hex status --json
+soor --version
+soor status --json
 ```
 
-`hex status --json` names what SOOR is doing and the OS's capabilities. On a
-Mac, SOOR links `hex` into `/opt/homebrew/bin`, `/usr/local/bin`, or
-`~/.local/bin` the first time it launches, and General › Control with an agent
-does it on request. If `hex` is still missing, the app may be installed
-without the link:
+`soor status --json` names what SOOR is doing and the OS's capabilities. On a
+Mac, if `soor` is missing, link the installed executable and ensure
+`~/.local/bin` is on your PATH:
 
 ```sh
-ln -s /Applications/SOOR.app/Contents/MacOS/hex ~/.local/bin/hex
+mkdir -p ~/.local/bin
+ln -s /Applications/SOOR.app/Contents/MacOS/soor ~/.local/bin/soor
 ```
 
 Linux and Windows installs put it on the PATH. Do not install SOOR unless the
@@ -39,13 +38,13 @@ Meetings tab. The read commands work on all three and can read a mirrored
 folder with `--meetings-dir <path>`.
 
 ```sh
-hex meetings list --since 7d --json          # ids, titles, times, durations
-hex meetings show latest --md                # the whole transcript as Markdown
-hex meetings show <id> --from 12:30 --to 18:00 --md
-hex meetings chapters latest --json          # topics with time spans
-hex meetings search 'release schedule'       # ranked passages across meetings
-hex meetings search --meeting latest 'plan'
-hex meetings show latest --srt > call.srt
+soor meetings list --since 7d --json          # ids, titles, times, durations
+soor meetings show latest --md                # the whole transcript as Markdown
+soor meetings show <id> --from 12:30 --to 18:00 --md
+soor meetings chapters latest --json          # topics with time spans
+soor meetings search 'release schedule'       # ranked passages across meetings
+soor meetings search --meeting latest 'plan'
+soor meetings show latest --srt > call.srt
 ```
 
 - `latest` is the newest finished meeting. A meeting still recording reports
@@ -61,15 +60,15 @@ hex meetings show latest --srt > call.srt
 ## Read dictation history
 
 ```sh
-hex history --since 3d --json
-hex history --since 7d --search 'problems board' --json
-hex history --app 'OpenCode' --grep 'migration' --json
-hex history stats --since 7d --json
+soor history --since 3d --json
+soor history --since 7d --search 'problems board' --json
+soor history --app 'Notes' --grep 'migration' --json
+soor history stats --since 7d --json
 ```
 
 History keeps 7 days by default, up to 10,000 entries or 16 MiB. It stores text,
 never audio, unless Keep recordings was turned on. Do not clear history without
-an explicit request: `hex history clear --yes` is permanent.
+an explicit request: `soor history clear --yes` is permanent.
 
 ## Manage vocabulary
 
@@ -79,12 +78,12 @@ transcript shows when SOOR mishears it. These commands go through the running
 app, which saves the change as an edit in its window would.
 
 ```sh
-hex vocabulary list --json                   # every term with its spellings
-hex vocabulary add OpenCode                  # a term on its own
-hex vocabulary add OpenCode --sounds-like "open code,opencoat"
-hex vocabulary add "Ada Lovelace" --sounds-like "aid a lovelace"
-hex vocabulary add Synter --sounds-like "center,sinter"   # a name that sounds like a common word
-hex vocabulary remove OpenCode
+soor vocabulary list --json                   # every term with its spellings
+soor vocabulary add SOOR                  # a term on its own
+soor vocabulary add SOOR --sounds-like "soar,sore"
+soor vocabulary add "Ada Lovelace" --sounds-like "aid a lovelace"
+soor vocabulary add Synter --sounds-like "center,sinter"   # a name that sounds like a common word
+soor vocabulary remove SOOR
 ```
 
 - `--sounds-like` takes the misheard spellings, comma-separated. There is no
@@ -92,7 +91,7 @@ hex vocabulary remove OpenCode
   spaces.
 - Adding a term that is already listed merges the new spellings into it, and
   answers `changed: false` when there are none. Terms match in any case.
-- To find what to add, read `hex history --since 7d --json` and look in
+- To find what to add, read `soor history --since 7d --json` and look in
   `final_text` for a name or word that comes out wrong the same way more than
   once. Add the right spelling as the term and the wrong ones as
   `--sounds-like`. One odd transcript is not a pattern.
@@ -105,30 +104,30 @@ hex vocabulary remove OpenCode
   never means ("sinter") costs little to list.
 - Say what you added. Don't remove or respell a term the person didn't name.
 - SOOR has to be running: without it these exit 3 with `not-running`. Start it
-  with `hex start` only if the person asks.
+  with `soor start` only if the person asks.
 
 ## MCP for apps without a shell
 
-An agent with a shell should run `hex`: it does everything on this page. For a
+An agent with a shell should run `soor`: it does everything on this page. For a
 client without one (Claude Desktop, Cursor), the MCP server reads meetings
 through typed tools and never starts SOOR.
 
 OpenCode, `opencode.json`:
 
 ```json
-{ "mcp": { "servers": { "hex": { "type": "local", "command": ["hex", "mcp"] } } } }
+{ "mcp": { "servers": { "soor": { "type": "local", "command": ["soor", "mcp"] } } } }
 ```
 
 Claude Code:
 
 ```sh
-claude mcp add hex -- hex mcp
+claude mcp add soor -- soor mcp
 ```
 
 Claude Desktop and Cursor:
 
 ```json
-{ "mcpServers": { "hex": { "command": "hex", "args": ["mcp"] } } }
+{ "mcpServers": { "soor": { "command": "soor", "args": ["mcp"] } } }
 ```
 
 Tools: `list_meetings`, `search_transcripts`, `get_transcript`,
@@ -142,15 +141,15 @@ https://anoma.ly/hex/mcp.
 SOOR Annotate captures someone's screen while they talk, click, and draw red
 marks, as a `.hexannotation` folder: read `summary.md` first, then
 `contact-sheet.webp` and `frames/`; `annotation.json` holds every word, mark,
-and click. Run `hex annotate list` for the newest captures first. With Labs ›
-Agent tools for captures on (`hex labs on annotate-agent-tools`), look closer
+and click. Run `soor annotate list` for the newest captures first. With Labs ›
+Agent tools for captures on (`soor labs on annotate-agent-tools`), look closer
 from the command line:
 
 ```sh
-hex annotate inspect --marks                 # what was said, drawn, and clicked
-hex annotate zoom --mark 2                   # a closer look at one mark
-hex annotate frames --from 0:04 --to 0:06
-hex annotate skill                           # the full guide for agents
+soor annotate inspect --marks                 # what was said, drawn, and clicked
+soor annotate zoom --mark 2                   # a closer look at one mark
+soor annotate frames --from 0:04 --to 0:06
+soor annotate skill                           # the full guide for agents
 ```
 
 The capture is the bug report: read it before asking the person to explain.
@@ -161,15 +160,15 @@ More: https://anoma.ly/hex/annotate/.
 Only run these when asked; they change the person's machine.
 
 ```sh
-hex start
-hex dictation toggle
-hex dictation stop --print                    # answers with the transcript
-hex transcribe meeting.m4a                   # a file, no app needed
-hex settings list --json                     # every setting, its value and kind
-hex settings get dictation_hotkey
-hex settings set dictation_hotkey menu
-hex settings set meetings.enabled true
-hex labs list
+soor start
+soor dictation toggle
+soor dictation stop --print                    # answers with the transcript
+soor transcribe meeting.m4a                   # a file, no app needed
+soor settings list --json                     # every setting, its value and kind
+soor settings get dictation_hotkey
+soor settings set dictation_hotkey menu
+soor settings set meetings.enabled true
+soor labs list
 ```
 
 Settings keys are dotted paths (`dictation_hotkey`, `history_retention`,
@@ -180,8 +179,8 @@ the write.
 ## Transcribe a file
 
 ```sh
-hex transcribe meeting.m4a
-hex transcribe interview.wav > transcript.txt
+soor transcribe meeting.m4a
+soor transcribe interview.wav > transcript.txt
 ```
 
 It reads WAV, AIFF, CAF, FLAC, MP3, Ogg, WebM, and MP4/M4A/MOV, including a

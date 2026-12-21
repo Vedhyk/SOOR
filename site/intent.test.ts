@@ -15,16 +15,15 @@ const ORIGIN = "https://anoma.ly/hex"
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8")
 const INSTALL = {
   command: "curl -fsSL https://anoma.ly/hex/install-linux.sh | sh",
-  deb: "curl -fLo /tmp/hex.deb https://anoma.ly/hex/download/linux-x64-deb && sudo apt install /tmp/hex.deb",
-  rpm: "curl -fLo /tmp/hex.rpm https://anoma.ly/hex/download/linux-x64-rpm && sudo dnf install /tmp/hex.rpm",
-  nix: "nix profile add github:anomalyco/hex",
+  deb: "curl -fLo /tmp/soor.deb https://anoma.ly/hex/download/linux-x64-deb && sudo apt install /tmp/soor.deb",
+  rpm: "curl -fLo /tmp/soor.rpm https://anoma.ly/hex/download/linux-x64-rpm && sudo dnf install /tmp/soor.rpm",
 }
 const WINDOWS_INSTALL = {
   x64: "https://anoma.ly/hex/download/windows-x64-setup",
   arm64: "https://anoma.ly/hex/download/windows-arm64-setup",
   command: 'powershell -ExecutionPolicy Bypass -Command "iwr https://anoma.ly/hex/install-windows.ps1 -OutFile install-windows.ps1; ./install-windows.ps1"',
 }
-const MAC_INSTALL = { dmg: "https://anoma.ly/hex/download/macos-arm64-dmg", homebrew: "brew install --cask anomalyco/tap/hex" }
+const MAC_INSTALL = { dmg: "https://anoma.ly/hex/download/macos-arm64-dmg" }
 
 const text = (markup: string) =>
   markup
@@ -102,13 +101,13 @@ test("the Linux page offers this release's commands and every desktop's path", (
   expect(page).toContain("<title>SOOR for Linux: offline voice dictation for X11 and Wayland</title>")
   for (const command of Object.values(INSTALL)) expect(page).toContain(command.replaceAll("&", "&#38;"))
   expect(page).not.toContain("yay -S hex-bin")
-  expect(renderLinux(ORIGIN, { ...INSTALL, aur: "yay -S hex-bin" })).toContain("yay -S hex-bin")
-  for (const phrase of ["anomaly.hex:dictation", "dbus-update-activation-environment", "wtype", "RemoteDesktop portal", "GlobalShortcuts portal", "Ctrl+Alt+Space", "AVX2", "glibc 2.36", "PipeWire", "Vulkan"]) {
+  expect(page).not.toContain("github:anomalyco/hex")
+  for (const phrase of ["com.soor.app:dictation", "dbus-update-activation-environment", "wtype", "RemoteDesktop portal", "GlobalShortcuts portal", "Ctrl+Alt+Space", "AVX2", "glibc 2.36", "PipeWire", "Vulkan"]) {
     expect(page).toContain(phrase)
   }
   // Copy buttons stay hidden until the page's one script shows them.
   const buttons = page.match(/<button [^>]*>/g) ?? []
-  expect(buttons).toHaveLength(4)
+  expect(buttons).toHaveLength(3)
   for (const button of buttons) expect(button).toMatch(/ hidden>$/)
   expect(page.match(/<script>/g)).toHaveLength(1)
   expectFaqVisible(page)
@@ -121,7 +120,7 @@ test("the Windows page offers this release's installers and command, and every W
   expect(page).toContain(`href="${WINDOWS_INSTALL.x64}"`)
   expect(page).toContain(`href="${WINDOWS_INSTALL.arm64}"`)
   expect(page).toContain(WINDOWS_INSTALL.command.replaceAll('"', "&#34;"))
-  for (const phrase of ["left Alt", "Ctrl+Alt+V", "Vulkan 1.2", "AVX2", "ARM64", "WASAPI loopback", "/hex/labs/opencode-in-wsl", "SmartScreen", "hex mcp", "%APPDATA%\\hex"]) {
+  for (const phrase of ["left Alt", "Ctrl+Alt+V", "Vulkan 1.2", "AVX2", "ARM64", "WASAPI loopback", "/hex/labs/opencode-in-wsl", "SmartScreen", "soor mcp", "%APPDATA%\\soor"]) {
     expect(page).toContain(phrase)
   }
   // The download links work without scripts; only the copy button waits for one.
@@ -133,13 +132,14 @@ test("the Windows page offers this release's installers and command, and every W
   expectFaqVisible(page)
 })
 
-test("the Mac page offers this release's DMG and Homebrew, and the Mac's models and meetings", () => {
+test("the Mac page offers this release's DMG and CLI setup, and the Mac's models and meetings", () => {
   const page = renderMac(ORIGIN, MAC_INSTALL)
   expect(page).toContain('<link rel="canonical" href="https://anoma.ly/hex/mac">')
   expect(page).toContain("<title>SOOR for Mac: offline voice dictation and meeting recorder</title>")
   expect(page).toContain(`href="${MAC_INSTALL.dmg}"`)
-  expect(page).toContain(MAC_INSTALL.homebrew)
-  for (const phrase of ["Apple silicon", "macOS 15", "Parakeet", "Whisper", "Apple Speech", "GGUF", "Core Audio process tap", "ScreenCaptureKit", "Annotate", "/hex/iphone", "Option-Shift-V", "hex mcp"]) {
+  expect(page).toContain("/Applications/SOOR.app/Contents/MacOS/soor")
+  expect(page).not.toContain("anomalyco/tap/hex")
+  for (const phrase of ["Apple silicon", "macOS 15", "Parakeet", "Whisper", "Apple Speech", "GGUF", "Core Audio process tap", "ScreenCaptureKit", "Annotate", "/hex/iphone", "Option-Shift-V", "soor mcp"]) {
     expect(page).toContain(phrase)
   }
   const buttons = page.match(/<button [^>]*>/g) ?? []
@@ -155,7 +155,7 @@ test("the Meetings build adds the crawlable section, title, and FAQ to the showc
   expect(html.match(/<title>/g)).toHaveLength(1)
   expect(html.match(/<meta name="description"/g)).toHaveLength(1)
   expect(html.indexOf('<section class="mx"')).toBeLessThan(html.indexOf('<footer class="site-footer">'))
-  for (const phrase of ["How SOOR records a meeting", "WASAPI loopback", "PipeWire", "Core Audio process tap", "hex meetings show latest --md", "hex mcp"]) {
+  for (const phrase of ["How SOOR records a meeting", "WASAPI loopback", "PipeWire", "Core Audio process tap", "soor meetings show latest --md", "soor mcp"]) {
     expect(html).toContain(phrase)
   }
   expect(MEETINGS_QUESTIONS.length).toBe(5)

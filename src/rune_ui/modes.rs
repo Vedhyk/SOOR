@@ -230,7 +230,7 @@ impl ModesPane {
     pub(super) fn load_personal_commands(&mut self) {
         self.focused_app_known = super::host::focused_application_known();
         self.workspace = crate::app_paths::personal_commands_workspace()
-            .unwrap_or_else(|_| PathBuf::from("~/.config/hex"));
+            .unwrap_or_else(|_| PathBuf::from("~/.config/soor"));
         self.read_status();
     }
 
@@ -1367,11 +1367,11 @@ pub(super) fn fixture(ui: &mut Ui) {
     chat.applications = vec!["Firefox".into(), "Slack".into()];
     chat.replacements = vec![
         TextReplacement {
-            matched_phrase: "open code".into(),
-            output: "OpenCode".into(),
+            matched_phrase: "maya".into(),
+            output: "Maya".into(),
         },
         TextReplacement {
-            matched_phrase: "hex app".into(),
+            matched_phrase: "soar app".into(),
             output: "SOOR".into(),
         },
     ];

@@ -33,17 +33,38 @@ final class AgyRelaySettings {
 
     var relayBaseWssURL: String {
         get { defaults.string(forKey: Keys.relayBaseWssURL) ?? "" }
-        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.relayBaseWssURL) }
+        set {
+            let value = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if value != relayBaseWssURL {
+                appRelayEnabled = false
+                keyboardRelayEnabled = false
+            }
+            defaults.set(value, forKey: Keys.relayBaseWssURL)
+        }
     }
 
     var accountID: String {
         get { defaults.string(forKey: Keys.accountID) ?? "" }
-        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.accountID) }
+        set {
+            let value = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if value != accountID {
+                appRelayEnabled = false
+                keyboardRelayEnabled = false
+            }
+            defaults.set(value, forKey: Keys.accountID)
+        }
     }
 
     var token: String {
         get { defaults.string(forKey: Keys.token) ?? "" }
-        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.token) }
+        set {
+            let value = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if value != token {
+                appRelayEnabled = false
+                keyboardRelayEnabled = false
+            }
+            defaults.set(value, forKey: Keys.token)
+        }
     }
 
     var userEmail: String {
@@ -63,6 +84,19 @@ final class AgyRelaySettings {
 
     var isSignedIn: Bool {
         !userEmail.isEmpty && isPaired
+    }
+
+    var appRelayEnabled: Bool {
+        get { defaults.bool(forKey: "soor.agyRelay.appEnabled") }
+        set { defaults.set(newValue, forKey: "soor.agyRelay.appEnabled") }
+    }
+
+    func recordingURL(keyboard: Bool, fullAccess: Bool = false) -> URL? {
+        guard selectedEngine == .agyCli, isPaired,
+              keyboard ? (keyboardRelayEnabled && fullAccess) : appRelayEnabled,
+              let url = AgyRelayRouting.relayURL(baseWssURL: relayBaseWssURL, accountID: accountID, token: token),
+              url.scheme == "wss", url.host != nil else { return nil }
+        return url
     }
 
     var keyboardRelayEnabled: Bool {
@@ -96,6 +130,7 @@ final class AgyRelaySettings {
 
     /// Removes stored relay pairing credentials and Google account info while keeping engine choice intact.
     func clearPairing() {
+        appRelayEnabled = false
         keyboardRelayEnabled = false
         defaults.removeObject(forKey: Keys.relayBaseWssURL)
         defaults.removeObject(forKey: Keys.accountID)

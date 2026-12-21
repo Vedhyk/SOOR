@@ -16,11 +16,11 @@ struct HexWordsRows: View {
             if isOn {
                 SettingsDivider()
                 row(
-                    String(localized: "Word replacements"),
-                    count == 0 ? String(localized: "Words SOOR hears, and what to write instead") : HexWordsReviewSheet.replacements(count)
+                    String(localized: "Word replacements", bundle: InterfaceLanguage.bundle),
+                    count == 0 ? String(localized: "Words SOOR hears, and what to write instead", bundle: InterfaceLanguage.bundle) : HexWordsReviewSheet.replacements(count)
                 ) { showsReplacements = true }
                 SettingsDivider()
-                row(String(localized: "Words file"), String(localized: "Open, share or save your words")) { showsFile = true }
+                row(String(localized: "Words file", bundle: InterfaceLanguage.bundle), String(localized: "Open, share or save your words", bundle: InterfaceLanguage.bundle)) { showsFile = true }
             }
             if canUndo {
                 SettingsDivider()
@@ -70,7 +70,7 @@ struct HexWordsUndoRow: View {
             NotificationCenter.default.post(name: .hexWordsListsDidChange, object: nil)
         } label: {
             HStack {
-                SettingsRowLabel(title: String(localized: "Undo last import"))
+                SettingsRowLabel(title: String(localized: "Undo last import", bundle: InterfaceLanguage.bundle))
                 Spacer(minLength: 8)
             }
             .padding(.horizontal, 16)
@@ -92,16 +92,16 @@ struct WordReplacementsPage: View {
     @State private var problem: WordReplacementsSettings.Problem?
 
     var body: some View {
-        Text(String(localized: "SOOR writes these instead of the words it hears, matching whole words, up to 8. Yours win over fixes SOOR learned."))
+        Text(String(localized: "SOOR writes these instead of the words it hears, matching whole words, up to 8. Yours win over fixes SOOR learned.", bundle: InterfaceLanguage.bundle))
             .font(.callout)
             .foregroundStyle(HexTheme.textMuted)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
 
         SettingsCard {
-            field(String(localized: "Words SOOR hears"), text: $heard, axis: .horizontal)
+            field(String(localized: "Words SOOR hears", bundle: InterfaceLanguage.bundle), text: $heard, axis: .horizontal)
             SettingsDivider()
-            field(String(localized: "What to write"), text: $write, axis: .vertical)
+            field(String(localized: "What to write", bundle: InterfaceLanguage.bundle), text: $write, axis: .vertical)
             SettingsDivider()
             HStack(spacing: 8) {
                 Text(problem.map(Self.text(for:)) ?? "")
@@ -109,7 +109,7 @@ struct WordReplacementsPage: View {
                     .foregroundStyle(HexTheme.textMuted)
                     .lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button(String(localized: "Add"), action: add)
+                Button(String(localized: "Add", bundle: InterfaceLanguage.bundle), action: add)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(HexTheme.textBase)
                     .padding(.horizontal, 12)
@@ -145,7 +145,7 @@ struct WordReplacementsPage: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "Remove"))
+                        .accessibilityLabel(String(localized: "Remove", bundle: InterfaceLanguage.bundle))
                     }
                     .padding(.leading, 16)
                     .padding(.trailing, 4)
@@ -187,19 +187,19 @@ struct WordReplacementsPage: View {
 
     static func text(for problem: WordReplacementsSettings.Problem) -> String {
         switch problem {
-        case .noLetters: String(localized: "The words SOOR hears need a letter or digit.")
-        case .hiddenCharacters: String(localized: "This has a hidden character in it.")
-        case .tooLong: String(localized: "Too long: up to 128 characters heard and 1,000 written.")
-        case .tooManyWords: String(localized: "Up to 8 words heard.")
-        case .emptyWrite: String(localized: "Write something. Removing words isn’t supported yet.")
-        case .duplicate: String(localized: "You already replace these words.")
-        case .full: String(localized: "The list holds 1,000 replacements.")
+        case .noLetters: String(localized: "The words SOOR hears need a letter or digit.", bundle: InterfaceLanguage.bundle)
+        case .hiddenCharacters: String(localized: "This has a hidden character in it.", bundle: InterfaceLanguage.bundle)
+        case .tooLong: String(localized: "Too long: up to 128 characters heard and 1,000 written.", bundle: InterfaceLanguage.bundle)
+        case .tooManyWords: String(localized: "Up to 8 words heard.", bundle: InterfaceLanguage.bundle)
+        case .emptyWrite: String(localized: "Write something. Removing words isn’t supported yet.", bundle: InterfaceLanguage.bundle)
+        case .duplicate: String(localized: "You already replace these words.", bundle: InterfaceLanguage.bundle)
+        case .full: String(localized: "The list holds 1,000 replacements.", bundle: InterfaceLanguage.bundle)
         }
     }
 }
 
 /// Settings › Dictation › Custom vocabulary › Words file: open one from Files, or share the
-/// terms and Word replacements as `hex-words.hexwords` (the share sheet's Save to Files saves
+/// terms and Word replacements as `soor-words.hexwords` (the share sheet's Save to Files saves
 /// it), with the learned fixes in use only when the person includes them.
 struct WordsFilePage: View {
     @State private var includesLearned = false
@@ -215,8 +215,8 @@ struct WordsFilePage: View {
             } label: {
                 HStack(spacing: 12) {
                     SettingsRowLabel(
-                        title: String(localized: "Open a words file…"),
-                        detail: String(localized: "Check what a .hexwords file adds before anything changes")
+                        title: String(localized: "Open a words file…", bundle: InterfaceLanguage.bundle),
+                        detail: String(localized: "Review the words and replacements before you add them", bundle: InterfaceLanguage.bundle)
                     )
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
@@ -232,25 +232,25 @@ struct WordsFilePage: View {
         }
 
         VStack(alignment: .leading, spacing: 8) {
-            Text(String(localized: "Export"))
+            Text(String(localized: "Export", bundle: InterfaceLanguage.bundle))
                 .font(.callout)
                 .foregroundStyle(HexTheme.textMuted)
                 .padding(.leading, 16)
             SettingsCard {
                 if learnedInUse {
                     SettingsToggleRow(
-                        title: String(localized: "Include fixes SOOR learned"),
-                        detail: String(localized: "Adds the learned fixes in use, marked as learned"),
+                        title: String(localized: "Include fixes SOOR learned", bundle: InterfaceLanguage.bundle),
+                        detail: String(localized: "Adds the learned fixes in use, marked as learned", bundle: InterfaceLanguage.bundle),
                         isOn: $includesLearned
                     )
                     SettingsDivider()
                 }
                 Button(action: share) {
-                    SettingsLinkLabel(title: String(localized: "Share…"), trailingIcon: "square.and.arrow.up")
+                    SettingsLinkLabel(title: String(localized: "Share…", bundle: InterfaceLanguage.bundle), trailingIcon: "square.and.arrow.up")
                 }
                 .buttonStyle(.plain)
             }
-            Text(status ?? String(localized: "Exports your Custom vocabulary terms and Word replacements as hex-words.hexwords, which SOOR on a Mac, a PC, an iPhone or an Android phone can open."))
+            Text(status ?? String(localized: "Exports your Custom vocabulary terms and Word replacements to a file that SOOR on a Mac, a PC, an iPhone or an Android phone can open.", bundle: InterfaceLanguage.bundle))
                 .font(.subheadline)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -277,7 +277,7 @@ struct WordsFilePage: View {
     private func share() {
         let written = Self.write(includeLearned: includesLearned && learnedInUse)
         guard let url = try? HexWordsWriter.temporaryFile(written.data) else {
-            status = String(localized: "SOOR couldn’t write the file.")
+            status = String(localized: "SOOR couldn’t write the file.", bundle: InterfaceLanguage.bundle)
             return
         }
         ShareSheet.present([url]) { _ in
@@ -297,12 +297,12 @@ struct WordsFilePage: View {
     }
 
     static func exported(_ written: HexWordsWriter.Output) -> String {
-        let counts = String(localized: "Exported \(HexWordsReviewSheet.terms(written.terms)) and \(HexWordsReviewSheet.replacements(written.replacements)).")
+        let counts = String(localized: "Exported \(HexWordsReviewSheet.terms(written.terms)) and \(HexWordsReviewSheet.replacements(written.replacements)).", bundle: InterfaceLanguage.bundle)
         guard !written.notExported.isEmpty else { return counts }
         var reasons: [HexWordsSkipReason] = []
         for skip in written.notExported where !reasons.contains(skip.reason) { reasons.append(skip.reason) }
         let why = reasons.map(HexWordsReviewSheet.skipped).joined(separator: ", ")
-        return counts + " " + String(localized: "Left out \(written.notExported.count): \(why).")
+        return counts + " " + String(localized: "Left out \(written.notExported.count): \(why).", bundle: InterfaceLanguage.bundle)
     }
 
     /// Learn how I type's learned dictation fixes, each in use unless switched off in Typing

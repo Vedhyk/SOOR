@@ -372,8 +372,16 @@ final class KeyboardKeyPlaneView: UIView {
         drawText(flick, in: flickFrame, font: UIFont.systemFont(ofSize: size, weight: .regular), color: color)
     }
 
+    private func keyFont(_ font: UIFont, text: String, frame: CGRect) -> UIFont {
+        guard text.unicodeScalars.contains(where: { (0x1780...0x17FF).contains($0.value) }),
+              let khmer = UIFont(name: "KantumruyPro-Regular", size: font.pointSize) else { return font }
+        let size = (text as NSString).size(withAttributes: [.font: khmer])
+        let scale = min(1, (frame.width - 3) / max(1, size.width), frame.height / max(1, size.height))
+        return khmer.withSize(max(9, font.pointSize * scale))
+    }
+
     private func drawText(_ text: String, in frame: CGRect, font: UIFont, color: UIColor, yOffset: CGFloat = 0) {
-        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+        let attributes: [NSAttributedString.Key: Any] = [.font: keyFont(font, text: text, frame: frame), .foregroundColor: color]
         let size = (text as NSString).size(withAttributes: attributes)
         let origin = CGPoint(
             x: frame.midX - size.width / 2,
@@ -389,7 +397,7 @@ final class KeyboardKeyPlaneView: UIView {
     /// Each key's letter also strays up to about 0.6 pt from that, in a pattern that differs from
     /// one iPhone to the next, so it isn't modelled.
     private func drawLetter(_ text: String, in frame: CGRect, style: LabelStyle, capital: Bool, color: UIColor? = nil) {
-        let attributes: [NSAttributedString.Key: Any] = [.font: style.font, .foregroundColor: color ?? palette.keyText]
+        let attributes: [NSAttributedString.Key: Any] = [.font: keyFont(style.font, text: text, frame: frame), .foregroundColor: color ?? palette.keyText]
         let size = (text as NSString).size(withAttributes: attributes)
         let nudge: CGFloat = traitCollection.displayScale >= 3 ? (capital ? 0 : 0.17) : (capital ? 0.23 : 0.55)
         (text as NSString).draw(

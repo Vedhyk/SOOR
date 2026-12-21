@@ -19,13 +19,14 @@ final class KeyboardThemeTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    /// Off by default, like every experiment, and the stored theme is ignored while it's off.
-    func testTheExperimentDefaultsOffAndAutomaticUntilOn() {
+    /// SOOR's own theme is on by default; turning it off ignores the stored theme.
+    func testSoorThemeIsTheDefaultAndOffIgnoresTheStoredTheme() {
         let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertFalse(settings.keyboardThemesEnabled, "off by default")
-        XCTAssertEqual(settings.keyboardTheme, .automatic)
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic)
+        XCTAssertTrue(settings.keyboardThemesEnabled, "on by default")
+        XCTAssertEqual(settings.keyboardTheme, .soor)
+        XCTAssertEqual(settings.effectiveKeyboardTheme, .soor)
 
+        settings.keyboardThemesEnabled = false
         settings.keyboardTheme = .navy
         XCTAssertEqual(settings.keyboardTheme, .navy)
         XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic, "off, whatever theme is stored")
@@ -198,6 +199,7 @@ final class KeyboardThemeTests: XCTestCase {
         settings.keyboardTheme = .navy
 
         let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        view.languageOverride = .english
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         for isDark in [false, true] {
             view.appearanceOverride = isDark
@@ -221,6 +223,7 @@ final class KeyboardThemeTests: XCTestCase {
         settings.keyboardThemesEnabled = false
         settings.keyboardTheme = .automatic
         let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        view.languageOverride = .english
         XCTAssertEqual(view.palette.theme, .automatic)
 
         settings.keyboardThemesEnabled = true
@@ -237,6 +240,21 @@ final class KeyboardThemeTests: XCTestCase {
         settings.keyboardThemesEnabled = false
         view.syncSettings()
         XCTAssertEqual(view.palette.theme, .automatic, "off again: back on the system look")
+    }
+
+    @MainActor
+    func testKhmerAndEnglishUseNativePaletteInsteadOfSoor() {
+        let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        view.keyboardTheme = .soor
+        for dark in [false, true] {
+            view.appearanceOverride = dark
+            for language in [KeyboardLanguage.english, .khmer] {
+                view.languageOverride = language
+                XCTAssertEqual(view.palette, FullKeyboardPalette(isDark: dark))
+                XCTAssertEqual(view.palette.theme, .automatic)
+                XCTAssertEqual(view.backgroundColor, UIColor.clear)
+            }
+        }
     }
 
     private func color(_ hex: UInt32) -> UIColor {

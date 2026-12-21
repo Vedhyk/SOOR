@@ -56,8 +56,8 @@ nonisolated struct KeyboardInterruptedRecording: Codable, Equatable, Sendable {
         let whole = max(0, Int(seconds))
         let point = String(format: "%d:%02d", whole / 60, whole % 60)
         return (
-            String(localized: "Stopped at \(point)"),
-            String(localized: "The screen locked or you left the app")
+            String(localized: "Stopped at \(point)", bundle: InterfaceLanguage.bundle),
+            String(localized: "The screen locked or you left the app", bundle: InterfaceLanguage.bundle)
         )
     }
 }

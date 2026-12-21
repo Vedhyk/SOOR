@@ -77,8 +77,8 @@ struct OnboardingTitle: View {
 
     var body: some View {
         Text(title)
-            .font(.title.weight(.semibold))
-            .tracking(-0.4)
+            .font(.soor(.title, size: 28).weight(.semibold))
+            .tracking(InterfaceLanguage.current == .khmer ? 0 : -0.4)
             .foregroundStyle(HexTheme.textBase)
             .multilineTextAlignment(.center)
     }
@@ -100,7 +100,7 @@ struct OnboardingTopBar: View {
                 Spacer()
                 if let onSkip {
                     Button("Skip", action: onSkip)
-                        .font(.body.weight(.medium))
+                        .font(.soor(.body, size: 17).weight(.medium))
                         .foregroundStyle(HexTheme.textMuted)
                         .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                         .contentShape(Rectangle())
@@ -124,7 +124,7 @@ struct OnboardingProgressPill: View {
         HStack(spacing: large ? 10 : 8) {
             ZStack {
                 OnboardingHexagon()
-                    .stroke(Color.white.opacity(0.18), lineWidth: 1.6)
+                    .stroke(HexTheme.textBase.opacity(0.18), lineWidth: 1.6)
                 OnboardingHexagon()
                     .trim(from: 0, to: model.isReady ? 1 : max(0.02, model.fraction))
                     .stroke(model.isReady ? HexTheme.success : HexTheme.textBase, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
@@ -175,12 +175,12 @@ struct OnboardingLanguageCapsule: View {
 
     var body: some View {
         Text(language)
-            .font(.callout.weight(.medium))
+            .font(.soor(.callout, size: 16).weight(.medium))
             .foregroundStyle(HexTheme.textBase)
             .padding(.horizontal, 10)
             .frame(height: 26)
             .background(HexTheme.bgBase, in: Capsule())
-            .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 0.5))
+            .overlay(Capsule().stroke(HexTheme.textBase.opacity(0.1), lineWidth: 0.5))
     }
 }
 
@@ -191,7 +191,7 @@ struct OnboardingFailure: View {
     var body: some View {
         VStack(spacing: 12) {
             Text(message)
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .foregroundStyle(HexTheme.textMuted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -204,8 +204,8 @@ struct OnboardingFailure: View {
 /// The lock line under Setting up Hex and the permissions.
 struct OnboardingPrivacyLine: View {
     var body: some View {
-        Label("Your voice never leaves this iPhone.", systemImage: "lock")
-            .font(.subheadline)
+        Label("Speech stays on this iPhone unless you enable desktop dictation.", systemImage: "lock")
+            .font(.soor(.subheadline, size: 15))
             .foregroundStyle(HexTheme.textMuted)
             .multilineTextAlignment(.center)
             .labelStyle(OnboardingInlineLabelStyle())
@@ -215,7 +215,7 @@ struct OnboardingPrivacyLine: View {
 private struct OnboardingInlineLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            configuration.icon.font(.caption.weight(.medium))
+            configuration.icon.font(.soor(.caption, size: 12).weight(.medium))
             configuration.title
         }
     }
@@ -248,15 +248,15 @@ struct OnboardingPermissionRow: View {
     private var content: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: icon)
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .foregroundStyle(HexTheme.textBase)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body.weight(.medium))
+                    .font(.soor(.body, size: 17).weight(.medium))
                     .foregroundStyle(HexTheme.textBase)
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.soor(.subheadline, size: 15))
                     .foregroundStyle(HexTheme.textMuted)
             }
             .lineLimit(1)
@@ -266,7 +266,7 @@ struct OnboardingPermissionRow: View {
                 OnboardingPill(title: actionTitle)
                     .opacity(done ? 0 : 1)
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.title3.weight(.medium))
+                    .font(.soor(.title3, size: 20).weight(.medium))
                     .foregroundStyle(HexTheme.success)
                     .opacity(done ? 1 : 0)
                     .scaleEffect(done ? 1 : 0.8)
@@ -287,10 +287,10 @@ struct OnboardingPrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.headline)
+                .font(.soor(.headline, size: 17))
                 .foregroundStyle(enabled ? HexTheme.textContrast : HexTheme.textFaint)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .background(enabled ? HexTheme.bgContrast : Color.white.opacity(0.07), in: Capsule())
+                .background(enabled ? HexTheme.bgContrast : HexTheme.textBase.opacity(0.07), in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(OnboardingPressStyle())
@@ -306,7 +306,7 @@ struct OnboardingQuietButton: View {
 
     var body: some View {
         Button(title, action: action)
-            .font(.body.weight(.medium))
+            .font(.soor(.body, size: 17).weight(.medium))
             .foregroundStyle(HexTheme.textBase)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -323,13 +323,13 @@ struct OnboardingSecondaryButton: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Image(systemName: icon)
-                    .font(.subheadline.weight(.medium))
+                    .font(.soor(.subheadline, size: 15).weight(.medium))
                 Text(title)
-                    .font(.body.weight(.medium))
+                    .font(.soor(.body, size: 17).weight(.medium))
             }
             .foregroundStyle(HexTheme.textBase)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Color.white.opacity(0.09), in: Capsule())
+            .background(HexTheme.textBase.opacity(0.09), in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(OnboardingPressStyle())
@@ -342,11 +342,11 @@ struct OnboardingPill: View {
 
     var body: some View {
         Text(title)
-            .font(.subheadline.weight(.medium))
+            .font(.soor(.subheadline, size: 15).weight(.medium))
             .foregroundStyle(HexTheme.textBase)
             .padding(.horizontal, 12)
             .frame(height: 28)
-            .background(Color.white.opacity(0.09), in: Capsule())
+            .background(HexTheme.textBase.opacity(0.09), in: Capsule())
             .fixedSize()
     }
 }
@@ -355,5 +355,25 @@ struct OnboardingPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+struct SoorSignature: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            HexMarkView(size: 36, color: HexTheme.accent)
+            Text(verbatim: "SOOR")
+                .font(.custom("KantumruyPro-Regular", size: 28, relativeTo: .title).bold())
+                .tracking(2.24)
+                .foregroundStyle(HexTheme.textBase)
+            Rectangle().fill(HexTheme.accent.opacity(0.34)).frame(width: 1, height: 28)
+            Text(verbatim: "សូរ")
+                .font(.custom("KantumruyPro-Regular", size: 27, relativeTo: .title))
+                .foregroundStyle(HexTheme.accent)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("SOOR")
     }
 }

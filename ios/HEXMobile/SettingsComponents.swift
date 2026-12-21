@@ -28,10 +28,10 @@ enum SettingsPage: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .dictation: String(localized: "Dictation")
-        case .keyboard: String(localized: "Keyboard")
-        case .privacy: String(localized: "Privacy")
-        case .experiments: String(localized: "Labs")
+        case .dictation: String(localized: "Dictation", bundle: InterfaceLanguage.bundle)
+        case .keyboard: String(localized: "Keyboard", bundle: InterfaceLanguage.bundle)
+        case .privacy: String(localized: "Privacy", bundle: InterfaceLanguage.bundle)
+        case .experiments: String(localized: "Labs", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -48,7 +48,10 @@ enum SettingsPage: String, Hashable, CaseIterable {
 /// A settings page: a short scrolling column of cards under an inline title.
 struct SettingsPageScaffold<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
-    let title: LocalizedStringKey
+    let title: String.LocalizationValue
+    private var localizedTitle: String {
+        String(localized: title, bundle: InterfaceLanguage.bundle)
+    }
     /// The `id` of a row to start at instead of the top.
     var startsAt: String?
     @ViewBuilder var content: Content
@@ -62,7 +65,7 @@ struct SettingsPageScaffold<Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if wideWindow {
-                        Text(title)
+                        Text(verbatim: localizedTitle)
                             .font(.headline)
                             .foregroundStyle(HexTheme.textBase)
                     }
@@ -83,8 +86,9 @@ struct SettingsPageScaffold<Content: View>: View {
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(SettingsSnapshotFixture.scrollsToEnd ? .bottom : .top)
         .background(HexTheme.bgDeep.ignoresSafeArea())
-        .navigationTitle(wideWindow ? Text("") : Text(title))
+        .navigationTitle(wideWindow ? Text("") : Text(verbatim: localizedTitle))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { InterfaceLanguageSwitch() } }
         .toolbarBackground(HexTheme.bgDeep, for: .navigationBar)
     }
 }
@@ -160,7 +164,7 @@ struct SettingsToggleRow: View {
         Toggle(isOn: $isOn) {
             SettingsRowLabel(title: title, detail: detail)
         }
-        .tint(HexTheme.success)
+        .tint(HexTheme.angkorGold)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: minHeight)
@@ -355,7 +359,7 @@ struct SettingsSegments<Item: Hashable>: View {
         }
         .padding(2)
         .background(
-            Color.white.opacity(0.055),
+            HexTheme.textBase.opacity(0.055),
             in: RoundedRectangle(cornerRadius: 9, style: .continuous)
         )
     }
@@ -375,7 +379,7 @@ struct SettingsSegments<Item: Hashable>: View {
                     .padding(.horizontal, 10)
                     .frame(maxWidth: fill ? .infinity : nil, minHeight: segmentHeight)
                     .background(
-                        isSelected ? Color.white.opacity(0.14) : Color.clear,
+                        isSelected ? HexTheme.soorBrass.opacity(0.32) : Color.clear,
                         in: RoundedRectangle(cornerRadius: 7, style: .continuous)
                     )
                     .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -442,14 +446,35 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-keyboard-languages") == true
     }
 
-    /// Writes the page's switches to the App Group so every run renders the same.
+    #if DEBUG && targetEnvironment(simulator)
+    /// Explicit repair for simulators used with the old settings capture script.
+    @MainActor
+    static func repairLegacyPreview(in defaults: UserDefaults) {
+        let keyboard = FullKeyboardSettings(defaults: defaults)
+        let languages = LanguageSettings(defaults: defaults)
+        let translation = DictationTranslationSettings(defaults: defaults)
+        guard !keyboard.isEnabled, keyboard.haptics, !keyboard.keyboardThemesEnabled,
+              keyboard.keyboardTheme == .automatic, languages.keyboardLanguages.isEmpty,
+              defaults.string(forKey: "experiments.translateDictation.target") == "ja" else { return }
+        keyboard.isEnabled = true
+        keyboard.haptics = false
+        keyboard.keyboardThemesEnabled = true
+        keyboard.keyboardTheme = .soor
+        languages.keyboardLanguages = [.khmer, .english]
+        languages.currentKeyboardLanguage = .khmer
+        translation.isEnabled = false
+        translation.targetLanguage = "en"
+    }
+    #endif
+
+    /// Seed only the isolated preview suite. Keep production defaults intact.
     @MainActor
     static func applyDefaults() {
         #if DEBUG
         guard let scene, scene.hasPrefix("settings-") else { return }
         let on = scene.contains("-on")
         let keyboard = FullKeyboardSettings()
-        keyboard.isEnabled = on || opensKeyboardLanguages
+        keyboard.isEnabled = !scene.contains("dictation-bar")
         keyboard.autoCapitalization = true
         // `--hex-key left` renders the page with the Hex key on the left.
         let args = ProcessInfo.processInfo.arguments
@@ -468,12 +493,12 @@ enum SettingsSnapshotFixture {
         keyboard.periodPunctuation = on
         keyboard.emojiShortcodes = on
         keyboard.emojiLettersUnderEmojiKey = on
-        keyboard.keyboardThemesEnabled = false
-        keyboard.keyboardTheme = .automatic
+        keyboard.keyboardThemesEnabled = true
+        keyboard.keyboardTheme = .soor
         keyboard.suggestSwearWords = on
         keyboard.keyPopups = true
         keyboard.animateSuggestions = true
-        keyboard.haptics = true
+        keyboard.haptics = on
         keyboard.emojiKey = true
         keyboard.emojiSuggestions = true
         keyboard.swipeTyping = true
@@ -483,19 +508,19 @@ enum SettingsSnapshotFixture {
         if on {
             emojiUsage.record("🎉")
         }
-        LanguageSettings().keyboardLanguages = on ? [.english, .french, .russian] : []
+        LanguageSettings().keyboardLanguages = on ? [.english, .french, .russian] : [.khmer, .english]
         LanguageSettings().setLetterLayout(on ? .qwertz : .qwerty, for: .english)
         LanguageSettings().setLetterLayout(.azerty, for: .french)
-        LanguageSettings().currentKeyboardLanguage = nil
+        LanguageSettings().currentKeyboardLanguage = on ? .english : .khmer
         LanguageSettings().dictationFollowsKeyboard = on
         CleanupTaggerSettings().isEnabled = on
         AppleIntelligenceCleanupSettings().isEnabled = false
         CustomVocabularySettings().isEnabled = on
-        CustomVocabularySettings().terms = on ? ["OpenCode", "SwiftUI", "TestFlight"] : []
+        CustomVocabularySettings().terms = on ? ["SOOR", "SwiftUI", "TestFlight"] : []
         DictationTranslationSettings().isEnabled = on
         LiveDictationSettings().showsPreview = true
         LiveDictationSettings().typesIntoField = on
-        DictationTranslationSettings().targetLanguage = "ja"
+        DictationTranslationSettings().targetLanguage = on ? "ja" : "en"
         TypingJournalSettings().isEnabled = on
         TypingJournalSettings().learnsPerLanguage = on
         TypingLogSettings().isEnabled = on

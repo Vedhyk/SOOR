@@ -12,7 +12,7 @@ const LAB_OFF: &str = "Agent tools for captures is a Labs feature and is off. Tu
 
 /// What `soor annotate skill` prints, and what the Annotate pane's Agents
 /// section writes into an agent's folder: the skill an agent installs.
-pub(crate) const SKILL: &str = include_str!("../../../skills/hex-annotate/SKILL.md");
+pub(crate) const SKILL: &str = include_str!("../../../skills/soor-annotate/SKILL.md");
 
 #[derive(Args, Debug)]
 pub(crate) struct Inspect {
@@ -89,7 +89,7 @@ pub(super) fn frames(args: Frames) -> u8 {
     print_text(require_lab().and_then(|()| frames_capture(&args)))
 }
 
-/// `soor annotate skill`: the guide this SOOR ships (`skills/hex-annotate`).
+/// `soor annotate skill`: the guide this SOOR ships (`skills/soor-annotate`).
 pub(super) fn skill() -> u8 {
     print_text(require_lab().map(|()| SKILL.to_owned()))
 }
@@ -190,7 +190,7 @@ mod tests {
 
     fn parse(arguments: &[&str]) -> Result<Cli, clap::Error> {
         Cli::try_parse_from(
-            ["hex", "annotate"]
+            ["soor", "annotate"]
                 .into_iter()
                 .chain(arguments.iter().copied()),
         )
@@ -284,8 +284,8 @@ mod tests {
         // A Windows checkout writes the guide with CRLF; its content is the
         // same either way.
         let skill = SKILL.replace("\r\n", "\n");
-        assert!(skill.starts_with("---\nname: hex-annotate\n"));
-        assert!(skill.contains("npx skills add anomalyco/hex --skill hex-annotate"));
+        assert!(skill.starts_with("---\nname: soor-annotate\n"));
+        assert!(skill.contains("npx skills add mengkhy/SOOR --skill soor-annotate"));
         assert!(skill.contains("labs.annotate_agent_tools"));
     }
 }

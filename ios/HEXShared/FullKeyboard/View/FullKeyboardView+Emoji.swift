@@ -251,7 +251,7 @@ extension FullKeyboardView {
         results.renderer = panel.glyphs
         results.palette = palette
         results.fontSize = panel.rowFontSize
-        results.emptyText = String(localized: "No emoji")
+        results.emptyText = String(localized: "No emoji", bundle: InterfaceLanguage.bundle)
         results.onPick = { [weak self] index in
             guard let self, index < self.emojiResultEntries.count, let panel = self.emojiPanel else { return }
             self.keyFeedback()

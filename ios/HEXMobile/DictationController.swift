@@ -176,7 +176,7 @@ final class DictationController {
     @ObservationIgnored var preparedEngineSettings: EngineSettings?
     var modelPreparation = ModelPreparationProgress(
         fractionCompleted: 0,
-        detail: String(localized: "Checking the speech model")
+        detail: String(localized: "Checking the speech model", bundle: InterfaceLanguage.bundle)
     )
     /// Whether Hex is in the background, where iOS suspends it and a download's connection
     /// drops.
@@ -486,7 +486,8 @@ final class DictationController {
     /// failure that left none ready. A microphone or transcription failure with the model
     /// still ready dictates again, as home's Ready says it can.
     var primaryActionPreparesModel: Bool {
-        switch phase {
+        if AgyRelaySettings().recordingURL(keyboard: false) != nil { return false }
+        return switch phase {
         case .modelRequired: true
         case .failed: !isModelReady
         default: false
@@ -499,11 +500,11 @@ final class DictationController {
             return
         }
         switch phase {
-        case .ready, .failed:
+        case .modelRequired, .ready, .failed:
             startRecording(copyToPasteboard: false)
         case .recording:
             finishRecording()
-        case .modelRequired, .preparingModel, .requestingPermission, .transcribing:
+        case .preparingModel, .requestingPermission, .transcribing:
             break
         }
     }
@@ -627,6 +628,8 @@ final class DictationController {
         let usesCleanup = cleanupSettings.isEnabled
         let language = transcriptionLanguageID
         let activeEngine = engine
+        // App consent never authorizes a keyboard handoff.
+        let relayDestination = keyboardJobID == nil ? AgyRelaySettings().recordingURL(keyboard: false) : nil
         let preferences = DictationPipeline.Preferences.current(
             style: effectiveStyle,
             vocabulary: customVocabularySettings,
@@ -661,7 +664,7 @@ final class DictationController {
             guard self.jobGeneration == captureGeneration else { return }
             guard granted else {
                 self.pendingHandoff = nil
-                let message = String(localized: "Allow microphone access in Settings.")
+                let message = String(localized: "Allow microphone access in Settings.", bundle: InterfaceLanguage.bundle)
                 setKeyboardMessage(keyboardJobID != nil ? message : nil)
                 transition(capture: .failed(
                     message: TimedMessage(text: message, at: now()),
@@ -699,7 +702,8 @@ final class DictationController {
                     engine: activeEngine,
                     sharesHeard: sharesHeard,
                     copyToPasteboard: copyToPasteboard,
-                    language: language
+                    language: language,
+                    relayDestination: relayDestination
                 )
                 if warmSession.isSuspendedOnInterruption {
                     setWarmSession(warmSession.clearingInterruption())
@@ -781,16 +785,26 @@ final class DictationController {
             let transcribeStarted = Date()
 
             do {
-                let rawText = try await activeTranscriber.transcribe(
-                    captureURL,
-                    vocabulary: session.preferences.recognitionHints
-                )
+                let rawText: String
+                let transcriptLanguage: String
+                if let destination = session.relayDestination,
+                   destination == AgyRelaySettings().recordingURL(keyboard: false) {
+                    let selected = LanguageSettings().dictationLanguage ?? "auto"
+                    rawText = try await RelayTranscription.transcribe(
+                        captureURL, language: selected, url: destination, keyboard: false
+                    )
+                    transcriptLanguage = selected == "auto" ? session.language : selected
+                } else {
+                    rawText = try await activeTranscriber.transcribe(
+                        captureURL, vocabulary: session.preferences.recognitionHints
+                    )
+                    transcriptLanguage = await activeTranscriber.lastTranscriptLanguage ?? session.language
+                }
                 guard let self, self.jobGeneration == captureGeneration, !Task.isCancelled else {
                     return
                 }
                 // The steps in-keyboard dictation runs too, plus Apple Intelligence's cleanup,
                 // in the language the transcript came out in.
-                let transcriptLanguage = await activeTranscriber.lastTranscriptLanguage ?? session.language
                 let pipeline = DictationPipeline(
                     preferences: session.preferences,
                     language: transcriptLanguage
@@ -885,7 +899,7 @@ final class DictationController {
                     self.resumePendingHandoffIfReady()
                     return
                 }
-                let message = UserFacingError.message(for: error, context: .transcription)
+                let message = (error as? RelayFailure)?.errorDescription ?? UserFacingError.message(for: error, context: .transcription)
                 self.setKeyboardMessage(keyboardJobID != nil ? message : nil)
                 self.transition(capture: .failed(
                     message: TimedMessage(text: message, at: self.now()),
@@ -1172,7 +1186,7 @@ final class DictationController {
                 self.pendingHandoff = nil
                 self.cancelCurrentJob()
                 self.transition(capture: .failed(
-                    message: TimedMessage(text: String(localized: "Recording stopped."), at: self.now()),
+                    message: TimedMessage(text: String(localized: "Recording stopped.", bundle: InterfaceLanguage.bundle), at: self.now()),
                     retryableWithModelReady: self.isModelReady
                 ))
                 self.publishKeyboardSnapshot()
@@ -1206,11 +1220,11 @@ final class DictationController {
                     finishRecording()
                 } else {
                     cancelCurrentJob()
-                    setKeyboardMessage(String(localized: "Interrupted"))
+                    setKeyboardMessage(String(localized: "Interrupted", bundle: InterfaceLanguage.bundle))
                 }
             } else if case .opening = capture {
                 cancelCurrentJob()
-                setKeyboardMessage(String(localized: "Interrupted"))
+                setKeyboardMessage(String(localized: "Interrupted", bundle: InterfaceLanguage.bundle))
             } else {
                 audio.stopKeepalive()
             }

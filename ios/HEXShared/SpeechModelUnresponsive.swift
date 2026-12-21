@@ -5,7 +5,7 @@ import Foundation
 /// model" forever.
 nonisolated struct SpeechModelUnresponsive: HexDescribedError {
     var errorDescription: String? {
-        String(localized: "The speech model isn't ready. Try again.")
+        String(localized: "The speech model isn't ready. Try again.", bundle: InterfaceLanguage.bundle)
     }
 }
 

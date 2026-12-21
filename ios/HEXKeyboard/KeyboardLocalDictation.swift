@@ -19,6 +19,7 @@ final class KeyboardLocalDictation {
         let id: String
         let document: UUID?
         var preferences: DictationPipeline.Preferences
+        var relayDestination: URL?
         var interrupted = false
         /// The finished recording's file name and length, once it stopped.
         var recording: (fileName: String, seconds: TimeInterval)?
@@ -581,7 +582,7 @@ final class KeyboardLocalDictation {
         let appAllowed = KeyboardBridge().appMicrophoneAllowed
         guard Self.microphoneAllowed else {
             log.write("start(web\(armed ? ", touch-down" : "")): mic=\(Self.describe(AVAudioApplication.shared.recordPermission)) app=no")
-            fail("Allow the microphone in SOOR first")
+            fail(String(localized: "Allow the microphone in SOOR first", bundle: InterfaceLanguage.bundle))
             return nil
         }
         let jobID = UUID().uuidString
@@ -592,6 +593,7 @@ final class KeyboardLocalDictation {
             corrections: corrections()
         )
         let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
+        job.relayDestination = AgyRelaySettings().recordingURL(keyboard: true, fullAccess: relayAccess())
         let timeline = CaptureTimeline(
             pressedAt: min(pressedAt ?? requestedTime, requestedTime),
             requestedAt: requestedTime
@@ -870,7 +872,7 @@ final class KeyboardLocalDictation {
                       current.job.id == jobID, !current.resources.isStreaming else { return }
                 self.stopAndListenWhileIdleIfOwned()
                 self.fail(
-                    String(localized: "Hold a little longer to talk"),
+                    String(localized: "Hold a little longer to talk", bundle: InterfaceLanguage.bundle),
                     detail: "push-to-talk released before audio arrived",
                     duration: 3
                 )
@@ -1142,7 +1144,7 @@ final class KeyboardLocalDictation {
             try? FileManager.default.removeItem(at: file.url)
             if state.stopRequested {
                 fail(
-                    String(localized: "Hold a little longer to talk"),
+                    String(localized: "Hold a little longer to talk", bundle: InterfaceLanguage.bundle),
                     detail: "push-to-talk capture too short",
                     duration: 3
                 )
@@ -1173,7 +1175,8 @@ final class KeyboardLocalDictation {
                 let code = self?.relayLanguage() ?? LanguageSettings().effectiveDictationLanguage ?? "en"
                 let (heard, language, engine): (String, SpeechLanguage, String)
                 if let result = try await KeyboardAgyRelay.transcribeRecording(
-                    url, language: code, fullAccess: self?.relayAccess() == true && !job.interrupted
+                    url, language: code, fullAccess: self?.relayAccess() == true && !job.interrupted,
+                    destination: job.relayDestination
                 ) {
                     (heard, language, engine) = (result, SpeechLanguage(locale: Locale(identifier: code), module: .dictation), "agy-cli")
                 } else {
@@ -1247,7 +1250,7 @@ final class KeyboardLocalDictation {
                     self.endQuietly("no speech")
                 } else {
                     self.fail(
-                        UserFacingError.message(for: error, context: .transcription),
+                        (error as? RelayFailure)?.errorDescription ?? UserFacingError.message(for: error, context: .transcription),
                         detail: "Transcription failed: \(Self.describe(error))"
                     )
                 }

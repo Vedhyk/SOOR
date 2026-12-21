@@ -21,10 +21,10 @@ nonisolated enum ClipboardRetention: String, CaseIterable, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .oneHour: String(localized: "1 hour")
-        case .oneDay: String(localized: "24 hours")
-        case .sevenDays: String(localized: "7 days")
-        case .forever: String(localized: "Forever")
+        case .oneHour: String(localized: "1 hour", bundle: InterfaceLanguage.bundle)
+        case .oneDay: String(localized: "24 hours", bundle: InterfaceLanguage.bundle)
+        case .sevenDays: String(localized: "7 days", bundle: InterfaceLanguage.bundle)
+        case .forever: String(localized: "Forever", bundle: InterfaceLanguage.bundle)
         }
     }
 }
@@ -38,25 +38,25 @@ nonisolated enum ClipboardHistoryFilter: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .all: String(localized: "All")
-        case .pinned: String(localized: "Pinned")
-        case .links: String(localized: "Links")
-        case .dictations: String(localized: "Dictations")
+        case .all: String(localized: "All", bundle: InterfaceLanguage.bundle)
+        case .pinned: String(localized: "Pinned", bundle: InterfaceLanguage.bundle)
+        case .links: String(localized: "Links", bundle: InterfaceLanguage.bundle)
+        case .dictations: String(localized: "Dictations", bundle: InterfaceLanguage.bundle)
         }
     }
 
     var emptyTitle: String {
         switch self {
-        case .all: String(localized: "Nothing copied yet")
-        case .pinned: String(localized: "Hold a clip to pin it")
-        case .links: String(localized: "No links saved")
-        case .dictations: String(localized: "No recent dictations")
+        case .all: String(localized: "Nothing copied yet", bundle: InterfaceLanguage.bundle)
+        case .pinned: String(localized: "Hold a clip to pin it", bundle: InterfaceLanguage.bundle)
+        case .links: String(localized: "No links saved", bundle: InterfaceLanguage.bundle)
+        case .dictations: String(localized: "No recent dictations", bundle: InterfaceLanguage.bundle)
         }
     }
 
     var emptySubtitle: String? {
         switch self {
-        case .all: String(localized: "Copy text or dictate to see it here")
+        case .all: String(localized: "Copy text or dictate to see it here", bundle: InterfaceLanguage.bundle)
         case .pinned, .links, .dictations: nil
         }
     }
@@ -72,11 +72,11 @@ nonisolated enum ClipboardTimeBucket: String, CaseIterable, Equatable, Hashable,
 
     var title: String {
         switch self {
-        case .pinned: String(localized: "Pinned")
-        case .justNow: String(localized: "Just now")
-        case .earlierToday: String(localized: "Earlier today")
-        case .yesterday: String(localized: "Yesterday")
-        case .older: String(localized: "Older")
+        case .pinned: String(localized: "Pinned", bundle: InterfaceLanguage.bundle)
+        case .justNow: String(localized: "Just now", bundle: InterfaceLanguage.bundle)
+        case .earlierToday: String(localized: "Earlier today", bundle: InterfaceLanguage.bundle)
+        case .yesterday: String(localized: "Yesterday", bundle: InterfaceLanguage.bundle)
+        case .older: String(localized: "Older", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -168,18 +168,18 @@ nonisolated struct ClipboardHistoryCounts: Equatable, Sendable {
 
     var summaryText: String {
         if totalClips == 0 && dictations == 0 {
-            return String(localized: "Empty")
+            return String(localized: "Empty", bundle: InterfaceLanguage.bundle)
         }
         if totalClips == 0 {
             return dictations == 1
-                ? String(localized: "1 dictation")
-                : String(localized: "\(dictations) dictations")
+                ? String(localized: "1 dictation", bundle: InterfaceLanguage.bundle)
+                : String(localized: "\(dictations) dictations", bundle: InterfaceLanguage.bundle)
         }
         let clipsPart = totalClips == 1
-            ? String(localized: "1 clip")
-            : String(localized: "\(totalClips) clips")
+            ? String(localized: "1 clip", bundle: InterfaceLanguage.bundle)
+            : String(localized: "\(totalClips) clips", bundle: InterfaceLanguage.bundle)
         if pinnedClips > 0 {
-            return String(localized: "\(clipsPart) · \(pinnedClips) pinned")
+            return String(localized: "\(clipsPart) · \(pinnedClips) pinned", bundle: InterfaceLanguage.bundle)
         }
         return clipsPart
     }
@@ -310,20 +310,20 @@ nonisolated enum ClipboardCleaner {
     ) -> String {
         let elapsed = max(0, now.timeIntervalSince(date))
         if elapsed < 60 {
-            return String(localized: "now")
+            return String(localized: "now", bundle: InterfaceLanguage.bundle)
         }
         if elapsed < 3600 {
             let minutes = Int(elapsed / 60)
-            return String(localized: "\(minutes)m")
+            return String(localized: "\(minutes)m", bundle: InterfaceLanguage.bundle)
         }
         if calendar.isDate(date, inSameDayAs: now) {
             let hours = max(1, Int(elapsed / 3600))
-            return String(localized: "\(hours)h")
+            return String(localized: "\(hours)h", bundle: InterfaceLanguage.bundle)
         }
         if let startOfToday = calendar.dateInterval(of: .day, for: now)?.start,
            let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: startOfToday),
            date >= yesterdayStart, date < startOfToday {
-            return String(localized: "Yesterday")
+            return String(localized: "Yesterday", bundle: InterfaceLanguage.bundle)
         }
         return date.formatted(.dateTime.month(.abbreviated).day())
     }

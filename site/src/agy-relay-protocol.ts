@@ -183,3 +183,28 @@ export async function createPairingCredentials(
   const token = await deriveRoomToken(account, secret);
   return { account, token };
 }
+
+/**
+ * Builds the canonical `soor://pair` deep link accepted by the iOS app's
+ * `AgyRelayPairingLink.parse` (QR scan, paste, or direct open).
+ */
+export function buildPairingDeepLink(
+  baseWssUrl: string,
+  account: string,
+  token: string,
+): string | null {
+  if (!isValidAccountId(account) || token.length < MIN_SECRET_LENGTH) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(baseWssUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "wss:") return null;
+  const server = `${parsed.protocol}//${parsed.host}`;
+  const link = new URL("soor://pair");
+  link.searchParams.set("server", server);
+  link.searchParams.set("account", account);
+  link.searchParams.set("token", token);
+  return link.toString();
+}

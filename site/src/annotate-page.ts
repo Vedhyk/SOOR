@@ -21,7 +21,7 @@ const manual: Question = {
 }
 const local: Question = {
   question: "Does it work on localhost?",
-  answer: "Yes. SOOR can match a local server to its project folder. A rule for <code>hex.localhost</code> still works if the port changes.",
+  answer: "Yes. SOOR can match a local server to its project folder. A rule for <code>soor.localhost</code> still works if the port changes.",
 }
 
 export const ANNOTATE_QUESTIONS = [sharing, agents, local, manual]
@@ -76,7 +76,7 @@ function inspector() {
 }
 
 const routes = [
-  ["Page URL", "globe", "hex.localhost", "hex", "SOOR site"],
+  ["Page URL", "globe", "soor.localhost", "soor", "SOOR site"],
   ["Desktop app", "crop", "Calendar", "calendar", "Event editor"],
   ["Terminal folder", "folder", "web/docs", "docs", "Getting started"],
 ]
@@ -85,7 +85,7 @@ function routing() {
   return `<article class="chapter" id="routes">
     <div>
       <h2>Which session gets it?</h2>
-      <p>On <code>hex.localhost</code>, SOOR looks up the project folder behind the server and suggests an OpenCode session. Click <em>Send to…</em> next to it to choose a recent session, or paste into another agent.</p>
+      <p>On <code>soor.localhost</code>, SOOR looks up the project folder behind the server and suggests an OpenCode session. Click <em>Send to…</em> next to it to choose a recent session, or paste into another agent.</p>
       <p>After sending, click <em>Always…</em>, check the site and session, then click <em>Save rule</em>.</p>
     </div>
     <div class="route">
@@ -117,7 +117,7 @@ export function annotateDetails(): string {
     <div class="questions">
       ${ANNOTATE_QUESTIONS.map(({ question, answer }) => `<details><summary>${question}${icon("down")}</summary><p>${answer}</p></details>`).join("")}
     </div>
-    <div class="format">With Annotate agent tools on in Labs, run <code>hex annotate inspect --marks</code>. <a href="https://github.com/mengkhy/SOOR/blob/dev/docs/hex-annotation.md">Capture format ${icon("external")}</a></div>
+    <div class="format">With Annotate agent tools on in Labs, run <code>soor annotate inspect --marks</code>. <a href="https://github.com/mengkhy/SOOR/blob/dev/docs/hex-annotation.md">Capture format ${icon("external")}</a></div>
     <article id="download">
       <h2>Get SOOR.</h2>
       <p>Annotate comes with SOOR. It’s free and <a href="https://github.com/mengkhy/SOOR">open source</a>.</p>

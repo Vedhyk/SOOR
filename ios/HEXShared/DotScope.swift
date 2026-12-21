@@ -209,11 +209,10 @@ nonisolated struct DotScopeTuning: Equatable, Sendable {
         t.leadingInset = max(0, leadingInset)
         t.trailingInset = max(0, trailingInset)
         t.windowFade = fade
-        t.helixCycles = 2.1
-        t.gain = 1.18
-        t.historySpeed = 210.0
-        t.transition = 0.28
-        t.bounce = 0.0
+        t.phosphor = 0.42
+        t.transition = 0.30
+        t.bounce = 0.15
+        t.saturation = 0
         return t
     }
 
@@ -1649,6 +1648,10 @@ final class DotScopeHostView: UIView {
         let resY = Float(metalLayer.drawableSize.height)
         let curveFlag: Float = simulation.tuning.fitsBounds ? 1.0 : 0.0
 
+        var appearance = look.uniform
+        // Reserve negative levels for idle and completion so the original wipe remains intact.
+        appearance.z = (phase == .recording || phase == .processing) ? simulation.level : -1
+        appearance.w = reduceMotion ? 0 : simulation.elapsedTime
         var uniforms = DotScopeMetalUniforms(
             metrics0: SIMD4<Float>(resX, resY, scale, simulation.tuning.spacing),
             metrics1: SIMD4<Float>(pose.width, pose.height, pose.opacity, pose.scale),
@@ -1670,7 +1673,7 @@ final class DotScopeHostView: UIView {
             plate: palette.plate,
             rim: palette.rim,
             shadow: palette.shadow,
-            look: look.uniform
+            look: appearance
         )
 
         let slotStride = DotScopeTuning.maxDots * MemoryLayout<SIMD2<UInt16>>.stride

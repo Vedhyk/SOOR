@@ -1,6 +1,6 @@
 ---
-name: hex-annotate
-description: Read SOOR Annotate screen captures, where someone recorded their screen while talking, clicking, and drawing red marks on it. Use whenever a message names or attaches a .hexannotation or legacy .scrawl bundle, a capture’s summary.md, contact-sheet.png, or frames/, when the user says "look at my capture" or refers to something they just recorded or drew, or when you need `hex annotate` to inspect a capture, list its marks, zoom into a moment, or pull frames. It also applies when a message starts with a `[hex-annotate …]` header, or the older `[scrawl …]` header from earlier versions.
+name: soor-annotate
+description: Read SOOR Annotate screen captures, where someone recorded their screen while talking, clicking, and drawing red marks on it. Use whenever a message names or attaches a .hexannotation or legacy .scrawl bundle, a capture’s summary.md, contact-sheet.png, or frames/, when the user says "look at my capture" or refers to something they just recorded or drew, or when you need `soor annotate` to inspect a capture, list its marks, zoom into a moment, or pull frames. It also applies when a message starts with a `[hex-annotate …]` header, or the older `[scrawl …]` header from earlier versions.
 license: MIT
 ---
 
@@ -10,25 +10,25 @@ SOOR's Annotate records someone's screen, their voice, clicks, and red ink, and
 packs the result into a `.hexannotation` package (or an older `.scrawl` bundle). They sent it to show you a
 problem instead of describing it, so the capture is the bug report. Read it
 closely before you answer, and don't ask them to explain again what the capture
-already shows. If something is unclear, look closer with `hex annotate zoom` first.
+already shows. If something is unclear, look closer with `soor annotate zoom` first.
 
 ## The Labs switch
 
-`hex annotate inspect`, `zoom`, `frames`, and `skill` are behind **Labs › Agent
+`soor annotate inspect`, `zoom`, `frames`, and `skill` are behind **Labs › Agent
 tools for captures** (`labs.annotate_agent_tools`), off by default. While it is
 off they refuse and say how to turn it on. Turn it on with:
 
 ```sh
-hex labs on annotate-agent-tools
+soor labs on annotate-agent-tools
 ```
 
 or in Settings › Labs, under Annotate ("Agent tools for captures"). It writes
 `settings.json`, so a running SOOR takes it at once.
 
-## Finding hex
+## Finding soor
 
-`command -v hex` finds it when it is on PATH. On macOS, if PATH has none, run
-`/Applications/SOOR.app/Contents/MacOS/hex` (or the same path under
+`command -v soor` finds it when it is on PATH. On macOS, if PATH has none, run
+`/Applications/SOOR.app/Contents/MacOS/soor` (or the same path under
 `~/Applications`), or symlink it into `~/.local/bin`. These four commands
 work with SOOR closed: they read the bundle, decode its video, and write only
 into its `zoom/` folder.
@@ -62,7 +62,7 @@ order (`✎① 0:06 …`, `✎② 0:09 …`); the image shows only the ink, so u
 Answer with the moments named the way the summary names them, as in
 "#3 (0:10)", so the person can find them.
 
-## hex annotate
+## soor annotate
 
 `inspect`, `zoom`, and `frames` take the bundle as their first argument: a
 bundle name (`1792933491953-….hexannotation` or `1792933491953.scrawl`, extension optional), a path, or `latest`
@@ -70,16 +70,16 @@ bundle name (`1792933491953-….hexannotation` or `1792933491953.scrawl`, extens
 no argument.
 
 ```sh
-hex annotate inspect <capture>             # summary.md
-hex annotate inspect <capture> --marks     # one line per mark
-hex annotate inspect <capture> --json      # annotation.json (or scrawl.json), pretty
-hex annotate zoom <capture> --at 0:21      # a sheet of frames around a moment
-hex annotate zoom <capture> --at "the width changes"   # …or a phrase from it
-hex annotate zoom <capture> --mark 2       # …or one mark, drawn whole
-hex annotate zoom <capture> --mark 1 --frame 4         # ✎① of keyframe #4
-hex annotate frames <capture> --from 0:04 --to 0:06 --fps 4
-hex annotate zoom <capture> --at 0:21 --json             # zoom or frames as JSON
-hex annotate skill                         # this guide, from the installed SOOR
+soor annotate inspect <capture>             # summary.md
+soor annotate inspect <capture> --marks     # one line per mark
+soor annotate inspect <capture> --json      # annotation.json (or scrawl.json), pretty
+soor annotate zoom <capture> --at 0:21      # a sheet of frames around a moment
+soor annotate zoom <capture> --at "the width changes"   # …or a phrase from it
+soor annotate zoom <capture> --mark 2       # …or one mark, drawn whole
+soor annotate zoom <capture> --mark 1 --frame 4         # ✎① of keyframe #4
+soor annotate frames <capture> --from 0:04 --to 0:06 --fps 4
+soor annotate zoom <capture> --at 0:21 --json             # zoom or frames as JSON
+soor annotate skill                         # this guide, from the installed SOOR
 ```
 
 ### inspect --marks
@@ -152,12 +152,12 @@ and audio after a while.
 ## Where captures go
 
 SOOR routes a finished capture to an OpenCode session from what it can see, and
-`hex annotate route` explains that decision without sending anything:
+`soor annotate route` explains that decision without sending anything:
 
 ```sh
-hex annotate route latest
-hex annotate route --url http://myapp.localhost:1355/board   # no capture needed
-hex annotate route --url http://myapp.localhost:1355/board --json
+soor annotate route latest
+soor annotate route --url http://myapp.localhost:1355/board   # no capture needed
+soor annotate route --url http://myapp.localhost:1355/board --json
 ```
 
 Read the output top to bottom. `URL` is the page; `Proxy` names a local dev
@@ -174,13 +174,13 @@ was weighed and why.
   content="ses_…">` or a `.opencode-session` file in the folder it serves.
 - `portless` and Nexus put every app behind one proxy port; SOOR reads their
   `routes.json` to find the app behind the page, and ignores a stale process.
-- If a capture went to the wrong session, run `hex annotate route latest`,
+- If a capture went to the wrong session, run `soor annotate route latest`,
   fix the page marker or add an `Always…` rule, then record again. Routing
   never rewrites a capture.
 
 ## When the CLI isn't there
 
-If `hex` is missing, is an older build without these commands, or the Labs
+If `soor` is missing, is an older build without these commands, or the Labs
 switch can't be turned on, read the bundle directly: `contact-sheet.png`,
 `frames/frame-NN.png`, `summary.md`, and `scrawl.json`. That covers every
 keyframe at full size; only `zoom` and `frames` add anything, and they need
@@ -188,4 +188,4 @@ the video. After retention has removed `recording.mp4` and `audio.wav`, those
 two commands can't decode anything, but the sheet, keyframes, and manifest stay.
 
 Install this skill with
-`npx skills add anomalyco/hex --skill hex-annotate`.
+`npx skills add mengkhy/SOOR --skill soor-annotate`.

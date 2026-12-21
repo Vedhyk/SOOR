@@ -25,6 +25,9 @@ private struct AppWarmRemainingLabel: View {
 }
 
 struct ContentView: View {
+    @AppStorage(InterfaceLanguage.key, store: KeyboardBridge.sharedDefaults)
+    private var interfaceLanguage = InterfaceLanguage.khmer
+
     private enum AppStageMode: Equatable {
         case idle
         case recording
@@ -49,6 +52,14 @@ struct ContentView: View {
     var homeRequests = 0
     @State private var setupMonitor = KeyboardSetupMonitor()
     @State private var keyboardSpeech = KeyboardSpeechPreparation()
+    @State private var previewAccountComplete = false
+    @AppStorage("soor.accountIntroSeen") private var accountIntroSeen = false
+    private var needsAccountIntro: Bool {
+        if OnboardingFixture.isSnapshot {
+            return !previewAccountComplete && ProcessInfo.processInfo.arguments.contains("onboarding-account")
+        }
+        return onboardingPage != nil && !accountIntroSeen && !AgyRelaySettings().isPaired
+    }
     @State private var onboardingPage = OnboardingProgress.launchPage
     @State private var settingsPath = SettingsSnapshotFixture.initialPath
     /// Settings › Dictation opened from the speech model card: it starts at that card's row.
@@ -82,6 +93,15 @@ struct ContentView: View {
             if openedFromKeyboard {
                 keyboardHandoffView
                     .transition(.opacity)
+            } else if needsAccountIntro {
+                AccountIntroduction {
+                    if OnboardingFixture.isSnapshot {
+                        onboardingPage = .setup
+                        previewAccountComplete = true
+                    } else {
+                        accountIntroSeen = true
+                    }
+                }
             } else if onboardingPage != nil {
                 OnboardingView(dictation: dictation, monitor: setupMonitor, keyboardSpeech: keyboardSpeech, page: $onboardingPage)
                     .transition(.opacity)
@@ -90,7 +110,6 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
-        .preferredColorScheme(.dark)
         .background {
             // Translate what I say's session before iOS 26 (TranslationSessionHost).
             if #available(iOS 26.0, *) {
@@ -99,7 +118,10 @@ struct ContentView: View {
                 TranslationSessionHostView()
             }
         }
-        .task { keyboardSpeech.start { dictation.engine } }
+        .task(id: needsAccountIntro) {
+            guard !needsAccountIntro else { return }
+            keyboardSpeech.start { dictation.engine }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
@@ -185,6 +207,7 @@ struct ContentView: View {
                     settingsPage(page)
                 }
         }
+        .id(interfaceLanguage)
         .onChange(of: openPage.wrappedValue, initial: true) { _, page in
             guard let page else { return }
             settingsPath = [page]
@@ -373,6 +396,8 @@ struct ContentView: View {
     private var homeLinksColumn: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsCard {
+                AppearanceRow()
+                SettingsDivider()
                 ForEach(Array(SettingsPage.allCases.enumerated()), id: \.element) { index, page in
                     if index > 0 {
                         SettingsDivider(leading: 50)
@@ -390,7 +415,7 @@ struct ContentView: View {
                         openURL(url)
                     }
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "iOS Settings"), icon: "gearshape", trailingIcon: "arrow.up.right")
+                    SettingsLinkLabel(title: String(localized: "iOS Settings", bundle: InterfaceLanguage.bundle), icon: "gearshape", trailingIcon: "arrow.up.right")
                 }
                 .buttonStyle(.plain)
 
@@ -398,9 +423,10 @@ struct ContentView: View {
 
                 Button {
                     OnboardingProgress.save(.setup)
+                    accountIntroSeen = false
                     onboardingPage = .setup
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "Run setup again"), icon: "arrow.counterclockwise")
+                    SettingsLinkLabel(title: String(localized: "Run setup again", bundle: InterfaceLanguage.bundle), icon: "arrow.counterclockwise")
                 }
                 .buttonStyle(.plain)
 
@@ -410,7 +436,7 @@ struct ContentView: View {
                     Button {
                         showWhatsNew(release)
                     } label: {
-                        SettingsLinkLabel(title: String(localized: "What's new"), icon: "newspaper")
+                        SettingsLinkLabel(title: String(localized: "What's new", bundle: InterfaceLanguage.bundle), icon: "newspaper")
                     }
                     .buttonStyle(.plain)
                 }
@@ -422,7 +448,7 @@ struct ContentView: View {
                 Button {
                     SafariSheet.present(HexLinks.privacyPolicy)
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "Privacy policy"), icon: "hand.raised", trailingIcon: "arrow.up.right")
+                    SettingsLinkLabel(title: String(localized: "Privacy policy", bundle: InterfaceLanguage.bundle), icon: "hand.raised", trailingIcon: "arrow.up.right")
                 }
                 .buttonStyle(.plain)
 
@@ -431,30 +457,32 @@ struct ContentView: View {
                 Button {
                     SafariSheet.present(HexLinks.support)
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "Support"), icon: "questionmark.circle", trailingIcon: "arrow.up.right")
+                    SettingsLinkLabel(title: String(localized: "Support", bundle: InterfaceLanguage.bundle), icon: "questionmark.circle", trailingIcon: "arrow.up.right")
                 }
                 .buttonStyle(.plain)
 
                 // Absent in a build without a report key (FeedbackRow).
                 FeedbackRow(screen: "Home", dictation: dictation, divider: true)
 
-                SettingsDivider(leading: 50)
+                if let appStoreReview = HexLinks.appStoreReview {
+                    SettingsDivider(leading: 50)
 
-                Button {
-                    openURL(HexLinks.appStoreReview)
-                } label: {
-                    SettingsLinkLabel(title: String(localized: "Rate SOOR on the App Store"), icon: "star", trailingIcon: "arrow.up.right")
+                    Button {
+                        openURL(appStoreReview)
+                    } label: {
+                        SettingsLinkLabel(title: String(localized: "Rate SOOR on the App Store", bundle: InterfaceLanguage.bundle), icon: "star", trailingIcon: "arrow.up.right")
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
 
                 SettingsDivider(leading: 50)
 
-                // Desktop Hex, beside the App Store row, so iPhone users find the Mac,
+                // Desktop SOOR, beside the App Store row, so iPhone users find the Mac,
                 // Windows and Linux app and its Meetings.
                 Button {
                     openURL(HexLinks.site)
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "SOOR for Mac, Windows & Linux"), icon: "desktopcomputer", trailingIcon: "arrow.up.right")
+                    SettingsLinkLabel(title: String(localized: "SOOR for Mac, Windows & Linux", bundle: InterfaceLanguage.bundle), icon: "desktopcomputer", trailingIcon: "arrow.up.right")
                 }
                 .buttonStyle(.plain)
 
@@ -463,7 +491,7 @@ struct ContentView: View {
                 Button {
                     showAcknowledgements = true
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "Acknowledgements"), icon: "doc.text")
+                    SettingsLinkLabel(title: String(localized: "Acknowledgements", bundle: InterfaceLanguage.bundle), icon: "doc.text")
                 }
                 .buttonStyle(.plain)
                 .sheet(isPresented: $showAcknowledgements) {
@@ -509,7 +537,8 @@ struct ContentView: View {
                 .tracking(-0.2)
                 .foregroundStyle(HexTheme.textBase)
 
-            Spacer()
+            InterfaceLanguageSwitch()
+            Spacer(minLength: 0)
 
             ZStack(alignment: .trailing) {
                 SetupStatusRow(stepsLeft: setupStepsLeft) {
@@ -524,7 +553,7 @@ struct ContentView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .frame(minHeight: 28)
-                .background(Color.white.opacity(0.07), in: Capsule())
+                .background(HexTheme.textBase.opacity(0.07), in: Capsule())
                 .hexTrayReveal(showRecordingPill, reduceMotion: reduceMotion, offsetY: 2)
 
                 Button {
@@ -539,7 +568,7 @@ struct ContentView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .frame(minHeight: 28)
-                    .background(Color.white.opacity(0.07), in: Capsule())
+                    .background(HexTheme.textBase.opacity(0.07), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Turn off warm mic")
@@ -593,7 +622,7 @@ struct ContentView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(HexTheme.textMuted)
                         .frame(width: stageCancelWidth, height: stageControlHeight)
-                        .background(Color.white.opacity(0.085), in: Circle())
+                        .background(HexTheme.textBase.opacity(0.085), in: Circle())
                         .frame(minWidth: 44, minHeight: stageWellHeight, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -620,7 +649,7 @@ struct ContentView: View {
                         .minimumScaleFactor(0.85)
                         .foregroundStyle(HexTheme.textBase)
                         .frame(width: stageDoneWidth, height: stageControlHeight)
-                        .background(Color.white.opacity(0.15), in: Capsule())
+                        .background(HexTheme.textBase.opacity(0.15), in: Capsule())
                         .frame(minHeight: stageWellHeight, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
@@ -673,7 +702,7 @@ struct ContentView: View {
                     .padding(.horizontal, 12)
                     .frame(minWidth: idleWidth)
                     .frame(height: stageControlHeight)
-                    .background(Color.white.opacity(0.09), in: Capsule())
+                    .background(HexTheme.textBase.opacity(0.09), in: Capsule())
                 }
                 .padding(.horizontal, Self.stageInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -704,15 +733,19 @@ struct ContentView: View {
             HStack(spacing: 6) {
                 Spacer()
 
-                Button(dictation.copied ? String(localized: "Copied") : String(localized: "Copy")) {
+                Button {
                     dictation.copyTranscript()
+                } label: {
+                    Label(dictation.copied ? String(localized: "Copied", bundle: InterfaceLanguage.bundle)
+                          : String(localized: "Copy", bundle: InterfaceLanguage.bundle),
+                          systemImage: dictation.copied ? "checkmark" : "doc.on.doc")
                 }
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(dictation.copied ? HexTheme.success : HexTheme.textBase)
+                .foregroundStyle(dictation.copied ? HexTheme.success : HexTheme.accent)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
                 .frame(minHeight: 30)
-                .background(Color.white.opacity(0.09), in: Capsule())
+                .background(HexTheme.textBase.opacity(0.09), in: Capsule())
 
                 Button("Clear") {
                     withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
@@ -724,7 +757,7 @@ struct ContentView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
                 .frame(minHeight: 30)
-                .background(Color.white.opacity(0.055), in: Capsule())
+                .background(HexTheme.textBase.opacity(0.055), in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -785,7 +818,7 @@ struct ContentView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
                         .frame(minHeight: 30)
-                        .background(Color.white.opacity(0.07), in: Capsule())
+                        .background(HexTheme.textBase.opacity(0.07), in: Capsule())
                         .buttonStyle(.plain)
                     }
 
@@ -801,7 +834,7 @@ struct ContentView: View {
                             .padding(.horizontal, 11)
                             .padding(.vertical, 4)
                             .frame(minHeight: 28)
-                            .background(Color.white.opacity(0.06), in: Capsule())
+                            .background(HexTheme.textBase.opacity(0.06), in: Capsule())
                             .hexTrayReveal(showRecordingControls, reduceMotion: reduceMotion, offsetY: 2)
 
                             Text(status ?? " ")
@@ -836,7 +869,7 @@ struct ContentView: View {
                                             .font(.subheadline.weight(.semibold))
                                             .foregroundStyle(HexTheme.textMuted)
                                             .frame(width: handoffCancelWidth, height: handoffControlHeight)
-                                            .background(Color.white.opacity(0.085), in: Circle())
+                                            .background(HexTheme.textBase.opacity(0.085), in: Circle())
                                             .frame(minWidth: 44, minHeight: handoffWellHeight, alignment: .leading)
                                             .contentShape(Rectangle())
                                     }
@@ -863,7 +896,7 @@ struct ContentView: View {
                                             .minimumScaleFactor(0.85)
                                             .foregroundStyle(HexTheme.textBase)
                                             .frame(width: handoffDoneWidth, height: handoffControlHeight)
-                                            .background(Color.white.opacity(0.15), in: Capsule())
+                                            .background(HexTheme.textBase.opacity(0.15), in: Capsule())
                                             .frame(minHeight: handoffWellHeight, alignment: .trailing)
                                             .contentShape(Rectangle())
                                     }
@@ -899,7 +932,7 @@ struct ContentView: View {
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 6)
                                 .frame(minHeight: 38)
-                                .background(Color.white.opacity(0.15), in: Capsule())
+                                .background(HexTheme.textBase.opacity(0.15), in: Capsule())
                                 .buttonStyle(.plain)
                                 .hexControlReveal(showFailedRetry, reduceMotion: reduceMotion, scale: 0.94, blur: 2.5)
                             }
@@ -960,7 +993,7 @@ struct ContentView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
                 .frame(minHeight: 30)
-                .background(Color.white.opacity(0.09), in: Capsule())
+                .background(HexTheme.textBase.opacity(0.09), in: Capsule())
                 .buttonStyle(.plain)
                 .fixedSize()
             }
@@ -984,13 +1017,13 @@ struct ContentView: View {
         }
         .padding(14)
         .background(
-            Color.white.opacity(0.055),
+            HexTheme.textBase.opacity(0.055),
             in: RoundedRectangle(cornerRadius: 14, style: .continuous)
         )
     }
 
     private var primaryActionLabel: String {
-        dictation.primaryActionPreparesModel ? String(localized: "Set up") : String(localized: "Dictate")
+        dictation.primaryActionPreparesModel ? String(localized: "Set up", bundle: InterfaceLanguage.bundle) : String(localized: "Dictate", bundle: InterfaceLanguage.bundle)
     }
 
     private var primaryActionIcon: String {
@@ -1005,13 +1038,13 @@ struct ContentView: View {
         case .failed(let message):
             return message
         case .requestingPermission:
-            return String(localized: "Allow microphone access")
+            return String(localized: "Allow microphone access", bundle: InterfaceLanguage.bundle)
         case .preparingModel:
             return dictation.modelPreparation.detail
         case .transcribing:
-            return String(localized: "Transcribing…")
+            return String(localized: "Transcribing…", bundle: InterfaceLanguage.bundle)
         case .ready where dictation.keyboardSessionEnabled:
-            return String(localized: "Ready")
+            return String(localized: "Ready", bundle: InterfaceLanguage.bundle)
         default:
             return nil
         }

@@ -28,11 +28,11 @@ final class VocabularySpellingTests: XCTestCase {
 
     func testMatchesWholeWordsOnly() {
         XCTAssertEqual(
-            VocabularySpelling.apply(["SOOR"], to: "hexagon"),
-            "hexagon"
+            VocabularySpelling.apply(["SOOR"], to: "soorland"),
+            "soorland"
         )
         XCTAssertEqual(
-            VocabularySpelling.apply(["SOOR"], to: "hex"),
+            VocabularySpelling.apply(["SOOR"], to: "soor"),
             "SOOR"
         )
     }

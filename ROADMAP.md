@@ -23,7 +23,7 @@ before stable releases:
 - **Linux X11, Wayland & signed updates:** Validate a genuine signed cross-version
   self-update on the supported Arch host (artifact signature verification, atomic
   activation, restart, and rollback), and run physical Wayland smoke checks across wlroots
-  compositors, KDE, and GNOME (GlobalShortcuts portal triggers, `hex` keybinding commands,
+  compositors, KDE, and GNOME (GlobalShortcuts portal triggers, `soor` keybinding commands,
   `wtype` and RemoteDesktop paste, clipboard restore, and closing the window without
   stopping capture or accepted work; see [`docs/linux.md`](docs/linux.md)).
 - **Windows x64 & ARM64 desktop parity:** Run physical smoke checks of the tray host, WASAPI
@@ -48,7 +48,7 @@ works with an explicit helper command. Remaining work before turnkey third-party
 ## Shared Engine Service
 
 Later, not started. Move local model ownership and inference into an on-demand per-user
-daemon (`hex engine`) coordinated by `engine.lock` and `local-api.json`, serving the
+daemon (`soor engine`) coordinated by `engine.lock` and `local-api.json`, serving the
 existing [`/streams`](docs/streams.md) and `/transcriptions` routes while `SOOR.app` and
 external clients share one warm model and one dictation-first queue. On macOS the daemon
 must run with interactive task policy (`ProcessType = Interactive` / `PRIO_DARWIN_PROCESS`),
@@ -110,7 +110,7 @@ kept on device and commercially safe:
 
 ## Deliberate Deferrals
 
-- Keep `~/.config/hex/hex.config.ts` focused on deterministic user transformations; do not
+- Keep `~/.config/soor/soor.config.ts` focused on deterministic user transformations; do not
   turn it into a general plugin framework.
 - Introduce platform or browser-context seams only when a second concrete implementation
   requires one.

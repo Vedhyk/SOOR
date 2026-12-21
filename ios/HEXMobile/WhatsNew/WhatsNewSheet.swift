@@ -51,7 +51,6 @@ struct WhatsNewSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(HexTheme.bgDeep)
-        .preferredColorScheme(.dark)
     }
 }
 

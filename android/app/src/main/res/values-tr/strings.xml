@@ -338,13 +338,13 @@
     <string name="words_file">Kelime dosyası</string>
     <string name="words_file_detail">Kelimelerinizi açın, paylaşın veya kaydedin</string>
     <string name="words_open">Kelime dosyası aç…</string>
-    <string name="words_open_detail">Bir şey değişmeden önce .hexwords dosyasının neler eklediğini kontrol edin</string>
+    <string name="words_open_detail">Bir şey değişmeden önce dosyanın neler eklediğini kontrol edin</string>
     <string name="words_export">Dışa aktar</string>
     <string name="words_include_learned">SOOR\'in öğrendiği düzeltmeleri dahil et</string>
     <string name="words_include_learned_detail">Kullanımdaki öğrenilmiş düzeltmeleri, öğrenilmiş olarak işaretleyip ekler</string>
     <string name="words_share">Paylaş…</string>
     <string name="words_save">Şuraya kaydet…</string>
-    <string name="words_export_detail">Özel kelime listesi terimlerinizi ve Kelime değiştirmelerinizi, Mac, PC, iPhone veya Android telefondaki SOOR\'in açabileceği hex-words.hexwords olarak dışa aktarır.</string>
+    <string name="words_export_detail">Özel kelime listesi terimlerinizi ve Kelime değiştirmelerinizi, Mac, PC, iPhone veya Android telefondaki SOOR uygulamasının açabileceği bir dosya olarak dışa aktarır.</string>
     <string name="words_exported">Dışa aktarıldı: %1$s ve %2$s.</string>
     <string name="words_left_out">Dışarıda bırakılan %1$d: %2$s.</string>
     <string name="words_export_failed">SOOR dosyayı yazamadı.</string>

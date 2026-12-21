@@ -64,11 +64,11 @@ final class SignatureTests: XCTestCase {
     func testASignatureThatEndsALineOfProseIsStillAppended() {
         XCTAssertEqual(
             Signature.append("I love SOOR", signature: "SOOR", enabled: true),
-            "I love SOOR\nHex"
+            "I love SOOR\nSOOR"
         )
         XCTAssertEqual(
             Signature.append("we ship friday, SOOR", signature: "SOOR", enabled: true),
-            "we ship friday, SOOR\nHex"
+            "we ship friday, SOOR\nSOOR"
         )
     }
 

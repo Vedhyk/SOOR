@@ -173,9 +173,9 @@ actor AppleSpeechTranscriber: LocalTranscribing {
         var errorDescription: String? {
             switch self {
             case .emptyTranscript:
-                String(localized: "No speech heard.")
+                String(localized: "No speech heard.", bundle: InterfaceLanguage.bundle)
             case .unavailable:
-                String(localized: "Apple's speech recognition can't dictate this language on this iPhone.")
+                String(localized: "Apple's speech recognition can't dictate this language on this iPhone.", bundle: InterfaceLanguage.bundle)
             }
         }
     }
@@ -259,7 +259,7 @@ actor AppleSpeechTranscriber: LocalTranscribing {
             // Without a reservation the install still runs, or fails with its own reason.
         }
         do {
-            let detail = String(localized: "Downloading the speech model")
+            let detail = String(localized: "Downloading the speech model", bundle: InterfaceLanguage.bundle)
             // `SpeechTranscriber`'s model, else the same language's on `DictationTranscriber`;
             // a download that stops moving ends instead of holding the progress bar forever.
             language = try await AppleSpeechAssets.install(language, progress: { fraction in
@@ -271,7 +271,7 @@ actor AppleSpeechTranscriber: LocalTranscribing {
             progressHandler(
                 ModelPreparationProgress(
                     fractionCompleted: 0.9,
-                    detail: String(localized: "Loading the speech model")
+                    detail: String(localized: "Loading the speech model", bundle: InterfaceLanguage.bundle)
                 )
             )
 
@@ -284,7 +284,7 @@ actor AppleSpeechTranscriber: LocalTranscribing {
             progressHandler(
                 ModelPreparationProgress(
                     fractionCompleted: 1,
-                    detail: String(localized: "Ready")
+                    detail: String(localized: "Ready", bundle: InterfaceLanguage.bundle)
                 )
             )
         } catch {
@@ -381,7 +381,7 @@ actor AppleSpeechTranscriber: LocalTranscribing {
     }
 
     nonisolated private static func displayName(for locale: Locale) -> String {
-        Locale.current.localizedString(forIdentifier: locale.identifier)
+        Locale.hexInterface.localizedString(forIdentifier: locale.identifier)
             ?? locale.localizedString(forIdentifier: locale.identifier)
             ?? locale.identifier
     }

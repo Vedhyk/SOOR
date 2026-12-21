@@ -262,7 +262,7 @@ Every writer:
   order (a full list's limit first), and tells the person how many it left out and why. It never writes a file its own
   reader would skip anything in. Its output passes `hex-words.schema.json`;
 - writes `soundsLike` only when a term has spellings, and `learned` only when it is `true`;
-- names the file `hex-words.hexwords` and writes it atomically (write, then rename).
+- names the file `soor-words.hexwords` and writes it atomically (write, then rename).
 
 What each app exports:
 
@@ -342,7 +342,7 @@ replacements · 2 already there · kept yours for 1 · Undo", or "No new words i
 | Extension | `.hexwords` | `.hexwords` | `.hexwords` |
 | MIME type | `application/vnd.anomaly.hex-words+json` (declared by Hex; not registered with IANA) | the same | the same |
 | Opening | **Open…** in the Vocabulary sheet: a file dialog filtered to `*.hexwords`, with All files | exported type `anomaly.hex.words`, conforming to `public.json`, tags `hexwords` and the MIME type; a document type Hex owns (`LSHandlerRank` Owner), copied in (`LSSupportsOpeningDocumentsInPlace` NO); AirDrop, Files and Open in Hex all arrive there | an `ACTION_VIEW` filter and an `ACTION_SEND` filter (below), plus **Open a words file…** in Settings (`ACTION_OPEN_DOCUMENT`, `*/*`) |
-| Saving | **Export…**: a save dialog named `hex-words.hexwords` | the share sheet (AirDrop, Save to Files…) | the share sheet (`ACTION_SEND` through a `FileProvider`) and Save to… (`ACTION_CREATE_DOCUMENT`) |
+| Saving | **Export…**: a save dialog named `soor-words.hexwords` | the share sheet (AirDrop, Save to Files…) | the share sheet (`ACTION_SEND` through a `FileProvider`) and Save to… (`ACTION_CREATE_DOCUMENT`) |
 | Size a reader must accept | 8 MiB | 8 MiB | 8 MiB |
 
 Android's filters, on the activity that shows the review sheet:
@@ -369,7 +369,7 @@ Android's filters, on the activity that shows the review sheet:
   `application/octet-stream` or `application/json`. Hex is therefore offered for those too,
   and the reader refuses what isn't a words file.
 - There is no `BROWSABLE` category, so a web page can't open Hex with a file.
-- Every platform decides by the content, never by the name: a `hex-words.hexwords.json` or
+- Every platform decides by the content, never by the name: a `soor-words.hexwords.json` or
   `.txt` that a mail app renamed still opens.
 
 ## What a reader must never do

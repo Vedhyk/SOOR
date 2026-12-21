@@ -38,7 +38,7 @@ private struct GlobeKeyRepresentable: UIViewRepresentable {
             ? UIColor(white: 0.92, alpha: 1)
             : UIColor(red: 0x14 / 255.0, green: 0x16 / 255.0, blue: 0x1B / 255.0, alpha: 1)
         button.configuration = config
-        button.accessibilityLabel = String(localized: "Next keyboard")
+        button.accessibilityLabel = String(localized: "Next keyboard", bundle: InterfaceLanguage.bundle)
         if controller != nil {
             button.addTarget(context.coordinator, action: #selector(Coordinator.touch(_:with:)), for: .allTouchEvents)
         }
@@ -74,13 +74,13 @@ private struct KeyboardChromePalette {
 
     var textBase: Color {
         isDark
-            ? HexTheme.textBase
+            ? Color.white
             : Color(red: 0x14 / 255.0, green: 0x16 / 255.0, blue: 0x1B / 255.0)
     }
 
     var textMuted: Color {
         isDark
-            ? HexTheme.textMuted
+            ? Color.white.opacity(0.74)
             : Color(red: 0x4E / 255.0, green: 0x54 / 255.0, blue: 0x61 / 255.0)
     }
 
@@ -274,7 +274,7 @@ private struct TrackpadSpaceKey: View {
 
     var body: some View {
         Text("space")
-            .font(.system(size: 15, weight: .regular))
+            .font(.soorKey(15, weight: .regular))
             .foregroundStyle(palette.textMuted)
             .lineLimit(1)
             .opacity(isTrackpad ? 0 : 1)
@@ -422,7 +422,7 @@ private struct TranslationBadge: View {
 
 enum KeyboardSetupCopy {
     /// Short enough for the bar on every iPhone; Set up Hex beside it opens the way there.
-    static let fullAccessNeeded = String(localized: "Allow Full Access to dictate")
+    static var fullAccessNeeded: String { String(localized: "Allow Full Access to dictate", bundle: InterfaceLanguage.bundle) }
 }
 
 /// Metal-free stand-in for the resting Dot Scope bar. Mounting it instead of
@@ -504,6 +504,7 @@ struct KeyboardSurfaceView: View {
     /// scope before a stage needs it. The app's docked keyboard preview keeps
     /// the live scope mounted at rest.
     var defersDotScopeUntilActive = false
+    var showLetters: (() -> Void)? = nil
 
     /// Push to talk on the well: the press, on the Hex key's state machine.
     @State private var hold = HexKeyGesture()
@@ -530,7 +531,7 @@ struct KeyboardSurfaceView: View {
 
     private var palette: KeyboardChromePalette {
         KeyboardChromePalette(
-            isDark: !isHostedExtension || colorScheme == .dark,
+            isDark: colorScheme == .dark,
             isHosted: isHostedExtension
         )
     }
@@ -566,7 +567,7 @@ struct KeyboardSurfaceView: View {
         .padding(.top, 4)
         .padding(.bottom, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(isHostedExtension ? Color.clear : HexTheme.bgDeep)
+        .background(isHostedExtension ? Color.clear : Color(uiColor: .secondarySystemBackground))
         .preferredColorScheme(isHostedExtension ? nil : .dark)
     }
 
@@ -606,7 +607,7 @@ struct KeyboardSurfaceView: View {
                     model.dictateWhereUnavailable()
                 }
             } label: {
-                HexMarkView(size: 18, color: isStageActive && p.isDark ? HexTheme.warmPearl : p.textBase)
+                HexMarkView(size: 18, color: p.textBase)
                     .frame(width: TopBarMetrics.hexMarkWidth, height: 26, alignment: .leading)
                     .padding(.leading, TopBarMetrics.sideInset)
                     .frame(minWidth: TopBarMetrics.hitWidth, minHeight: TopBarMetrics.height, alignment: .leading)
@@ -616,6 +617,18 @@ struct KeyboardSurfaceView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(hexMarkLabel)
+
+            if let showLetters, !isStageActive, barNote == nil, !showsPasteDictation {
+                Button(action: showLetters) {
+                    Image(systemName: "keyboard")
+                        .foregroundStyle(p.textBase)
+                        .frame(width: 44, height: TopBarMetrics.height)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show letter keys")
+                .accessibilityIdentifier("soor.showLetters")
+            }
 
             // The mark's tap area reaches past its pill into this group's slot: the
             // outdent keeps the badge and the status where they were.
@@ -654,8 +667,8 @@ struct KeyboardSurfaceView: View {
     /// What the Hex mark does, for VoiceOver: dictate as Dictate does, set up, or (before iOS 26
     /// where the keyboard can't dictate) open Hex to dictate.
     private var hexMarkLabel: String {
-        if model.route == .setUp { return String(localized: "Set up SOOR") }
-        return model.dictationTapOpensHex ? String(localized: "Open SOOR") : String(localized: "Dictate")
+        if model.route == .setUp { return String(localized: "Set up SOOR", bundle: InterfaceLanguage.bundle) }
+        return model.dictationTapOpensHex ? String(localized: "Open SOOR", bundle: InterfaceLanguage.bundle) : String(localized: "Dictate", bundle: InterfaceLanguage.bundle)
     }
 
     private enum BarNote {
@@ -792,7 +805,7 @@ struct KeyboardSurfaceView: View {
 
         return ZStack(alignment: .leading) {
             HStack(spacing: 6) {
-                HexStatusDot(color: HexTheme.warmMic, size: 6)
+                HexStatusDot(color: Color.orange, size: 6)
                 Text(KeyboardSetupCopy.fullAccessNeeded)
                     .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(p.textMuted)
@@ -810,7 +823,7 @@ struct KeyboardSurfaceView: View {
                 .hexTrayReveal(slot == .starting, reduceMotion: reduceMotion, offsetY: 2)
 
             HStack(spacing: 6) {
-                HexStatusDot(color: HexTheme.danger, size: 6.5)
+                HexStatusDot(color: Color.red, size: 6.5)
                 KeyboardRecordingClockText(clock: model.clock, color: p.textBase)
             }
             .hexTrayReveal(slot == .recording, reduceMotion: reduceMotion, offsetY: 2)
@@ -819,7 +832,7 @@ struct KeyboardSurfaceView: View {
                 if let messageSlot {
                     HStack(spacing: 6) {
                         if messageSlot.isFailure {
-                            HexStatusDot(color: HexTheme.danger, size: 6)
+                            HexStatusDot(color: Color.red, size: 6)
                         }
                         // A failure gets two smaller lines: it has to be read in full.
                         Text(messageSlot.text)
@@ -833,7 +846,7 @@ struct KeyboardSurfaceView: View {
             .hexTrayReveal(messageSlot != nil, reduceMotion: reduceMotion, offsetY: 2)
 
             HStack(spacing: 5) {
-                HexStatusDot(color: HexTheme.warmMic, size: 6)
+                HexStatusDot(color: Color.orange, size: 6)
                 KeyboardWarmRemainingText(clock: model.clock, color: p.textMuted)
             }
             .hexTrayReveal(slot == .warm, reduceMotion: reduceMotion, offsetY: 2)
@@ -882,7 +895,7 @@ struct KeyboardSurfaceView: View {
         } label: {
             HStack(spacing: 4) {
                 Text(model.style.label)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.soorKey(13, weight: .medium))
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(p.textMuted)
@@ -898,14 +911,14 @@ struct KeyboardSurfaceView: View {
     private func languageTrigger(palette p: KeyboardChromePalette) -> some View {
         // While translating, the badge beside the Hex mark says where dictations go ("→ EN").
         let summary = model.translatingTo == nil ? model.languageSummary : model.languageLabel
-        let label = summary ?? "Automatic"
+        let label = summary ?? String(localized: "Automatic", bundle: InterfaceLanguage.bundle)
         return Button {
             model.onKeyFeedback?()
             model.setActiveTray(.language, reduceMotion: reduceMotion)
         } label: {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.soorKey(13, weight: .medium))
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .medium))
@@ -936,7 +949,7 @@ struct KeyboardSurfaceView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     if model.showsLanguageSwitch {
-                        languageChip(id: nil, label: String(localized: "Auto"), palette: p)
+                        languageChip(id: nil, label: String(localized: "Auto", bundle: InterfaceLanguage.bundle), palette: p)
                         ForEach(model.languageChoices, id: \.self) { id in
                             languageChip(id: id, label: names[id] ?? id, palette: p)
                             if model.removingLanguage == id {
@@ -1013,7 +1026,7 @@ struct KeyboardSurfaceView: View {
             model.setActiveTray(.none, reduceMotion: reduceMotion)
         } label: {
             Text(label)
-                .font(.system(size: 13, weight: .medium))
+                .font(.soorKey(13, weight: .medium))
                 .foregroundStyle(active ? p.textBase : p.textMuted)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
@@ -1055,7 +1068,7 @@ struct KeyboardSurfaceView: View {
         } label: {
             Text("Remove")
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(HexTheme.danger)
+                .foregroundStyle(Color.red)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
                 .background(p.chipIdleFill, in: Capsule())
@@ -1159,9 +1172,9 @@ struct KeyboardSurfaceView: View {
 
     private var idleTriggerSpec: (icon: String, title: String, width: CGFloat, isDictate: Bool) {
         switch model.route {
-        case .setUp: ("arrow.up.forward.app.fill", String(localized: "Set up SOOR"), 112, false)
-        case .needsModel: ("mic.fill", String(localized: "Set up"), 88, false)
-        case .warm, .inKeyboard, .opensHex: ("mic.fill", String(localized: "Dictate"), 104, true)
+        case .setUp: ("arrow.up.forward.app.fill", String(localized: "Set up SOOR", bundle: InterfaceLanguage.bundle), 112, false)
+        case .needsModel: ("mic.fill", String(localized: "Set up", bundle: InterfaceLanguage.bundle), 88, false)
+        case .warm, .inKeyboard, .opensHex: ("mic.fill", String(localized: "Dictate", bundle: InterfaceLanguage.bundle), 104, true)
         }
     }
 
@@ -1252,7 +1265,8 @@ struct KeyboardSurfaceView: View {
                         model.onStopTap?()
                     } label: {
                         Text("Done")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.soorKey(15, weight: .semibold))
+                            .lineLimit(1).minimumScaleFactor(0.78)
                             .foregroundStyle(p.textBase)
                             .frame(width: Self.doneWidth, height: Self.controlHeight)
                             .background(p.controlProminentFill, in: Capsule())
@@ -1284,7 +1298,7 @@ struct KeyboardSurfaceView: View {
                             .font(.system(size: spec.isDictate ? 15 : 13, weight: .medium))
                             .foregroundStyle(p.textMuted)
                         Text(spec.title)
-                            .font(.system(size: spec.isDictate ? 15.5 : 15, weight: spec.isDictate ? .semibold : .medium))
+                            .font(.soorKey(spec.isDictate ? 15.5 : 15, weight: spec.isDictate ? .semibold : .medium))
                             .foregroundStyle(p.textBase)
                     }
                     .frame(width: spec.width, height: spec.isDictate ? Self.dictateHeight : Self.controlHeight)

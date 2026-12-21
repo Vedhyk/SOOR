@@ -1,4 +1,4 @@
-// The `@hex/commands` module scripts import. `hex.d.ts` types it.
+// Shared by @soor/commands and its legacy alias.
 
 const frozen = (value) => Object.freeze(value)
 
@@ -29,3 +29,4 @@ export function choice(input) {
 export const union = (...members) => frozen({ type: "union", members })
 
 export const defineHexConfig = (config) => config
+export const defineSoorConfig = defineHexConfig

@@ -1,10 +1,10 @@
-import { defineHexConfig } from "@hex/commands"
+import { defineSoorConfig } from "@soor/commands"
 
 // SOOR runs this file itself and reloads it when you save. It is plain
 // TypeScript or JavaScript with no npm packages: transformations return text.
 // fetch and node:child_process are there once you allow them in SOOR; see
 // https://anoma.ly/hex/docs/transforms
-export default defineHexConfig({
+export default defineSoorConfig({
   // Transformations appear as optional final steps in every dictation mode.
   transformations: {
     "trim-whitespace": {

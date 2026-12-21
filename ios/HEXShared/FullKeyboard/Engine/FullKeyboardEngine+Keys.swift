@@ -127,6 +127,9 @@ extension FullKeyboardEngine {
         guard let character = key.character else { return key.label }
         if typesFrenchApostrophe(character) { return SmartPunctuation.apostrophe }
         guard isUppercase, layerState.layer == .letters else { return character }
+        if layout.language == .khmer, shift.isUserShift {
+            return KhmerKeyboardLayout.shiftedKeys[character] ?? character
+        }
         if let shifted = key.shifted, layout.metrics.pad?.isDocked != true, shift.isUserShift { return shifted }
         return layout.language == .korean ? HangulComposer.shifted(character) : character.uppercased()
     }
@@ -139,6 +142,9 @@ extension FullKeyboardEngine {
         guard let character = key.character else { return key.label }
         if typesFrenchApostrophe(character) { return SmartPunctuation.apostrophe }
         guard keycapsUppercase else { return character }
+        if layout.language == .khmer, shift.isUserShift {
+            return KhmerKeyboardLayout.shiftedKeys[character] ?? character
+        }
         if let shifted = key.shifted, layout.metrics.pad?.isDocked != true, shift.isUserShift { return shifted }
         return layout.language == .korean ? HangulComposer.shifted(character) : character.uppercased()
     }

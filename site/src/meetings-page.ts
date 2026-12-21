@@ -12,7 +12,7 @@ import { escape } from "./labs"
 
 export const MEETINGS_TITLE = "SOOR Meetings: local meeting transcription with no bot"
 export const MEETINGS_DESCRIPTION =
-  "SOOR records your microphone and system audio itself, so no bot joins the call, and transcribes the meeting on your computer. Free and open source, on Mac, Windows, and Linux. Your agent reads it with hex mcp."
+  "SOOR records your microphone and system audio itself, so no bot joins the call, and transcribes the meeting on your computer. Free and open source, on Mac, Windows, and Linux. Your agent reads it with soor mcp."
 
 const HOW: [label: string, value: string][] = [
   ["No bot", "SOOR records the call from your computer. Nothing joins the meeting, and there's no one to admit from the waiting room."],
@@ -39,7 +39,7 @@ export const MEETINGS_QUESTIONS: Question[] = [
   { question: "Is SOOR Meetings free?", answer: "Yes. Meetings is part of SOOR, which is free and open source under the MIT license, with no account." },
   {
     question: "Can my coding agent read my meetings?",
-    answer: `Yes. <a href="${withBase("/mcp")}">hex mcp</a> is a local, read-only MCP server for OpenCode, Claude Code, Claude Desktop, and Cursor.`,
+    answer: `Yes. <a href="${withBase("/mcp")}">soor mcp</a> is a local, read-only MCP server for OpenCode, Claude Code, Claude Desktop, and Cursor.`,
   },
 ]
 
@@ -100,12 +100,12 @@ ${where}
 <p class="mx__sub">Windows and Linux use the same recorder, transcript, and Meetings pane as the Mac, with no permissions to grant.</p>
 
 <h2>Read it from a terminal or an agent</h2>
-<pre><code>hex meetings list --since 7d          <span># newest first</span>
-hex meetings show latest --md         <span># the transcript as Markdown</span>
-hex meetings show latest --from 10:30 <span># from 10:30 into the call</span>
-hex meetings search 'release schedule'
-hex mcp                               <span># the same meetings, over MCP</span></code></pre>
-<p class="mx__sub">These commands read files and never start SOOR. <a href="${withBase("/mcp")}">Set up hex mcp</a> for OpenCode, Claude Code, Claude Desktop, or Cursor.</p>
+<pre><code>soor meetings list --since 7d          <span># newest first</span>
+soor meetings show latest --md         <span># the transcript as Markdown</span>
+soor meetings show latest --from 10:30 <span># from 10:30 into the call</span>
+soor meetings search 'release schedule'
+soor mcp                               <span># the same meetings, over MCP</span></code></pre>
+<p class="mx__sub">These commands read files and never start SOOR. <a href="${withBase("/mcp")}">Set up soor mcp</a> for OpenCode, Claude Code, Claude Desktop, or Cursor.</p>
 
 <h2>Questions</h2>
 ${questions}

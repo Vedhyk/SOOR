@@ -5,7 +5,7 @@ description: Read SOOR's local Khmer/English dictation history and meeting trans
 
 # SOOR
 
-SOOR is a Khmer-first bilingual voice and AI productivity appliance for macOS (built on Hex): local & signature Khmer/English dictation, no-bot meeting transcription with multi-turn speaker diarization, floating selection-pill AI quick actions, a Notion-style Skill Library, and a read-only MCP server.
+SOOR is a Khmer-first bilingual voice and AI productivity appliance for macOS: local & signature Khmer/English dictation, no-bot meeting transcription with multi-turn speaker diarization, floating selection-pill AI quick actions, a Notion-style Skill Library, and a read-only MCP server.
 
 ## Check status
 

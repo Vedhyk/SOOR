@@ -132,7 +132,7 @@ pub enum MeetingsCommand {
         /// Only entries starting before this offset: mm:ss, h:mm:ss, or seconds.
         #[arg(long)]
         to: Option<String>,
-        /// Only chapter N (counting from 1), as `hex meetings chapters` lists them.
+        /// Only chapter N (counting from 1), as `soor meetings chapters` lists them.
         #[arg(long, conflicts_with_all = ["from", "to"])]
         chapter: Option<usize>,
     },
@@ -177,7 +177,7 @@ pub enum MeetingsCommand {
     },
     /// Stop the recording meeting and transcribe it (Stop & Transcribe).
     Stop {
-        /// Stop only this meeting (the id `hex status --json` prints); another
+        /// Stop only this meeting (the id `soor status --json` prints); another
         /// meeting recording is left running and the command exits 1.
         #[arg(long)]
         id: Option<String>,
@@ -194,7 +194,7 @@ pub enum MeetingsCommand {
     /// removed outright, and SOOR asks for no confirmation; ask the person
     /// first.
     Delete {
-        /// The exact id `hex meetings list --json` prints.
+        /// The exact id `soor meetings list --json` prints.
         id: String,
         #[command(flatten)]
         output: crate::control::cli::Output,
@@ -204,7 +204,7 @@ pub enum MeetingsCommand {
     /// replaces is kept; `restore-transcript` swaps it back. Answers once the
     /// run is under way; Meetings shows its progress.
     Retranscribe {
-        /// The exact id `hex meetings list --json` prints.
+        /// The exact id `soor meetings list --json` prints.
         id: String,
         /// The language code to transcribe in, such as `de` or `auto`, when
         /// the speech model takes one (default: dictation's language).
@@ -219,7 +219,7 @@ pub enum MeetingsCommand {
     /// Swap a meeting's transcript with the one `retranscribe` replaced
     /// (Labs › Transcribe meetings again).
     RestoreTranscript {
-        /// The exact id `hex meetings list --json` prints.
+        /// The exact id `soor meetings list --json` prints.
         id: String,
         #[command(flatten)]
         output: crate::control::cli::Output,
@@ -382,7 +382,7 @@ fn default_typing_wpm() -> u32 {
 
 /// A saved typing speed of any JSON shape: a number is clamped, and
 /// anything else (text, null, a negative number) reads as the default so one
-/// bad field never breaks `hex history`.
+/// bad field never breaks `soor history`.
 fn lenient_typing_wpm<'de, D>(deserializer: D) -> std::result::Result<u32, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -401,14 +401,14 @@ struct StatsOutput {
     retention: HistoryRetention,
     #[serde(flatten)]
     stats: HistoryStats,
-    /// Labs › Dictation stats' daily rollup, filled in by `hex history
+    /// Labs › Dictation stats' daily rollup, filled in by `soor history
     /// stats` after the totals; the command refuses while the lab is off, so
     /// successful output always has it.
     #[serde(skip_serializing_if = "Option::is_none")]
     yearly: Option<YearlyOutput>,
 }
 
-/// The Labs › Dictation stats rollup in `hex history stats --json`.
+/// The Labs › Dictation stats rollup in `soor history stats --json`.
 #[derive(Serialize)]
 struct YearlyOutput {
     dictations: u64,
@@ -473,7 +473,7 @@ fn require_history_stats(on: bool) -> Result<()> {
     }
 }
 
-/// Labs › Dictation stats' rollup for `hex history stats --json`. `hex
+/// Labs › Dictation stats' rollup for `soor history stats --json`. `soor
 /// history stats` refuses while the lab is off, so the field is always there.
 fn yearly_output(history: &Path, now: u64) -> YearlyOutput {
     let usage = crate::history::usage::Usage::load(
@@ -483,7 +483,7 @@ fn yearly_output(history: &Path, now: u64) -> YearlyOutput {
     YearlyOutput::from(&usage)
 }
 
-/// `hex history stats`.
+/// `soor history stats`.
 fn history_stats(since: Option<&str>, until: Option<&str>, json: bool) -> Result<()> {
     require_history_stats(crate::labs::history_stats())?;
     let root = crate::app_paths::support_dir()?;
@@ -547,7 +547,7 @@ fn stats_text(stats: &HistoryStats) -> String {
     text
 }
 
-/// Labs › Keep recordings for `hex history`, read from the saved settings:
+/// Labs › Keep recordings for `soor history`, read from the saved settings:
 /// this command never applies them to the process, so the runtime switch
 /// (`crate::labs::keep_recordings`) can read off while the lab is on.
 fn keep_recordings(settings: &AppSettings) -> bool {
@@ -888,7 +888,7 @@ fn meetings_to(
     }
 }
 
-/// `hex meetings search --json`: the best `query.limit` matching passages.
+/// `soor meetings search --json`: the best `query.limit` matching passages.
 fn search_json(
     matches: &SearchMatches,
     query: &SearchQuery,

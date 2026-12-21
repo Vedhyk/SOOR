@@ -89,7 +89,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
             UIImage(systemName: "chevron.backward", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)),
             for: .normal
         )
-        backButton.accessibilityLabel = String(localized: "Back to keyboard")
+        backButton.accessibilityLabel = String(localized: "Back to keyboard", bundle: InterfaceLanguage.bundle)
         backButton.layer.cornerRadius = 9
         backButton.layer.cornerCurve = .continuous
         backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
@@ -120,7 +120,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
             UIImage(systemName: "arrow.clockwise", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)),
             for: .normal
         )
-        refreshButton.accessibilityLabel = String(localized: "Read clipboard")
+        refreshButton.accessibilityLabel = String(localized: "Read clipboard", bundle: InterfaceLanguage.bundle)
         refreshButton.layer.cornerRadius = 9
         refreshButton.layer.cornerCurve = .continuous
         refreshButton.addTarget(self, action: #selector(handleRefresh), for: .touchUpInside)
@@ -315,7 +315,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         clearButton.alpha = canClearUnpinned ? 1.0 : 0.30
         var config = UIButton.Configuration.plain()
         if confirmingClear {
-            config.title = String(localized: "Clear?")
+            config.title = String(localized: "Clear?", bundle: InterfaceLanguage.bundle)
             config.image = nil
             config.baseForegroundColor = .systemRed
             config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 9, bottom: 0, trailing: 9)
@@ -325,7 +325,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
                 return out
             }
             clearButton.backgroundColor = UIColor.systemRed.withAlphaComponent(palette.isDark ? 0.22 : 0.12)
-            clearButton.accessibilityLabel = String(localized: "Confirm clear unpinned clips")
+            clearButton.accessibilityLabel = String(localized: "Confirm clear unpinned clips", bundle: InterfaceLanguage.bundle)
         } else {
             config.title = nil
             config.image = UIImage(
@@ -335,7 +335,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
             config.baseForegroundColor = palette.textMuted
             config.contentInsets = .zero
             clearButton.backgroundColor = .clear
-            clearButton.accessibilityLabel = String(localized: "Clear unpinned clips")
+            clearButton.accessibilityLabel = String(localized: "Clear unpinned clips", bundle: InterfaceLanguage.bundle)
         }
         clearButton.configuration = config
     }
@@ -358,14 +358,14 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         guard showsTip else { return }
 
         if !hasFullAccess {
-            tipLabel.text = String(localized: "Allow Full Access in Settings › SOOR to save copies automatically.")
-            styleTipButton(tipPrimaryButton, title: String(localized: "Settings"))
+            tipLabel.text = String(localized: "Allow Full Access in Settings › SOOR to save copies automatically.", bundle: InterfaceLanguage.bundle)
+            styleTipButton(tipPrimaryButton, title: String(localized: "Settings", bundle: InterfaceLanguage.bundle))
             tipRetryButton.isHidden = true
         } else {
-            tipLabel.text = String(localized: "Allow paste in Settings › SOOR to save copies automatically, including Universal Clipboard.")
-            styleTipButton(tipPrimaryButton, title: String(localized: "Settings"))
-            styleTipButton(tipRetryButton, title: String(localized: "Read"))
-            tipRetryButton.accessibilityLabel = String(localized: "Read clipboard")
+            tipLabel.text = String(localized: "Allow paste in Settings › SOOR to save copies automatically, including Universal Clipboard.", bundle: InterfaceLanguage.bundle)
+            styleTipButton(tipPrimaryButton, title: String(localized: "Settings", bundle: InterfaceLanguage.bundle))
+            styleTipButton(tipRetryButton, title: String(localized: "Read", bundle: InterfaceLanguage.bundle))
+            tipRetryButton.accessibilityLabel = String(localized: "Read clipboard", bundle: InterfaceLanguage.bundle)
             tipRetryButton.isHidden = false
         }
     }

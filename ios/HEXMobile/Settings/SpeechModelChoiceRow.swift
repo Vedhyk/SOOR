@@ -13,8 +13,8 @@ enum SpeechModelChoice: String, CaseIterable, Hashable {
 
     var label: String {
         switch self {
-        case .english: String(localized: "English")
-        case .multilingual: String(localized: "Multilingual")
+        case .english: String(localized: "English", bundle: InterfaceLanguage.bundle)
+        case .multilingual: String(localized: "Multilingual", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -24,9 +24,9 @@ enum SpeechModelChoice: String, CaseIterable, Hashable {
     var detail: String {
         switch self {
         case .english:
-            String(localized: "A \(KeyboardParakeetDownload.format(KeyboardParakeetDownload.bytes)) download on Wi-Fi")
+            String(localized: "A \(KeyboardParakeetDownload.format(KeyboardParakeetDownload.bytes)) download on Wi-Fi", bundle: InterfaceLanguage.bundle)
         case .multilingual:
-            String(localized: "25 European languages, even mixed in one sentence. A \(ParakeetUltraTranscriber.downloadSize) download on Wi-Fi.")
+            String(localized: "25 European languages, even mixed in one sentence. A \(ParakeetUltraTranscriber.downloadSize) download on Wi-Fi.", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -77,7 +77,7 @@ struct SpeechModelChoiceRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SettingsAdaptiveRow(title: String(localized: "Model")) {
+            SettingsAdaptiveRow(title: String(localized: "Model", bundle: InterfaceLanguage.bundle)) {
                 SettingsSegments(
                     items: SpeechModelChoice.allCases,
                     selected: choice,

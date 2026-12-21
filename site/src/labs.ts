@@ -64,7 +64,7 @@ export function newestFirst(labs: Lab[]): Lab[] {
 // The Rust file in a stable release tag that declares every `Feature::name`.
 export const STABLE_SOURCE_PATH = "src/labs/feature.rs"
 
-// The `hex labs …` names a stable version's Rust source knows: its
+// The `soor labs …` names a stable version's Rust source knows: its
 // `Feature::name` strings, which every lab id is.
 export function inSource(lab: Lab, source: string): boolean {
   return source.includes(`"${lab.id}"`)
@@ -205,7 +205,7 @@ export function renderLab(lab: Lab, channel: Channel, origin: string): string {
 <p class="summary">${escape(sentence(lab.summary))}</p>
 <div class="actions">${open}<a class="button ${getClass}" href="${get.href}">${escape(get.label)}</a></div>
 <p class="note">${get.where}</p>
-<p class="note">${first} Or run <code>hex labs on ${escape(lab.id)}</code>.</p>
+<p class="note">${first} Or run <code>soor labs on ${escape(lab.id)}</code>.</p>
 <section class="about">
 <p>Labs are features we're trying out, each off until you turn it on in Settings › Labs.</p>
 <p><a href="${INDEX_PATH}">Browse Labs</a></p>

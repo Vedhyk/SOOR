@@ -17,7 +17,7 @@ struct FeedbackRow: View {
                 let picture = FeedbackImage.keyWindow().flatMap(FeedbackImage.jpeg)
                 form = FeedbackFormStart(picture: picture, context: .current(screen: screen, dictation: dictation))
             } label: {
-                SettingsLinkLabel(title: String(localized: "Send feedback"), icon: "bubble.left")
+                SettingsLinkLabel(title: String(localized: "Send feedback", bundle: InterfaceLanguage.bundle), icon: "bubble.left")
             }
             .buttonStyle(.plain)
             .sheet(item: $form) { start in
@@ -63,10 +63,10 @@ struct FeedbackForm: View {
         }
         var label: String {
             switch self {
-            case .bug: String(localized: "Problem")
-            case .idea: String(localized: "Idea")
-            case .question: String(localized: "Question")
-            case .other: String(localized: "Other")
+            case .bug: String(localized: "Problem", bundle: InterfaceLanguage.bundle)
+            case .idea: String(localized: "Idea", bundle: InterfaceLanguage.bundle)
+            case .question: String(localized: "Question", bundle: InterfaceLanguage.bundle)
+            case .other: String(localized: "Other", bundle: InterfaceLanguage.bundle)
             }
         }
     }
@@ -115,7 +115,6 @@ struct FeedbackForm: View {
         .scrollDismissesKeyboard(.interactively)
         .background(HexTheme.bgDeep.ignoresSafeArea())
         .presentationBackground(HexTheme.bgDeep)
-        .preferredColorScheme(.dark)
         .interactiveDismissDisabled(phase == .sending || (!isSent && !draft.trimmedMessage.isEmpty))
         .onChange(of: picked) { _, items in add(items) }
         .onChange(of: draft) { _, _ in
@@ -133,7 +132,7 @@ struct FeedbackForm: View {
 
     @ViewBuilder
     private var form: some View {
-        FeedbackHeader(title: String(localized: "Send feedback"), close: { dismiss() })
+        FeedbackHeader(title: String(localized: "Send feedback", bundle: InterfaceLanguage.bundle), close: { dismiss() })
 
         SettingsCard {
             SettingsSegments(
@@ -148,7 +147,7 @@ struct FeedbackForm: View {
 
             SettingsDivider()
 
-            TextField(String(localized: "Subject (optional)"), text: $draft.subject)
+            TextField(String(localized: "Subject (optional)", bundle: InterfaceLanguage.bundle), text: $draft.subject)
                 .font(.body)
                 .foregroundStyle(HexTheme.textBase)
                 .padding(.horizontal, 16)
@@ -192,7 +191,7 @@ struct FeedbackForm: View {
         pictures
 
         SettingsCard {
-            TextField(String(localized: "Email for a reply (optional)"), text: $draft.email)
+            TextField(String(localized: "Email for a reply (optional)", bundle: InterfaceLanguage.bundle), text: $draft.email)
                 .font(.body)
                 .foregroundStyle(HexTheme.textBase)
                 .keyboardType(.emailAddress)
@@ -229,7 +228,7 @@ struct FeedbackForm: View {
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: sender.progress)
                     .tint(HexTheme.textBase)
-                Text(sender.attempt > 1 ? String(localized: "Sending… trying again") : String(localized: "Sending…"))
+                Text(sender.attempt > 1 ? String(localized: "Sending… trying again", bundle: InterfaceLanguage.bundle) : String(localized: "Sending…", bundle: InterfaceLanguage.bundle))
                     .font(.footnote)
                     .foregroundStyle(HexTheme.textMuted)
             }
@@ -298,30 +297,30 @@ struct FeedbackForm: View {
     /// The form's promise, in plain words: what goes out, to whom, and only on Send.
     private var whatIsSent: String {
         draft.anonymous
-            ? String(localized: "When you tap Send, SOOR sends your message, the pictures above, SOOR's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, and the screen you opened this from to Anomaly's feedback inbox. Nothing you dictate or type elsewhere is sent.")
-            : String(localized: "When you tap Send, SOOR sends your message, the pictures above, your email, SOOR's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, the screen you opened this from, and a random install ID that keeps your reports together, to Anomaly's feedback inbox. Nothing you dictate or type elsewhere is sent.")
+            ? String(localized: "When you tap Send, SOOR sends your message, the pictures above, SOOR's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, and the screen you opened this from to SOOR's feedback inbox. Nothing you dictate or type elsewhere is sent.", bundle: InterfaceLanguage.bundle)
+            : String(localized: "When you tap Send, SOOR sends your message, the pictures above, your email, SOOR's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, the screen you opened this from, and a random install ID that keeps your reports together, to SOOR's feedback inbox. Nothing you dictate or type elsewhere is sent.", bundle: InterfaceLanguage.bundle)
     }
 
     private var shownProblem: String? {
         if case .failed(let failure) = phase { return Self.words(failure) }
         switch draft.problem {
-        case .messageTooLong?: return String(localized: "The message is too long. Keep it under 20,000 characters.")
-        case .imageTooLarge?, .imagesTooLarge?: return String(localized: "The pictures are too large together. Remove one and try again.")
+        case .messageTooLong?: return String(localized: "The message is too long. Keep it under 20,000 characters.", bundle: InterfaceLanguage.bundle)
+        case .imageTooLarge?, .imagesTooLarge?: return String(localized: "The pictures are too large together. Remove one and try again.", bundle: InterfaceLanguage.bundle)
         // Shown once they leave the field, so it doesn't nag while they type.
         case .invalidEmail? where !emailFocused:
-            return String(localized: "That isn't an email address. Fix it, or clear it to send without one.")
+            return String(localized: "That isn't an email address. Fix it, or clear it to send without one.", bundle: InterfaceLanguage.bundle)
         default: return nil
         }
     }
 
     static func words(_ failure: FeedbackFailure) -> String {
         switch failure {
-        case .offline: String(localized: "Couldn't send: your iPhone seems to be offline. Your message is still here; try again when you're connected.")
-        case .tooLarge: String(localized: "That's too large to send. Remove a picture, or add a smaller one, and try again.")
-        case .unsupportedImage: String(localized: "One of the pictures couldn't be read. Remove it and try again.")
-        case .tryLater: String(localized: "Too many reports right now. Try again in a little while.")
-        case .unavailable: String(localized: "Feedback is unavailable in this version of SOOR.")
-        case .other: String(localized: "Couldn't send your feedback. Try again in a little while.")
+        case .offline: String(localized: "Couldn't send: your iPhone seems to be offline. Your message is still here; try again when you're connected.", bundle: InterfaceLanguage.bundle)
+        case .tooLarge: String(localized: "That's too large to send. Remove a picture, or add a smaller one, and try again.", bundle: InterfaceLanguage.bundle)
+        case .unsupportedImage: String(localized: "One of the pictures couldn't be read. Remove it and try again.", bundle: InterfaceLanguage.bundle)
+        case .tryLater: String(localized: "Too many reports right now. Try again in a little while.", bundle: InterfaceLanguage.bundle)
+        case .unavailable: String(localized: "Feedback is unavailable in this version of SOOR.", bundle: InterfaceLanguage.bundle)
+        case .other: String(localized: "Couldn't send your feedback. Try again in a little while.", bundle: InterfaceLanguage.bundle)
         }
     }
 
@@ -370,12 +369,12 @@ struct FeedbackForm: View {
 
     @ViewBuilder
     private func thanks(number: Int, emailPending: Bool, email: String) -> some View {
-        FeedbackHeader(title: String(localized: "Thanks for your feedback"), close: { dismiss() })
+        FeedbackHeader(title: String(localized: "Thanks for your feedback", bundle: InterfaceLanguage.bundle), close: { dismiss() })
         Text(emailPending
-            ? String(localized: "It's with the SOOR team. If they reply, you'll get an email at \(email), and you'll need to confirm your address once from that email. Nothing has been emailed yet.")
+            ? String(localized: "It's with the SOOR team. If they reply, you'll get an email at \(email), and you'll need to confirm your address once from that email. Nothing has been emailed yet.", bundle: InterfaceLanguage.bundle)
             : draft.anonymous
-                ? String(localized: "It's with the SOOR team. It was sent anonymously, so it can't be answered.")
-                : String(localized: "It's with the SOOR team."))
+                ? String(localized: "It's with the SOOR team. It was sent anonymously, so it can't be answered.", bundle: InterfaceLanguage.bundle)
+                : String(localized: "It's with the SOOR team.", bundle: InterfaceLanguage.bundle))
             .font(.body)
             .foregroundStyle(HexTheme.textMuted)
             .fixedSize(horizontal: false, vertical: true)

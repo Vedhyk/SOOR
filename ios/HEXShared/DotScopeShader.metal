@@ -263,6 +263,34 @@ fragment float4 dot_scope_fragment(
             DotScopePackedDot packed = dots[j * columns + i];
             float power = max(float(packed.power) / 65535.0f, 1e-5f);
             float fresh = float(packed.fresh) / 65535.0f;
+            // Match rune_hud.wgsl's five spires in the visible space between controls.
+            // Normalize the column pitch so wider phones stretch the same silhouette.
+            if (!draw_plate && u.look.z >= 0.0f) {
+                float origin = (u.window.x - u.window.y) * 0.5f;
+                float span = max(pitch, half_size.x - (u.window.x + u.window.y) * 0.5f);
+                float x = abs(center.x - origin) / span;
+                float y = center.y / max(half_size.y, 1.0f);
+                float col = x * 21.0f;
+                float inner = abs(col - 7.0f);
+                float outer = abs(col - 14.0f);
+                float voice = smoothstep(0.03f, 0.64f, u.look.z);
+                float lift = mix(0.43f + 0.57f * voice, 0.95f, cool);
+                float crown = max(0.93f * lift - 0.24f * col, max(
+                    0.70f * lift + 0.10f * power - 0.25f * inner,
+                    0.46f * lift + 0.09f * power - 0.25f * outer));
+                float roof = max(crown, x < 0.76f ? -0.04f : -0.28f);
+                float gallery = x <= 1.0f && y >= -roof && y <= 0.39f ? 1.0f : 0.0f;
+                float steps = x < 0.68f + 0.23f * y && y > 0.39f && y <= 0.67f ? 0.76f : 0.0f;
+                float arch = min(col, inner) < 0.6f && y > 0.06f && y <= 0.39f ? 0.18f : 1.0f;
+                float temple = max(gallery * arch, steps);
+                float light = saturate(0.51f + 0.42f * voice + 0.33f * power);
+                float pulse = 0.5f + 0.5f * cos(x * 7.0f - u.look.w * 4.0f);
+                float ripple = max(power * mix(0.18f, 1.0f, temple), (0.38f + 0.31f * pulse) * temple);
+                float quiet = j == rows / 2 ? 0.45f : 0.0f;
+                float recording = mix(quiet, temple * light, smoothstep(0.0f, 0.36f, voice));
+                power = max(mix(mix(power, recording, saturate(live * 5.0f)), ripple, cool), 1e-5f);
+                fresh = max(fresh, live * temple * (1.0f - cool));
+            }
             float row = abs(center.y) / max(half_size.y, 1.0f);
             float floor_alpha = unlit * (1.0f - 0.7f * ds_sstep(0.35f, 0.95f, row)) * presence * grid;
             float alpha = floor_alpha + (full - floor_alpha) * pow(power, curve_exp * mix(1.4f, 1.0f, fresh));

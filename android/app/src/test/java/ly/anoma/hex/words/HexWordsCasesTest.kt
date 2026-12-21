@@ -145,7 +145,8 @@ class HexWordsCasesTest {
             listOf(WordReplacement("toda", "תודה"), WordReplacement("open code", "OpenCode")), emptyList(), false)
         checkWritten("android sample", written, fixture("hex-words.schema.json"))
         assertEquals(emptyList<WordsSkip>(), written.notExported)
-        File("build/hexwords").apply { mkdirs() }.resolve(WordsWriter.FILE_NAME.replace("hex-words", "android")).writeBytes(written.bytes)
+        assertEquals("soor-words.hexwords", WordsWriter.FILE_NAME)
+        File("build/hexwords").apply { mkdirs() }.resolve("android.hexwords").writeBytes(written.bytes)
     }
 
     /** The JSON Schema 2020-12 keywords hex-words.schema.json uses, and nothing more. */

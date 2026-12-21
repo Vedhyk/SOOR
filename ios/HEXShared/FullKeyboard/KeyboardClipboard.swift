@@ -114,21 +114,21 @@ struct KeyboardClipboardTracker {
 
     /// The strip's pointer to the setting that stops Allow Paste.
     static var allowPasteHint: String {
-        String(localized: "Settings › Apps › SOOR › Paste from Other Apps › Allow")
+        String(localized: "Settings › Apps › SOOR › Paste from Other Apps › Allow", bundle: InterfaceLanguage.bundle)
     }
 
     /// The two-line tappable strip notice after iOS asks Allow Paste or refuses a read:
     /// names the exact row in Settings and offers a button that jumps straight there.
     static var allowPasteNotice: KeyboardStripNotice {
         KeyboardStripNotice(
-            title: String(localized: "Paste without asking"),
-            detail: String(localized: "Paste from Other Apps › Allow"),
-            button: String(localized: "Settings")
+            title: String(localized: "Paste without asking", bundle: InterfaceLanguage.bundle),
+            detail: String(localized: "Paste from Other Apps › Allow", bundle: InterfaceLanguage.bundle),
+            button: String(localized: "Settings", bundle: InterfaceLanguage.bundle)
         )
     }
 
     static var allowPasteHintAnnouncement: String {
-        String(localized: "To paste without being asked, go to Settings, Apps, SOOR, Paste from Other Apps, and choose Allow.")
+        String(localized: "To paste without being asked, go to Settings, Apps, SOOR, Paste from Other Apps, and choose Allow.", bundle: InterfaceLanguage.bundle)
     }
 
     private enum Key {

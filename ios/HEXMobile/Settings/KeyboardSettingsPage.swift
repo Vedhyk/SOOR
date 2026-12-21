@@ -9,8 +9,8 @@ private enum KeyboardChoice: CaseIterable {
 
     var label: String {
         switch self {
-        case .full: String(localized: "Full")
-        case .dictationBar: String(localized: "Dictation bar")
+        case .full: String(localized: "Full", bundle: InterfaceLanguage.bundle)
+        case .dictationBar: String(localized: "Dictation bar", bundle: InterfaceLanguage.bundle)
         }
     }
 }
@@ -19,17 +19,17 @@ private enum KeyboardChoice: CaseIterable {
 private extension DictationBarAutoStart {
     var label: String {
         switch self {
-        case .never: String(localized: "Never")
-        case .whenSwitching: String(localized: "On switch")
-        case .always: String(localized: "Always")
+        case .never: String(localized: "Never", bundle: InterfaceLanguage.bundle)
+        case .whenSwitching: String(localized: "On switch", bundle: InterfaceLanguage.bundle)
+        case .always: String(localized: "Always", bundle: InterfaceLanguage.bundle)
         }
     }
 
     var detail: String {
         switch self {
-        case .never: String(localized: "Tap Dictate to start")
-        case .whenSwitching: String(localized: "When you switch to SOOR")
-        case .always: String(localized: "Each time the dictation bar opens")
+        case .never: String(localized: "Tap Dictate to start", bundle: InterfaceLanguage.bundle)
+        case .whenSwitching: String(localized: "When you switch to SOOR", bundle: InterfaceLanguage.bundle)
+        case .always: String(localized: "Each time the dictation bar opens", bundle: InterfaceLanguage.bundle)
         }
     }
 }
@@ -37,9 +37,9 @@ private extension DictationBarAutoStart {
 private extension KeyHapticStrength {
     var label: String {
         switch self {
-        case .light: String(localized: "Light")
-        case .medium: String(localized: "Medium")
-        case .strong: String(localized: "Strong")
+        case .light: String(localized: "Light", bundle: InterfaceLanguage.bundle)
+        case .medium: String(localized: "Medium", bundle: InterfaceLanguage.bundle)
+        case .strong: String(localized: "Strong", bundle: InterfaceLanguage.bundle)
         }
     }
 }
@@ -50,8 +50,8 @@ private enum HexKeySide: CaseIterable {
 
     var label: String {
         switch self {
-        case .left: String(localized: "Left")
-        case .right: String(localized: "Right")
+        case .left: String(localized: "Left", bundle: InterfaceLanguage.bundle)
+        case .right: String(localized: "Right", bundle: InterfaceLanguage.bundle)
         }
     }
 }
@@ -120,18 +120,18 @@ struct KeyboardSettingsPage: View {
     /// The detail of a row that needs Full Access: none while it's on, and while it isn't, that
     /// the row needs it (as Swipe typing says it needs the full keyboard).
     private var fullAccessNeed: String? {
-        fullAccessOn ? nil : String(localized: "Needs Full Access")
+        fullAccessOn ? nil : String(localized: "Needs Full Access", bundle: InterfaceLanguage.bundle)
     }
 
     /// Swipe typing's detail: the layouts that swipe.
     private var swipeLanguages: String {
         _ = revision
         let current = FullKeyboardSettings()
-        guard current.swipeMoreLanguages else { return String(localized: "English and Spanish only") }
+        guard current.swipeMoreLanguages else { return String(localized: "English and Spanish only", bundle: InterfaceLanguage.bundle) }
         guard current.spatialAutocorrect, current.germanSpatialAutocorrect else {
-            return String(localized: "English, Spanish, French and Polish")
+            return String(localized: "English, Spanish, French and Polish", bundle: InterfaceLanguage.bundle)
         }
-        return String(localized: "English, Spanish, French, Polish and German")
+        return String(localized: "English, Spanish, French, Polish and German", bundle: InterfaceLanguage.bundle)
     }
 
     var body: some View {
@@ -150,7 +150,7 @@ struct KeyboardSettingsPage: View {
             // Layout: mode, languages, Hex key placement, number row.
             SettingsCard {
                 SettingsAdaptiveRow(
-                    title: String(localized: "Keyboard"),
+                    title: String(localized: "Keyboard", bundle: InterfaceLanguage.bundle),
                     detail: fullKeyboard ? nil : fullAccessNeed
                 ) {
                     SettingsSegments(
@@ -171,7 +171,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     let autoStart = { _ = revision; return settings.dictationBarAutoStart }()
-                    SettingsAdaptiveRow(title: String(localized: "Auto-start"), detail: autoStart.detail) {
+                    SettingsAdaptiveRow(title: String(localized: "Auto-start", bundle: InterfaceLanguage.bundle), detail: autoStart.detail) {
                         SettingsSegments(
                             items: DictationBarAutoStart.allCases,
                             selected: autoStart,
@@ -193,7 +193,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     let hexOnLeft = { _ = revision; return settings.hexKeyOnLeft }()
-                    SettingsAdaptiveRow(title: String(localized: "SOOR key")) {
+                    SettingsAdaptiveRow(title: String(localized: "SOOR key", bundle: InterfaceLanguage.bundle)) {
                         SettingsSegments(
                             items: HexKeySide.allCases,
                             selected: hexOnLeft ? .left : .right,
@@ -209,16 +209,34 @@ struct KeyboardSettingsPage: View {
 
                     SettingsDivider()
 
+                    KeyboardThemeRow(
+                        theme: Binding(
+                            get: {
+                                _ = revision
+                                let current = FullKeyboardSettings()
+                                return current.keyboardThemesEnabled ? current.keyboardTheme : .automatic
+                            },
+                            set: { value in
+                                let current = FullKeyboardSettings()
+                                current.keyboardTheme = value
+                                current.keyboardThemesEnabled = value != .automatic
+                                revision += 1
+                            }
+                        )
+                    )
+
+                    SettingsDivider()
+
                     if Self.runsOnIPad {
                         SettingsToggleRow(
-                            title: String(localized: "Key flicks"),
-                            detail: String(localized: "Pull a key down to type the character above its letter"),
+                            title: String(localized: "Key flicks", bundle: InterfaceLanguage.bundle),
+                            detail: String(localized: "Pull a key down to type the character above its letter", bundle: InterfaceLanguage.bundle),
                             isOn: binding(\.keyFlicks)
                         )
                     } else {
                         SettingsToggleRow(
-                            title: String(localized: "Number row"),
-                            detail: String(localized: "Shows 1 to 0 above the letters"),
+                            title: String(localized: "Number row", bundle: InterfaceLanguage.bundle),
+                            detail: String(localized: "Shows 1 to 0 above the letters", bundle: InterfaceLanguage.bundle),
                             isOn: binding(\.numberRow)
                         )
                     }
@@ -231,15 +249,15 @@ struct KeyboardSettingsPage: View {
 
                 SettingsCard {
                     SettingsToggleRow(
-                        title: String(localized: "Auto-capitalization"),
+                        title: String(localized: "Auto-capitalization", bundle: InterfaceLanguage.bundle),
                         isOn: binding(\.autoCapitalization)
                     )
 
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "Autocorrect"),
-                        detail: String(localized: "Fixes typos when you press space"),
+                        title: String(localized: "Autocorrect", bundle: InterfaceLanguage.bundle),
+                        detail: String(localized: "Fixes typos when you press space", bundle: InterfaceLanguage.bundle),
                         isOn: binding(\.autocorrect)
                     )
 
@@ -247,8 +265,8 @@ struct KeyboardSettingsPage: View {
                         SettingsDivider()
 
                         SettingsToggleRow(
-                            title: String(localized: "Spatial autocorrect"),
-                            detail: String(localized: "English, Spanish, French and Polish only"),
+                            title: String(localized: "Spatial autocorrect", bundle: InterfaceLanguage.bundle),
+                            detail: String(localized: "English, Spanish, French and Polish only", bundle: InterfaceLanguage.bundle),
                             isOn: binding(\.spatialAutocorrect)
                         )
                     }
@@ -256,7 +274,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "Swipe typing"),
+                        title: String(localized: "Swipe typing", bundle: InterfaceLanguage.bundle),
                         detail: swipeLanguages,
                         isOn: binding(\.swipeTyping)
                     )
@@ -264,7 +282,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "Suggest swear words"),
+                        title: String(localized: "Suggest swear words", bundle: InterfaceLanguage.bundle),
                         isOn: binding(\.suggestSwearWords)
                     )
 
@@ -280,14 +298,14 @@ struct KeyboardSettingsPage: View {
             SettingsCard {
                 if fullKeyboard {
                     SettingsToggleRow(
-                        title: String(localized: "Key pop-ups"),
+                        title: String(localized: "Key pop-ups", bundle: InterfaceLanguage.bundle),
                         isOn: binding(\.keyPopups)
                     )
 
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "Animate suggestions"),
+                        title: String(localized: "Animate suggestions", bundle: InterfaceLanguage.bundle),
                         isOn: binding(\.animateSuggestions)
                     )
 
@@ -295,7 +313,7 @@ struct KeyboardSettingsPage: View {
                 }
 
                 SettingsToggleRow(
-                    title: String(localized: "Haptics"),
+                    title: String(localized: "Haptics", bundle: InterfaceLanguage.bundle),
                     detail: fullAccessNeed,
                     isOn: binding(\.haptics)
                 )
@@ -304,7 +322,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     let strength = { _ = revision; return settings.hapticStrength }()
-                    SettingsAdaptiveRow(title: String(localized: "Strength")) {
+                    SettingsAdaptiveRow(title: String(localized: "Strength", bundle: InterfaceLanguage.bundle)) {
                         SettingsSegments(
                             items: KeyHapticStrength.allCases,
                             selected: strength,
@@ -325,10 +343,10 @@ struct KeyboardSettingsPage: View {
 
             SettingsCard {
                 SettingsToggleRow(
-                    title: String(localized: "Emoji key"),
+                    title: String(localized: "Emoji key", bundle: InterfaceLanguage.bundle),
                     detail: fullKeyboard
-                        ? String(localized: "Opens all emoji from the keyboard")
-                        : String(localized: "An emoji key on the dictation bar"),
+                        ? String(localized: "Opens all emoji from the keyboard", bundle: InterfaceLanguage.bundle)
+                        : String(localized: "An emoji key on the dictation bar", bundle: InterfaceLanguage.bundle),
                     isOn: binding(\.emojiKey)
                 )
 
@@ -337,8 +355,8 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     SettingsToggleRow(
-                        title: String(localized: "Emoji suggestions"),
-                        detail: String(localized: "Suggests 😭 as you type cry"),
+                        title: String(localized: "Emoji suggestions", bundle: InterfaceLanguage.bundle),
+                        detail: String(localized: "Suggests 😭 as you type cry", bundle: InterfaceLanguage.bundle),
                         isOn: binding(\.emojiSuggestions)
                     )
                 }
