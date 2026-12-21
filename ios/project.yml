@@ -59,6 +59,10 @@ targets:
             CFBundleURLName: anomaly.hex.mobile.soor-pair
             CFBundleURLSchemes:
               - soor
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: anomaly.hex.mobile.google-oauth
+            CFBundleURLSchemes:
+              - com.googleusercontent.apps.116579950487-9lqdr2aqm431c7rmltrlcg6vllcm3p8r
         # SOOR words files (docs/specs/hex-words.md): AirDrop, Files and Open in SOOR copy them
         # into Documents/Inbox, and the review sheet reads them (HexInbox).
         CFBundleDocumentTypes:

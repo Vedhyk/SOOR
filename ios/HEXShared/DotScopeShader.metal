@@ -286,9 +286,8 @@ fragment float4 dot_scope_fragment(
                 float light = saturate(0.51f + 0.42f * voice + 0.33f * power);
                 float pulse = 0.5f + 0.5f * cos(x * 7.0f - u.look.w * 4.0f);
                 float ripple = max(power * mix(0.18f, 1.0f, temple), (0.38f + 0.31f * pulse) * temple);
-                float quiet = j == rows / 2 ? 0.45f : 0.0f;
-                float recording = mix(quiet, temple * light, smoothstep(0.0f, 0.36f, voice));
-                power = max(mix(mix(power, recording, saturate(live * 5.0f)), ripple, cool), 1e-5f);
+                float recording = mix(power, temple * light, saturate(live * 5.0f));
+                power = max(mix(recording, ripple, cool), 1e-5f);
                 fresh = max(fresh, live * temple * (1.0f - cool));
             }
             float row = abs(center.y) / max(half_size.y, 1.0f);
@@ -312,8 +311,8 @@ fragment float4 dot_scope_fragment(
             float rad_px = dot_radius * px_scale;
             float soft_px = 1.0f + 2.6f * blur * backing_scale + softness * 0.72f * px_scale;
             float cov = clamp((rad_px - dist_px) / soft_px + 0.5f, 0.0f, 1.0f);
-            float halo = 0.20f * power * power
-                * exp(-max(dist_px - rad_px, 0.0f) / ((0.12f + 0.20f * blur) * pitch * px_scale))
+            float halo = 0.34f * power * power
+                * exp(-max(dist_px - rad_px, 0.0f) / ((0.26f + 0.24f * blur) * pitch * px_scale))
                 * (1.0f - cov);
 
             float dot_alpha = (alpha * cov + halo) * mask * win * shape;

@@ -30,8 +30,8 @@ final class SettingsHierarchyTests: XCTestCase {
 
     func testLiveDictationModeMapsCleanlyToExistingSettingsKeys() {
         let settings = LiveDictationSettings(defaults: defaults)
-        // Default: preview on, typing off -> .preview
-        XCTAssertEqual(LiveDictationMode.read(from: settings), .preview)
+        // Default: preview off, typing off -> .off
+        XCTAssertEqual(LiveDictationMode.read(from: settings), .off)
 
         LiveDictationMode.off.write(to: settings)
         XCTAssertFalse(settings.showsPreview)

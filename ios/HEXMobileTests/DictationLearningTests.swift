@@ -813,10 +813,12 @@ final class LiveDictationTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         let settings = LiveDictationSettings(defaults: defaults)
-        XCTAssertTrue(settings.showsPreview)
+        XCTAssertFalse(settings.showsPreview)
         XCTAssertFalse(settings.typesIntoField)
-        settings.showsPreview = false
         XCTAssertFalse(settings.wantsLiveWords)
+        settings.showsPreview = true
+        XCTAssertTrue(LiveDictationSettings(defaults: defaults).wantsLiveWords)
+        settings.showsPreview = false
         settings.typesIntoField = true
         XCTAssertTrue(LiveDictationSettings(defaults: defaults).wantsLiveWords)
         defaults.removePersistentDomain(forName: suite)

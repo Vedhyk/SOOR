@@ -25,6 +25,10 @@ struct SoorLoginView: View {
     @State private var errorMessage: String?
     @State private var showConnection = false
     @State private var showQRScanner = false
+    @AppStorage("soor.agyRelay.appEnabled", store: KeyboardBridge.sharedDefaults)
+    private var appEnabled = false
+    @AppStorage("soor.agyRelay.keyboardEnabled", store: KeyboardBridge.sharedDefaults)
+    private var keyboardEnabled = false
     @Environment(\.webAuthenticationSession) private var browser
     private var googleClientID: String {
         let configured = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String ?? ""
@@ -252,6 +256,11 @@ struct SoorLoginView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(HexTheme.dangerSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+            Divider()
+                .overlay(HexTheme.borderWeak)
+
+            relayRoutingControls
         }
         .padding(16)
         .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
@@ -322,6 +331,11 @@ struct SoorLoginView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(HexTheme.dangerSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+            Divider()
+                .overlay(HexTheme.borderWeak)
+
+            relayRoutingControls
         }
         .padding(16)
         .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
@@ -329,6 +343,70 @@ struct SoorLoginView: View {
             RoundedRectangle(cornerRadius: HexTheme.cardRadius)
                 .stroke(HexTheme.angkorGold.opacity(0.25), lineWidth: 1)
         )
+    }
+
+    private var relayRoutingControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(relayStatusSubtitle)
+                    .font(.soor(.footnote, size: 13))
+                    .foregroundStyle(HexTheme.textMuted)
+                Spacer()
+                relayStatusPill
+            }
+
+            Toggle("Send app recordings to my paired desktop", isOn: $appEnabled)
+                .font(.soor(.subheadline, size: 14))
+                .foregroundStyle(HexTheme.textBase)
+                .tint(HexTheme.angkorGold)
+                .disabled(!bridge.isPaired || bridge.selectedEngine != .agyCli)
+
+            Toggle("Send keyboard recordings to my paired desktop", isOn: $keyboardEnabled)
+                .font(.soor(.subheadline, size: 14))
+                .foregroundStyle(HexTheme.textBase)
+                .tint(HexTheme.angkorGold)
+                .disabled(!bridge.isPaired || bridge.selectedEngine != .agyCli)
+
+            Text("Enabled recordings travel through the SOOR relay after you stop. Keyboard dictation also requires Full Access. Leave both off for on-device speech.")
+                .font(.soor(.footnote, size: 12))
+                .foregroundStyle(HexTheme.textMuted)
+        }
+    }
+
+    private var relayStatusSubtitle: String {
+        switch bridge.status {
+        case .ready, .recording, .finishing: String(localized: "Desktop connected", bundle: InterfaceLanguage.bundle)
+        case .desktopOffline: String(localized: "Desktop offline", bundle: InterfaceLanguage.bundle)
+        case .signInRequired: String(localized: "Pair to connect your computer", bundle: InterfaceLanguage.bundle)
+        }
+    }
+
+    private var relayStatusPill: some View {
+        let color: Color = {
+            switch bridge.status {
+            case .ready, .recording, .finishing: HexTheme.success
+            case .desktopOffline: HexTheme.textMuted
+            case .signInRequired: HexTheme.angkorGold
+            }
+        }()
+        let label: String = {
+            switch bridge.status {
+            case .ready: String(localized: "Ready", bundle: InterfaceLanguage.bundle)
+            case .recording: String(localized: "Listening", bundle: InterfaceLanguage.bundle)
+            case .finishing: String(localized: "Finishing", bundle: InterfaceLanguage.bundle)
+            case .desktopOffline: String(localized: "Offline", bundle: InterfaceLanguage.bundle)
+            case .signInRequired: String(localized: "Pair", bundle: InterfaceLanguage.bundle)
+            }
+        }()
+        return HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(color)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(color.opacity(0.14), in: Capsule())
     }
 
     private func pastePairingLink() {

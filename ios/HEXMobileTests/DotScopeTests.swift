@@ -59,6 +59,13 @@ final class DotScopeTests: XCTestCase {
 
         let warmPalette = DotScopePalette.dark(pose: recordingPose)
         XCTAssertGreaterThan(warmPalette.base.x, warmPalette.base.z)
+        XCTAssertEqual(warmPalette.base.x, 0.898, accuracy: 0.005)
+        XCTAssertEqual(warmPalette.base.y, 0.663, accuracy: 0.005)
+        XCTAssertEqual(warmPalette.base.z, 0.231, accuracy: 0.005)
+        XCTAssertEqual(warmPalette.core.x, 1.00, accuracy: 0.005)
+        XCTAssertEqual(warmPalette.core.y, 0.82, accuracy: 0.005)
+        XCTAssertEqual(warmPalette.core.z, 0.40, accuracy: 0.005)
+        XCTAssertEqual(DotScopeTuning.bar().saturation, 1.0, accuracy: 0.001)
 
         for _ in 0..<45 {
             sim.advance(

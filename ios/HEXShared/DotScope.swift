@@ -212,7 +212,7 @@ nonisolated struct DotScopeTuning: Equatable, Sendable {
         t.phosphor = 0.42
         t.transition = 0.30
         t.bounce = 0.15
-        t.saturation = 0
+        t.saturation = 1.0
         return t
     }
 
@@ -277,14 +277,15 @@ nonisolated struct DotScopePalette: Equatable, Sendable {
         palette(isDark: false, pose: pose, saturation: saturation)
     }
 
-    /// Matches OpenCode iOS `pearlPalette(dark:)` (`DotScopeView.swift:363-372`).
+    /// Angkor Gold while recording (matching macOS `src/rune_hud.rs`), cooling to agent blue
+    /// while processing, and coral on failure.
     static func palette(isDark: Bool, pose: DotScopePose, saturation: Float = 1.0) -> DotScopePalette {
         let you = isDark
-            ? SIMD3<Float>(0.86, 0.83, 0.77)
-            : SIMD3<Float>(0.62, 0.53, 0.40)
+            ? SIMD3<Float>(0.898, 0.663, 0.231)
+            : SIMD3<Float>(0.76, 0.54, 0.14)
         let youCore = isDark
-            ? SIMD3<Float>(0.98, 0.96, 0.92)
-            : SIMD3<Float>(0.47, 0.38, 0.26)
+            ? SIMD3<Float>(1.00, 0.82, 0.40)
+            : SIMD3<Float>(0.92, 0.70, 0.24)
         let agent = isDark
             ? SIMD3<Float>(0.70, 0.75, 0.84)
             : SIMD3<Float>(0.40, 0.47, 0.58)
@@ -328,30 +329,36 @@ nonisolated struct DotScopePalette: Equatable, Sendable {
         )
     }
 
-    /// The keyboard strip's dots: graphite on light, and on dark the desktop HUD's warm pearl
-    /// (`dot_scope::palette` in `scope.rs`). The strip draws no plate.
+    /// The keyboard strip's dots: Angkor Gold matching macOS (`src/rune_hud.rs`), cooling to agent blue
+    /// while processing, and coral on failure. The strip draws no plate.
     static func strip(isDark: Bool, pose: DotScopePose, saturation: Float = 1.0) -> DotScopePalette {
         func mix3(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> { a + (b - a) * t }
-        let clear = SIMD4<Float>(0, 0, 0, 0)
-        guard isDark else {
-            let coral = SIMD3<Float>(0.82, 0.22, 0.18)
-            return DotScopePalette(
-                base: mix3(SIMD3<Float>(0.20, 0.20, 0.23), coral, pose.fail),
-                core: mix3(SIMD3<Float>(0.07, 0.07, 0.09), coral, pose.fail),
-                plate: clear, rim: clear, shadow: clear
-            )
-        }
         func sat(_ c: SIMD3<Float>) -> SIMD3<Float> {
             let l = SIMD3<Float>(repeating: 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z)
             return pointwiseMin(pointwiseMax(l + (c - l) * saturation, SIMD3<Float>(repeating: 0)), SIMD3<Float>(repeating: 1))
         }
-        let you = SIMD3<Float>(0.86, 0.83, 0.77)
-        let youCore = SIMD3<Float>(0.98, 0.96, 0.92)
-        let agent = SIMD3<Float>(0.70, 0.78, 0.90)
-        let agentCore = SIMD3<Float>(0.92, 0.95, 1.0)
+        let clear = SIMD4<Float>(0, 0, 0, 0)
+        let you = isDark
+            ? SIMD3<Float>(0.898, 0.663, 0.231)
+            : SIMD3<Float>(0.76, 0.54, 0.14)
+        let youCore = isDark
+            ? SIMD3<Float>(1.00, 0.82, 0.40)
+            : SIMD3<Float>(0.92, 0.70, 0.24)
+        let agent = isDark
+            ? SIMD3<Float>(0.70, 0.78, 0.90)
+            : SIMD3<Float>(0.40, 0.47, 0.58)
+        let agentCore = isDark
+            ? SIMD3<Float>(0.92, 0.95, 1.0)
+            : SIMD3<Float>(0.24, 0.31, 0.43)
+        let coral = isDark
+            ? SIMD3<Float>(1.0, 0.38, 0.31)
+            : SIMD3<Float>(0.82, 0.22, 0.18)
+        let coralCore = isDark
+            ? SIMD3<Float>(1.0, 0.66, 0.6)
+            : SIMD3<Float>(0.64, 0.14, 0.12)
         return DotScopePalette(
-            base: sat(mix3(mix3(you, agent, pose.cool), SIMD3<Float>(1.0, 0.38, 0.31), pose.fail)),
-            core: sat(mix3(mix3(youCore, agentCore, pose.cool), SIMD3<Float>(1.0, 0.66, 0.6), pose.fail)),
+            base: sat(mix3(mix3(you, agent, pose.cool), coral, pose.fail)),
+            core: sat(mix3(mix3(youCore, agentCore, pose.cool), coralCore, pose.fail)),
             plate: clear, rim: clear, shadow: clear
         )
     }
