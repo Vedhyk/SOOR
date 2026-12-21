@@ -12,14 +12,30 @@ import {
   parseRelayRole,
   verifyRoomToken,
 } from "./src/agy-relay-protocol";
+import {
+  createRateLimiter,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_TRANSCRIBE_RATE_MAX,
+  isAuthorizedInvite,
+  parseTranscribeRequest,
+  transcribeWithGemini,
+  transcribeWithWorkersAI,
+  WORKERS_AI_WHISPER_MODEL,
+  type WorkersAIBinding,
+} from "./src/agy-relay-transcribe";
 
 export { AgyRelayRoom };
 
 interface Env {
   AGY_RELAY: DurableObjectNamespace;
+  AI?: WorkersAIBinding;
   AGY_RELAY_SECRET?: string;
   GOOGLE_CLIENT_IDS?: string;
   GOOGLE_IOS_CLIENT_ID?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  TRANSCRIBE_INVITE_CODES?: string;
+  TRANSCRIBE_RATE_MAX?: string;
 }
 
 const PAIR_HEADERS: Record<string, string> = {
@@ -28,7 +44,7 @@ const PAIR_HEADERS: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Invite-Code",
 };
 
 function pairJson(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
@@ -79,6 +95,10 @@ function allowPairRequest(request: Request): boolean {
   }
   return true;
 }
+
+const allowTranscribeRequest = createRateLimiter({
+  maxRequests: DEFAULT_TRANSCRIBE_RATE_MAX,
+});
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -162,6 +182,109 @@ export default {
         pairLink: buildPairingDeepLink(relayBaseWss, credentials.account, credentials.token),
         desktopUrl: buildRelayUrl(url, credentials.account, "desktop", credentials.token),
         mobileUrl: buildRelayUrl(url, credentials.account, "mobile", credentials.token),
+      });
+    }
+
+    if (url.pathname === "/v1/transcribe") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: PAIR_HEADERS });
+      }
+      if (request.method !== "POST") {
+        return pairJson(
+          { ok: false, error: "Method not allowed" },
+          405,
+          { Allow: "POST, OPTIONS" },
+        );
+      }
+      const hasGemini = Boolean(env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim().length > 0);
+      const hasWorkersAI = Boolean(env.AI);
+      if (!hasGemini && !hasWorkersAI) {
+        return pairJson(
+          { ok: false, error: "Transcription is not configured" },
+          503,
+        );
+      }
+      if (!isAuthorizedInvite(request, env.TRANSCRIBE_INVITE_CODES)) {
+        return pairJson(
+          { ok: false, error: "Invalid or missing invite code" },
+          401,
+        );
+      }
+      const ip = request.headers.get("CF-Connecting-IP") ?? "local";
+      const customMax = env.TRANSCRIBE_RATE_MAX ? Number(env.TRANSCRIBE_RATE_MAX) : undefined;
+      if (!allowTranscribeRequest(ip, Date.now(), customMax)) {
+        return pairJson(
+          { ok: false, error: "Too many transcription requests" },
+          429,
+          { "Retry-After": "60" },
+        );
+      }
+      const parsed = parseTranscribeRequest(await request.text());
+      if (!parsed.ok) {
+        return pairJson({ ok: false, error: parsed.error }, parsed.status);
+      }
+      const requestedProvider =
+        url.searchParams.get("provider")?.toLowerCase() || parsed.value.provider || "auto";
+
+      const runWorkersAI = async () =>
+        env.AI ? transcribeWithWorkersAI(parsed.value, env.AI, WORKERS_AI_WHISPER_MODEL) : null;
+      const runGemini = async () =>
+        hasGemini
+          ? transcribeWithGemini(
+              parsed.value,
+              env.GEMINI_API_KEY!.trim(),
+              env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+            )
+          : null;
+
+      let result = null;
+      let engine = "gemini-flash";
+
+      if (requestedProvider === "workers-ai" || requestedProvider === "whisper") {
+        engine = "workers-ai-whisper";
+        result = await runWorkersAI();
+        if (!result) {
+          return pairJson({ ok: false, error: "Workers AI binding is not configured" }, 503);
+        }
+      } else if (requestedProvider === "gemini") {
+        engine = "gemini-flash";
+        result = await runGemini();
+        if (!result) {
+          return pairJson({ ok: false, error: "GEMINI_API_KEY is not configured" }, 503);
+        }
+      } else {
+        // Default cascade: Gemini Flash-Lite -> Gemini 3.8 Flash (best Khmer+EN accuracy).
+        // Workers AI whisper-large-v3-turbo produced garbled Khmer in real benchmark, so only fall back on English.
+        if (hasGemini) {
+          result = await runGemini();
+          engine = "gemini-flash";
+        }
+        if ((!result || !result.ok) && hasWorkersAI && parsed.value.lang === "en") {
+          const fallback = await runWorkersAI();
+          if (fallback && fallback.ok) {
+            result = fallback;
+            engine = "workers-ai-whisper";
+          } else if (!result) {
+            result = fallback;
+            engine = "workers-ai-whisper";
+          }
+        }
+      }
+
+      if (!result || !result.ok) {
+        const status = result?.status ?? 503;
+        return pairJson(
+          { ok: false, error: result?.error ?? "Transcription unavailable" },
+          status,
+          status === 429 ? { "Retry-After": "60" } : undefined,
+        );
+      }
+      return pairJson({
+        ok: true,
+        text: result.text,
+        engine,
+        model: result.model,
+        lang: parsed.value.lang,
       });
     }
 

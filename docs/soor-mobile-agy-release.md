@@ -65,6 +65,24 @@ curl -sS https://soor-agy-relay.<your-subdomain>.workers.dev/health
 
    Keep this running (or supervise it as a LaunchAgent / login item) whenever you want mobile dictation routed through your desktop.
 
+### Option 2B: PC-Free Standalone Cloud Node (Oracle Cloud Always Free ARM64, \$0/mo)
+
+To use SOOR dictation and `agy` on your phone 24/7 with **zero dependency on your Mac/PC**, deploy the headless node to an Oracle Cloud Always Free ARM64 VM (`ap-singapore-1`) using [deploy/oracle-arm/README.md](../deploy/oracle-arm/README.md):
+
+```sh
+# 1. Install and sign in directly using your phone browser
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+agy login --no-browser
+
+# 2. One-command setup: SOOR 24/7 bridge + optional official Remote Control PWA
+RELAY_URL="wss://soor-agy-relay.<your-subdomain>.workers.dev/v1/relay?account=<ACCOUNT>&role=desktop&token=<TOKEN>" \
+ENABLE_REMOTE_CONTROL=1 \
+  sudo -E bash deploy/oracle-arm/setup.sh
+```
+
+> `agy` persists auth, settings, logs, and state under `~/.gemini/antigravity-cli/` (not `~/.config/agy`). `deploy/oracle-arm/soor-agy-bridge.service` grants write access to `/home/ubuntu/.gemini`, and `scripts/soor-agy-mic-bridge.mjs` backs off `30s` on exit code `3` (`signin_required` / missing binary) to prevent restart loops.
+
 ## Step 3: Pair iOS & Android with One `POST /v1/pair` Response
 
 Generate a fresh room ID and derived token (never returns `AGY_RELAY_SECRET`):
@@ -126,9 +144,10 @@ Run all checks on a real phone over **4G/5G** (Wi-Fi off):
 | **macOS** | Ready | `ANTIGRAVITY_MIC` TCP (`127.0.0.1:24713`) + `SoorDraft` | `km.freq.tsv` (17,910 words, MIT) | Primary reference desktop; bridge uses jittered exponential backoff (1s → 30s cap). PC must stay online for AGY CLI mode. |
 | **Windows** | Needs Device/CI Test | `ANTIGRAVITY_MIC` TCP (`$env:ANTIGRAVITY_MIC="127.0.0.1:24713"; agy`) | `km.freq.tsv` (17,910 words, MIT) | Omit `--soor-draft` when running the Node bridge; verify PowerShell launch hint and firewall prompt on real Windows machines. |
 | **Linux** | Needs Device/CI Test | `ANTIGRAVITY_MIC` TCP (`ANTIGRAVITY_MIC=127.0.0.1:24713 agy`) | `km.freq.tsv` (17,910 words, MIT) | Omit `--soor-draft` when running the Node bridge; verify Node 22+ and `agy` CLI connectivity across target distros. |
-| **iPhone** | Needs Device/CI Test | WSS `/v1/relay?role=mobile` → desktop `ANTIGRAVITY_MIC` | `km.freq.tsv` (17,910 words, MIT) | Validate on 4G/5G over cellular; falls back to local on-device model when PC is offline. `/v1/pair` is rate-limited to `20 req/min/IP`. |
-| **iPad** | Needs Device/CI Test | WSS `/v1/relay?role=mobile` → desktop `ANTIGRAVITY_MIC` | `km.freq.tsv` (17,910 words, MIT) | Same iOS `AgyRelayClient` build as iPhone; confirm split-view/floating keyboard layout and offline local fallback on hardware. |
-| **Android** | Known Limitation | WSS `/v1/relay?role=mobile` → desktop `ANTIGRAVITY_MIC` | `km.freq.tsv` (17,910 words, MIT) | PC must be online for AGY CLI mode; local fallback model covers offline/PC-free use. Verify `AgyRelaySettings` pairing and reconnect on diverse OEM Android builds. |
+| **Oracle ARM64 (PC-Free)** | Ready (Pending VM Deploy) | `ANTIGRAVITY_MIC` TCP + headless `soor-agy-pty.py` + `agy remote-control` | `km.freq.tsv` (17,910 words, MIT) | 24/7 standalone **\$0/mo** node (`deploy/oracle-arm/setup.sh`); requires writable `~/.gemini`. Works on iPhone & Android even when Mac/PC is off. |
+| **iPhone** | Needs Device/CI Test | WSS `/v1/relay?role=mobile` → desktop or Oracle ARM64 `ANTIGRAVITY_MIC` | `km.freq.tsv` (17,910 words, MIT) | Validate on 4G/5G over cellular; falls back to local on-device model when node is offline. `/v1/pair` is rate-limited to `20 req/min/IP`. |
+| **iPad** | Needs Device/CI Test | WSS `/v1/relay?role=mobile` → desktop or Oracle ARM64 `ANTIGRAVITY_MIC` | `km.freq.tsv` (17,910 words, MIT) | Same iOS `AgyRelayClient` build as iPhone; confirm split-view/floating keyboard layout and offline local fallback on hardware. |
+| **Android** | Known Limitation | WSS `/v1/relay?role=mobile` → desktop or Oracle ARM64 `ANTIGRAVITY_MIC` | `km.freq.tsv` (17,910 words, MIT) | Uses Oracle ARM64 node or desktop for AGY CLI mode; local fallback model covers offline use. Verify `AgyRelaySettings` pairing and reconnect on diverse OEM Android builds. |
 
 ## Before Inviting 50 Testers
 

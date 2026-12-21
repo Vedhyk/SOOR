@@ -7,13 +7,16 @@
  * microphone drivers, zero CoreAudio HAL installs, works on macOS/Windows/Linux.
  *
  * Usage:
- *   node scripts/soor-agy-mic-bridge.mjs --relay wss://<worker>/v1/relay?role=desktop&account=<id>&token=<tok> [--port 24713]
+ *   node scripts/soor-agy-mic-bridge.mjs --relay wss://<worker>/v1/relay?role=desktop&account=<id>&token=<tok> [--port 24713] [--headless-agy] [--agy-bin /path/to/agy]
  *   node scripts/soor-agy-mic-bridge.mjs --selftest
  */
 import { spawn } from "node:child_process";
 import net from "node:net";
+import path from "node:path";
 import readline from "node:readline";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 const SAMPLE_RATE = 16_000;
 const BYTES_PER_SAMPLE = 2; // s16le mono
@@ -21,6 +24,8 @@ const BYTES_PER_SEC = SAMPLE_RATE * BYTES_PER_SAMPLE; // 32,000 B/s
 const MAX_BUFFER_BYTES = BYTES_PER_SEC * 4; // cap at 4s to prevent unbounded growth
 const RECONNECT_BASE_MS = 1_000;
 const RECONNECT_MAX_MS = 30_000;
+const DRAFT_RESTART_MS = 1_500;
+const DRAFT_SIGNIN_RETRY_MS = 30_000;
 
 /**
  * Exponential backoff with jitter (1s -> 2s -> 4s -> ... -> 30s cap) so
@@ -33,13 +38,25 @@ export function nextReconnectDelayMs(attempt, random = Math.random) {
 }
 
 function parseArgs(argv) {
-  const opts = { port: 24713, host: "127.0.0.1", relay: null, soorDraft: null, selftest: false };
+  const opts = {
+    port: 24713,
+    host: "127.0.0.1",
+    relay: null,
+    soorDraft: null,
+    headlessAgy: false,
+    agyBin: null,
+    pythonBin: process.env.PYTHON || "python3",
+    selftest: false,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--selftest") opts.selftest = true;
+    else if (arg === "--headless-agy") opts.headlessAgy = true;
     else if (arg === "--port" && argv[i + 1]) opts.port = Number(argv[++i]);
     else if (arg === "--relay" && argv[i + 1]) opts.relay = argv[++i];
     else if (arg === "--soor-draft" && argv[i + 1]) opts.soorDraft = argv[++i];
+    else if (arg === "--agy-bin" && argv[i + 1]) opts.agyBin = argv[++i];
+    else if (arg === "--python" && argv[i + 1]) opts.pythonBin = argv[++i];
   }
   return opts;
 }
@@ -158,19 +175,70 @@ async function runSelftest() {
     return { attempt, low, high };
   });
 
+  // Verify headless PTY driver handles 2 consecutive warm turns end-to-end.
+  const ptyScript = path.join(SCRIPT_DIR, "soor-agy-pty.py");
+  const ptyTurns = await new Promise((resolve, reject) => {
+    const child = spawn("python3", [ptyScript, "--mock"], {
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    const rl = readline.createInterface({ input: child.stdout });
+    const events = [];
+    let turn = 0;
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      reject(new Error(`Headless PTY selftest timed out. Events: ${JSON.stringify(events)}`));
+    }, 10_000);
+
+    rl.on("line", (line) => {
+      events.push(line);
+      if (line === "ready") {
+        turn += 1;
+        if (turn <= 2) {
+          child.stdin.write("start\n");
+        } else {
+          child.stdin.write("cancel\n");
+        }
+      } else if (line === "recording") {
+        setTimeout(() => child.stdin.write("stop\n"), 50);
+      }
+    });
+
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      rl.close();
+      if (code !== 0) {
+        reject(new Error(`Headless PTY selftest exited with code=${code}. Events: ${JSON.stringify(events)}`));
+        return;
+      }
+      resolve(events);
+    });
+  });
+
+  const finals = ptyTurns
+    .filter((l) => l.startsWith('"'))
+    .map((l) => JSON.parse(l));
+  if (finals.length !== 2 || finals[0] !== "ខ្មែរ SOOR ស្ត្រី" || finals[1] !== "Hello SOOR ២") {
+    throw new Error(`Unexpected headless PTY finals: ${JSON.stringify(finals)}`);
+  }
+
   console.log(
     JSON.stringify({
       ok: true,
-      selftest: "antigravity-mic-tcp",
+      selftest: "antigravity-mic-tcp+headless-pty",
       port: boundPort,
       bytesVerified: received.length,
       expectedBytesPerSec: BYTES_PER_SEC,
       backoffSamples,
+      headlessPtyFinals: finals,
     }),
   );
 }
 
-async function runBridge({ host, port, relay, soorDraft }) {
+async function runBridge({ host, port, relay, soorDraft, headlessAgy, agyBin, pythonBin }) {
   if (!relay) {
     console.error("Missing --relay wss://<worker>/v1/relay?role=desktop&account=<id>&token=<tok>");
     process.exit(1);
@@ -180,11 +248,14 @@ async function runBridge({ host, port, relay, soorDraft }) {
     process.exit(1);
   }
 
+  const draftEnabled = Boolean(soorDraft || headlessAgy);
   const mic = createMicServer({ host, port });
   const boundPort = await mic.listen();
   const micAddr = `${host}:${boundPort}`;
   console.log(`ANTIGRAVITY_MIC=${micAddr} listening (32 kB/s s16le mono PCM)`);
-  if (!soorDraft) {
+  if (headlessAgy) {
+    console.log("Mode: --headless-agy (warm PTY driver via scripts/soor-agy-pty.py)");
+  } else if (!soorDraft) {
     console.log("Launch agy CLI against this mic bridge:");
     console.log(`  bash/zsh:   ANTIGRAVITY_MIC=${micAddr} agy`);
     console.log(`  PowerShell: $env:ANTIGRAVITY_MIC="${micAddr}"; agy`);
@@ -196,6 +267,7 @@ async function runBridge({ host, port, relay, soorDraft }) {
   let pendingStart = false;
   let reconnectAttempt = 0;
   let reconnectTimer = null;
+  let draftRestartTimer = null;
   let shuttingDown = false;
 
   const sendRelay = (payload) => {
@@ -218,9 +290,19 @@ async function runBridge({ host, port, relay, soorDraft }) {
   };
 
   const launchDraft = () => {
-    if (!soorDraft || draftChild) return;
+    if (!draftEnabled || draftChild || shuttingDown) return;
     draftReady = false;
-    const child = spawn(soorDraft, ["--widget"], {
+    let cmd;
+    let args;
+    if (soorDraft) {
+      cmd = soorDraft;
+      args = ["--widget"];
+    } else {
+      cmd = pythonBin;
+      args = [path.join(SCRIPT_DIR, "soor-agy-pty.py")];
+      if (agyBin) args.push("--agy-bin", agyBin);
+    }
+    const child = spawn(cmd, args, {
       stdio: ["pipe", "pipe", "inherit"],
       env: { ...process.env, ANTIGRAVITY_MIC: micAddr },
     });
@@ -256,14 +338,23 @@ async function runBridge({ host, port, relay, soorDraft }) {
       }
     });
 
-    child.on("exit", () => {
+    child.on("exit", (code) => {
       rl.close();
       if (draftChild === child) {
         draftChild = null;
         draftReady = false;
       }
-      // Keep a warm `SoorDraft` waiting if configured.
-      if (soorDraft) setTimeout(launchDraft, 1500);
+      if (!draftEnabled || shuttingDown) return;
+      // Avoid a 1.5s hot restart loop when `agy` is missing or needs sign-in (exit code 3).
+      const delayMs = code === 3 ? DRAFT_SIGNIN_RETRY_MS : DRAFT_RESTART_MS;
+      if (code === 3) {
+        console.log(`AGY driver needs sign-in or binary (code=3); backing off ${(delayMs / 1000).toFixed(0)}s`);
+      }
+      if (draftRestartTimer) clearTimeout(draftRestartTimer);
+      draftRestartTimer = setTimeout(() => {
+        draftRestartTimer = null;
+        launchDraft();
+      }, delayMs);
     });
   };
 
@@ -279,7 +370,7 @@ async function runBridge({ host, port, relay, soorDraft }) {
       }
       console.log("Connected to SOOR AGY relay");
       sendRelay({ type: "status", status: "ready", engine: "agy-cli" });
-      if (soorDraft) launchDraft();
+      if (draftEnabled) launchDraft();
     });
 
     ws.addEventListener("message", (event) => {
@@ -293,8 +384,9 @@ async function runBridge({ host, port, relay, soorDraft }) {
         if (msg.type === "start") {
           mic.clearBuffer();
           console.log(`Dictation start (lang=${msg.lang || "km"}) -> ${micAddr}`);
-          if (soorDraft) {
+          if (draftEnabled) {
             if (draftChild && draftReady && draftChild.stdin.writable) {
+              draftReady = false;
               draftChild.stdin.write("start\n");
             } else {
               pendingStart = true;
@@ -311,7 +403,7 @@ async function runBridge({ host, port, relay, soorDraft }) {
         } else if (msg.type === "cancel") {
           console.log("Dictation cancel");
           mic.clearBuffer();
-          if (soorDraft) stopDraft();
+          if (draftEnabled) stopDraft();
         }
         return;
       }
@@ -338,6 +430,10 @@ async function runBridge({ host, port, relay, soorDraft }) {
     if (reconnectTimer) {
       clearTimeout(reconnectTimer);
       reconnectTimer = null;
+    }
+    if (draftRestartTimer) {
+      clearTimeout(draftRestartTimer);
+      draftRestartTimer = null;
     }
     stopDraft();
     if (ws && ws.readyState === WebSocket.OPEN) ws.close(1000, "shutdown");

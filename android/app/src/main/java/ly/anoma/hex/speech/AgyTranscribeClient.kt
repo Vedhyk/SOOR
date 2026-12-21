@@ -1,0 +1,156 @@
+package ly.anoma.hex.speech
+
+import android.util.Base64
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Result returned by `POST /v1/transcribe` on the SOOR Cloudflare Worker. */
+internal data class AgyTranscribeResult(
+    val text: String,
+    val engine: String,
+    val model: String,
+    val lang: String
+)
+
+internal sealed interface AgyTranscribeOutcome {
+    data class Success(val result: AgyTranscribeResult) : AgyTranscribeOutcome
+    data object RateLimited : AgyTranscribeOutcome
+    data class Failure(val statusCode: Int, val message: String) : AgyTranscribeOutcome
+}
+
+/**
+ * Zero-dependency client for SOOR's PC-free cloud transcription endpoint
+ * (`POST https://soor-agy-relay.soor-kh.workers.dev/v1/transcribe`).
+ */
+internal object AgyTranscribeClient {
+    const val DEFAULT_SAMPLE_RATE_HZ = 16_000
+    private const val CONNECT_TIMEOUT_MS = 10_000
+    private const val READ_TIMEOUT_MS = 30_000
+
+    /** Wraps 16 kHz mono [ShortArray] PCM samples into a minimal valid WAV container. */
+    fun pcmToWav(
+        samples: ShortArray,
+        count: Int = samples.size,
+        sampleRateHz: Int = DEFAULT_SAMPLE_RATE_HZ
+    ): ByteArray {
+        val safeCount = count.coerceIn(0, samples.size)
+        val dataSize = safeCount * 2
+        val byteRate = sampleRateHz * 2
+        val out = ByteArrayOutputStream(44 + dataSize)
+
+        fun writeAscii(s: String) = out.write(s.toByteArray(Charsets.US_ASCII))
+        fun writeU16(v: Int) {
+            out.write(v and 0xFF)
+            out.write((v ushr 8) and 0xFF)
+        }
+        fun writeU32(v: Int) {
+            out.write(v and 0xFF)
+            out.write((v ushr 8) and 0xFF)
+            out.write((v ushr 16) and 0xFF)
+            out.write((v ushr 24) and 0xFF)
+        }
+
+        writeAscii("RIFF")
+        writeU32(36 + dataSize)
+        writeAscii("WAVE")
+        writeAscii("fmt ")
+        writeU32(16)
+        writeU16(1) // PCM
+        writeU16(1) // mono
+        writeU32(sampleRateHz)
+        writeU32(byteRate)
+        writeU16(2) // block align
+        writeU16(16) // bits per sample
+        writeAscii("data")
+        writeU32(dataSize)
+        for (i in 0 until safeCount) {
+            writeU16(samples[i].toInt())
+        }
+        return out.toByteArray()
+    }
+
+    fun transcribePcm(
+        samples: ShortArray,
+        count: Int = samples.size,
+        sampleRateHz: Int = DEFAULT_SAMPLE_RATE_HZ,
+        lang: String = "km-en",
+        baseHttpsUrl: String = AgyRelaySettings.DEFAULT_RELAY_HTTPS_URL,
+        inviteCode: String? = null
+    ): AgyTranscribeOutcome {
+        if (count <= 0 || samples.isEmpty()) {
+            return AgyTranscribeOutcome.Failure(400, "No audio recorded")
+        }
+        val wav = pcmToWav(samples, count, sampleRateHz)
+        return transcribeAudio(
+            audioBytes = wav,
+            mimeType = "audio/wav",
+            lang = lang,
+            baseHttpsUrl = baseHttpsUrl,
+            inviteCode = inviteCode
+        )
+    }
+
+    fun transcribeAudio(
+        audioBytes: ByteArray,
+        mimeType: String = "audio/wav",
+        lang: String = "km-en",
+        baseHttpsUrl: String = AgyRelaySettings.DEFAULT_RELAY_HTTPS_URL,
+        inviteCode: String? = null
+    ): AgyTranscribeOutcome {
+        if (audioBytes.isEmpty()) {
+            return AgyTranscribeOutcome.Failure(400, "No audio recorded")
+        }
+        val endpoint = "${baseHttpsUrl.trim().trimEnd('/')}/v1/transcribe"
+        val conn = runCatching {
+            (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                val cleanCode = inviteCode?.trim().orEmpty()
+                if (cleanCode.isNotEmpty()) {
+                    setRequestProperty("X-Invite-Code", cleanCode)
+                }
+            }
+        }.getOrElse {
+            return AgyTranscribeOutcome.Failure(0, it.message ?: "Invalid endpoint URL")
+        }
+
+        return try {
+            val payload = JSONObject().apply {
+                put("audioBase64", Base64.encodeToString(audioBytes, Base64.NO_WRAP))
+                put("mimeType", mimeType)
+                put("lang", lang)
+            }.toString()
+            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+
+            val status = conn.responseCode
+            val stream = if (status in 200..299) conn.inputStream else conn.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status == 429) {
+                return AgyTranscribeOutcome.RateLimited
+            }
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            if (status == 200 && json?.optBoolean("ok", false) == true) {
+                AgyTranscribeOutcome.Success(
+                    AgyTranscribeResult(
+                        text = json.optString("text", ""),
+                        engine = json.optString("engine", "gemini-flash"),
+                        model = json.optString("model", ""),
+                        lang = json.optString("lang", lang)
+                    )
+                )
+            } else {
+                val message = json?.optString("error", "HTTP $status").orEmpty().ifBlank { "HTTP $status" }
+                AgyTranscribeOutcome.Failure(status, message)
+            }
+        } catch (err: Exception) {
+            AgyTranscribeOutcome.Failure(0, err.message ?: "Network error")
+        } finally {
+            conn.disconnect()
+        }
+    }
+}

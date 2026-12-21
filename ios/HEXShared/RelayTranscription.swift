@@ -27,17 +27,42 @@ nonisolated enum RelayTranscription {
         socket.maximumMessageSize = 65536
         socket.resume()
         defer { socket.cancel(with: .goingAway, reason: nil); session.invalidateAndCancel() }
-        return try await withTaskCancellationHandler {
+        let relayResult: String? = await withTaskCancellationHandler {
             do {
                 return try await exchange(file, language: language, isAuthorized: {
                     AgyRelaySettings().recordingURL(keyboard: keyboard, fullAccess: true) == url
                 }, send: { try await socket.send($0) }, receive: { try await response(socket, timeout: $0) })
             } catch {
-                try Task.checkCancellation()
-                throw RelayFailure.unavailable
+                return nil
             }
         } onCancel: {
             socket.cancel(with: .goingAway, reason: nil)
+        }
+        try Task.checkCancellation()
+        if let relayResult { return relayResult }
+
+        // PC-free cloud fallback: POST /v1/transcribe (Gemini 3.5 Flash-Lite -> 3.8 Flash).
+        let baseHttps: String
+        if let host = url.host, !host.isEmpty {
+            let scheme = url.scheme == "ws" ? "http" : "https"
+            let portPart = url.port.map { ":\($0)" } ?? ""
+            baseHttps = "\(scheme)://\(host)\(portPart)"
+        } else {
+            baseHttps = AgyRelaySettings.defaultRelayHttpsURL
+        }
+        do {
+            let wavData = try Data(contentsOf: file)
+            let cloud = try await AgyTranscribeClient.transcribeAudio(
+                wavData,
+                mimeType: "audio/wav",
+                lang: language,
+                baseHttpsURL: baseHttps
+            )
+            try Task.checkCancellation()
+            return cloud.text
+        } catch {
+            try Task.checkCancellation()
+            throw RelayFailure.unavailable
         }
     }
 

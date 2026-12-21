@@ -8,7 +8,27 @@ import java.util.concurrent.TimeUnit
  * keeps final text ordered and applies the same field checks as local results. */
 internal fun keyboardRelay(context: Context, pcm: ShortArray, language: String, cancelled: () -> Boolean): String? {
     val settings = AgyRelaySettings(context)
-    if (!settings.isPaired() || settings.selectedEngine != DictationEngine.AgyCli) return null
+    if (settings.selectedEngine != DictationEngine.AgyCli) return null
+
+    fun cloudFallback(): String? {
+        if (cancelled()) return null
+        val baseHttps = settings.relayBaseWssUrl
+            .takeIf { it.startsWith("wss://", ignoreCase = true) }
+            ?.replaceFirst(Regex("^wss://", RegexOption.IGNORE_CASE), "https://")
+            ?: AgyRelaySettings.DEFAULT_RELAY_HTTPS_URL
+        val lang = when (language.lowercase().substringBefore('-').substringBefore('_')) {
+            "km" -> "km-en"
+            "en" -> "en"
+            else -> "auto"
+        }
+        return when (val outcome = AgyTranscribeClient.transcribePcm(pcm, lang = lang, baseHttpsUrl = baseHttps)) {
+            is AgyTranscribeOutcome.Success -> outcome.result.text.takeIf { !cancelled() }
+            AgyTranscribeOutcome.RateLimited, is AgyTranscribeOutcome.Failure -> null
+        }
+    }
+
+    if (!settings.isPaired()) return cloudFallback()
+
     val events = ArrayBlockingQueue<String>(4)
     val relay = AgyRelaySession(settings,
         onStatus = { when (it) {
@@ -28,9 +48,9 @@ internal fun keyboardRelay(context: Context, pcm: ShortArray, language: String, 
         }
         return null
     }
-    return try {
+    val relayed = try {
         relay.connect()
-        awaitEvent(false) ?: return null
+        awaitEvent(false) ?: return cloudFallback()
         if (cancelled()) return null
         relay.startDictation(language)
         for (offset in pcm.indices step 1600) {
@@ -45,4 +65,5 @@ internal fun keyboardRelay(context: Context, pcm: ShortArray, language: String, 
         if (cancelled()) relay.cancelDictation()
         relay.disconnect()
     }
+    return relayed ?: cloudFallback()
 }

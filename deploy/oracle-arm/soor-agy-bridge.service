@@ -1,0 +1,22 @@
+[Unit]
+Description=SOOR Headless AGY CLI Relay Bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/soor
+Environment="PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin"
+EnvironmentFile=/etc/soor-agy-bridge.env
+ExecStart=/usr/bin/node /opt/soor/scripts/soor-agy-mic-bridge.mjs --headless-agy --port ${MIC_PORT} --relay ${RELAY_URL}
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/.gemini /home/ubuntu/.config /tmp
+
+[Install]
+WantedBy=multi-user.target
