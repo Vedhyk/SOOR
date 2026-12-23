@@ -1133,12 +1133,12 @@ pub(super) fn bytes<T: Copy>(value: &T) -> &[u8] {
     unsafe { std::slice::from_raw_parts((value as *const T).cast(), std::mem::size_of::<T>()) }
 }
 
-pub(super) fn packed_dots(frame: &DotFrame, out: &mut [u8; MAX_DOTS * 8]) -> usize {
+pub(super) fn packed_dots(frame: &DotFrame, out: &mut [u8; MAX_DOTS * 4]) -> usize {
     let mut len = 0;
     for [power, fresh] in frame.dots.iter().take(MAX_DOTS) {
-        out[len..len + 4].copy_from_slice(&power.to_le_bytes());
-        out[len + 4..len + 8].copy_from_slice(&fresh.to_le_bytes());
-        len += 8;
+        out[len..len + 2].copy_from_slice(&power.to_le_bytes());
+        out[len + 2..len + 4].copy_from_slice(&fresh.to_le_bytes());
+        len += 4;
     }
     len
 }

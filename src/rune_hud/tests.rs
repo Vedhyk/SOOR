@@ -5,6 +5,26 @@ use super::*;
 use crate::rune_hud::dot_scope::Tuning;
 
 #[test]
+fn packed_dots_packs_u16_pairs_as_four_bytes() {
+    let now = Instant::now();
+    let mut model = IndicatorModel::new(Tuning::default(), now);
+    let mut frame = model.step(now, 1.0 / 60.0, false);
+    frame.dots = vec![[0x1234, 0xABCD], [0x0001, 0xFFFF]];
+    let mut buf = [0_u8; crate::rune_hud::MAX_DOTS * 4];
+    let len = packed_dots(&frame, &mut buf);
+    assert_eq!(len, 8);
+    assert_eq!(
+        &buf[..len],
+        &[0x34, 0x12, 0xCD, 0xAB, 0x01, 0x00, 0xFF, 0xFF]
+    );
+
+    // Truncates cleanly at MAX_DOTS without overflowing the stack buffer.
+    frame.dots = vec![[7, 9]; crate::rune_hud::MAX_DOTS + 5];
+    let len = packed_dots(&frame, &mut buf);
+    assert_eq!(len, crate::rune_hud::DOT_BYTES as usize);
+}
+
+#[test]
 fn dot_uniform_layout_matches_wgsl() {
     assert_eq!(std::mem::offset_of!(DotUniforms, dark), 60);
     assert_eq!(std::mem::offset_of!(DotUniforms, base), 64);
@@ -315,7 +335,7 @@ fn rune_hud_frames() {
     dump.extend(size.1.to_le_bytes());
     for (n, frame) in frames.iter().enumerate() {
         dump.extend(bytes(&DotUniforms::new(frame, layout, target)));
-        let mut dots_buf = [0_u8; crate::rune_hud::MAX_DOTS * 8];
+        let mut dots_buf = [0_u8; crate::rune_hud::MAX_DOTS * 4];
         let dots_len = packed_dots(frame, &mut dots_buf);
         let mut packed = dots_buf[..dots_len].to_vec();
         packed.resize(DOT_BYTES as usize, 0);

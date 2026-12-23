@@ -187,7 +187,7 @@ impl Painter {
         if let Some(buffer) = &self.dot_uniforms {
             write(buffer, bytes(&uniforms));
         }
-        let mut dots = [0_u8; crate::rune_hud::MAX_DOTS * 8];
+        let mut dots = [0_u8; crate::rune_hud::MAX_DOTS * 4];
         let dots_len = packed_dots(frame, &mut dots);
         write(&self.dots, &dots[..dots_len]);
         uniforms
