@@ -155,6 +155,7 @@ pub(super) fn process_dictation_job(
             total_started: started,
             recording: job.recording.take(),
             allow_yolo: job.by_shortcut,
+            source_label: None,
         };
         let mut adapter = WindowsOutputAdapter {
             paster,

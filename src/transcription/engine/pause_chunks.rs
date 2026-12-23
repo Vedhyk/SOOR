@@ -635,6 +635,7 @@ impl Worker {
                 model: Some(finish.model),
                 text,
                 language: language(None),
+                source_label: None,
                 source: Source::Chunked,
                 finish_ms,
             }));
@@ -671,6 +672,7 @@ impl Worker {
                 model: super::model_id(model),
                 text,
                 language,
+                source_label: tail.source_label,
                 source: Source::Chunked,
                 finish_ms,
             }

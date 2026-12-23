@@ -8,6 +8,14 @@ use crate::dictation::listener_wake::WakingSender;
 
 use super::{DictationJobId, OutputJob, PasteKind, TranscriptionTarget, WorkerEvent, WorkerState};
 
+pub(super) fn join_worker(worker: Option<std::thread::JoinHandle<()>>, name: &str) {
+    if let Some(worker) = worker
+        && worker.join().is_err()
+    {
+        tracing::error!(worker = name, "worker panicked during shutdown");
+    }
+}
+
 #[derive(Default)]
 pub(super) struct OrderedOutputs {
     pub(super) waiting: BTreeMap<u64, OutputJob>,

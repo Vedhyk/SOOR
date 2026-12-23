@@ -180,6 +180,7 @@ impl DictationOutput {
             total_started: started,
             recording,
             allow_yolo: by_shortcut,
+            source_label: None,
         };
         let mut adapter = LinuxOutputAdapter {
             typing,

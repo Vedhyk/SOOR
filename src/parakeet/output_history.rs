@@ -40,6 +40,7 @@ pub(super) fn deliver_completed(
         total_started: timings.total_started,
         recording: completed.recording,
         allow_yolo: timings.send_gate.is_some(),
+        source_label: completed.source_label,
     };
     let mut adapter = MacOutputAdapter {
         target,
@@ -192,6 +193,7 @@ pub(super) fn record_history(
         total_started: completed.timings.total_started,
         recording: completed.recording.take(),
         allow_yolo: completed.timings.send_gate.is_some(),
+        source_label: completed.source_label.clone(),
     };
     crate::dictation::modes::output::record_history(history, target, sent, &mut input)
 }

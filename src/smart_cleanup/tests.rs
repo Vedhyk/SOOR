@@ -38,6 +38,15 @@ fn bilingual_http_fallback() {
 }
 
 #[test]
+fn restores_english_terms_even_with_labs_off() {
+    let text = "បងថាម៉ៃក្រូហ្វូននិងអាសេស៊ីប៊ីលីធី";
+    assert_eq!(
+        finish_with_context(text.into(), "km", None, || {}),
+        "បងថា microphone និង accessibility"
+    );
+}
+
+#[test]
 fn bilingual_defaults_and_privacy() {
     let mut s = Settings::default();
     assert!(!s.enabled && !s.cloud);

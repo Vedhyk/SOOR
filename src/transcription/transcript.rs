@@ -29,6 +29,10 @@ pub struct Heard {
     /// no language was asked for; Parakeet, Granite, and Apple Speech never
     /// do ([`crate::transcription::definitions::ModelDefinition::reports_language`]).
     pub language: Option<String>,
+    /// Where the text came from when it was not this app's local model,
+    /// such as `"SOOR helper"`. History records this instead of the loaded
+    /// local model's name.
+    pub source_label: Option<String>,
 }
 
 impl Heard {
@@ -36,7 +40,13 @@ impl Heard {
         Self {
             text,
             language: language.filter(|language| !language.trim().is_empty()),
+            source_label: None,
         }
+    }
+
+    pub fn with_source_label(mut self, label: impl Into<String>) -> Self {
+        self.source_label = Some(label.into());
+        self
     }
 }
 
@@ -45,6 +55,7 @@ impl From<String> for Heard {
         Self {
             text,
             language: None,
+            source_label: None,
         }
     }
 }

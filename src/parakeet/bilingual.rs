@@ -1,6 +1,38 @@
 use super::*;
 mod krama;
-type ReadDraft = Box<dyn FnOnce(&[f32]) -> Result<crate::transcription::Heard, String> + Send>;
+pub(super) type ReadDraft =
+    Box<dyn FnOnce(&[f32]) -> Result<crate::transcription::Heard, String> + Send>;
+
+/// Run a prepared SOOR helper draft, or decode locally when there is none.
+/// On macOS a Khmer-only helper draft retries on the local bilingual model
+/// when the audio contains English speech.
+pub(super) fn finish_or_decode(
+    model: &mut WarmTranscriber,
+    selection: &TranscriptionSelection,
+    samples: Vec<f32>,
+    screen_terms: &[String],
+    hint: Option<&str>,
+    processing: Processing,
+    draft: Option<ReadDraft>,
+) -> Result<crate::transcription::Heard, String> {
+    if let Some(read) = draft {
+        let heard = read(&samples)?;
+        #[cfg(target_os = "macos")]
+        return finish_draft(
+            model,
+            selection,
+            &samples,
+            screen_terms,
+            hint,
+            processing,
+            heard,
+        );
+        #[cfg(not(target_os = "macos"))]
+        return Ok(heard);
+    }
+    decode(model, selection, samples, screen_terms, hint, processing)
+}
+
 pub(super) fn draft(
     hint: Option<&str>,
     shortcut: bool,
@@ -26,6 +58,98 @@ pub(super) fn draft(
     #[cfg(not(target_os = "macos"))]
     let _ = (hint, shortcut, pre_roll, target);
     None
+}
+
+fn has_khmer_script(text: &str) -> bool {
+    text.chars()
+        .any(|c| matches!(c, '\u{1780}'..='\u{17ff}' | '\u{19e0}'..='\u{19ff}'))
+}
+
+fn has_latin_letter(text: &str) -> bool {
+    text.chars().any(|c| c.is_ascii_alphabetic())
+}
+
+/// Only a Khmer-only helper draft with English speech in the clip needs the
+/// local bilingual model. A draft that already contains Latin letters kept
+/// its code-switching without help.
+fn draft_needs_local_bilingual(draft: &crate::transcription::Heard) -> bool {
+    draft.source_label.as_deref() == Some(crate::antigravity::SOOR_HELPER_LABEL)
+        && has_khmer_script(&draft.text)
+        && !has_latin_letter(&draft.text)
+}
+
+fn prefer_local_transcript(local: &crate::transcription::Heard) -> bool {
+    has_khmer_script(&local.text) && has_latin_letter(&local.text)
+}
+
+/// Keep a SOOR helper draft, or retry it on the local bilingual model when
+/// the draft lost English words (the helper transliterated them as Khmer)
+/// and the audio detector confirms English speech. Another helper draft is
+/// kept when the local transcript does not contain both scripts. Only counts
+/// and timing are logged, never dictated text.
+#[cfg(target_os = "macos")]
+pub(super) fn finish_draft(
+    model: &mut WarmTranscriber,
+    selection: &TranscriptionSelection,
+    samples: &[f32],
+    screen_terms: &[String],
+    hint: Option<&str>,
+    processing: Processing,
+    draft: crate::transcription::Heard,
+) -> Result<crate::transcription::Heard, String> {
+    if !draft_needs_local_bilingual(&draft) {
+        return Ok(draft);
+    }
+    let spans = crate::transcription::bilingual_audio::spans(samples, true);
+    let english_spans = spans.iter().filter(|(_, english)| *english).count();
+    if english_spans == 0 {
+        return Ok(draft);
+    }
+    let started = Instant::now();
+    let local = match decode(
+        model,
+        selection,
+        samples.to_vec(),
+        screen_terms,
+        hint,
+        Processing {
+            cloud: false,
+            enhance: processing.enhance,
+        },
+    ) {
+        Ok(local) => local,
+        Err(error) => {
+            tracing::warn!(
+                english_spans,
+                spans = spans.len(),
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                %error,
+                "SOOR helper draft kept after local bilingual retry failed"
+            );
+            return Ok(draft);
+        }
+    };
+    if prefer_local_transcript(&local) {
+        tracing::info!(
+            english_spans,
+            spans = spans.len(),
+            draft_chars = draft.text.chars().count(),
+            local_chars = local.text.chars().count(),
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "SOOR helper draft replaced with local bilingual transcript"
+        );
+        Ok(local)
+    } else {
+        tracing::info!(
+            english_spans,
+            spans = spans.len(),
+            draft_chars = draft.text.chars().count(),
+            local_chars = local.text.chars().count(),
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "SOOR helper draft kept; local transcript lacked both scripts"
+        );
+        Ok(draft)
+    }
 }
 
 pub(super) fn hint(
@@ -101,6 +225,42 @@ pub(super) fn decode(
         }
     })
     .map_err(|error| error.to_string())
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod draft_fallback_tests {
+    use super::*;
+
+    fn helper(text: &str) -> crate::transcription::Heard {
+        crate::transcription::Heard::new(text.into(), Some("km".into()))
+            .with_source_label(crate::antigravity::SOOR_HELPER_LABEL)
+    }
+
+    #[test]
+    fn only_khmer_only_helper_drafts_need_local_retry() {
+        assert!(draft_needs_local_bilingual(&helper("បងថាម៉ៃក្រូហ្វូន")));
+        assert!(!draft_needs_local_bilingual(&helper("បងថា microphone")));
+        assert!(!draft_needs_local_bilingual(&helper("hello world")));
+        assert!(!draft_needs_local_bilingual(
+            &crate::transcription::Heard::new("បងថាម៉ៃក្រូហ្វូន".into(), Some("km".into()))
+        ));
+    }
+
+    #[test]
+    fn local_retry_wins_only_with_both_scripts() {
+        assert!(prefer_local_transcript(&crate::transcription::Heard::new(
+            "បងថា microphone".into(),
+            Some("km".into())
+        )));
+        assert!(!prefer_local_transcript(&crate::transcription::Heard::new(
+            "បងថាម៉ាយក្រូហ្វូន".into(),
+            Some("km".into())
+        )));
+        assert!(!prefer_local_transcript(&crate::transcription::Heard::new(
+            "microphone".into(),
+            Some("en".into())
+        )));
+    }
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! Local editor for an unsubmitted Antigravity CLI draft. No model calls.
+//! Local editor for an unsubmitted SOOR helper draft. No model calls.
 #[path = "../../src/khmer_spacing.rs"]
 mod khmer_spacing;
 

@@ -80,21 +80,31 @@ final class Widget {
             || line.hasPrefix("━━━")
     }
 
-    private func emitLiveIfChanged(_ lines: [String]) {
+    private struct TermRow {
+        let text: String
+        let isWrapped: Bool
+    }
+
+    private func emitLiveIfChanged(_ rows: [TermRow]) {
         guard !Self.mock,
-              let index = lines.lastIndex(where: { $0.hasPrefix("> ") }) else {
+              let index = rows.lastIndex(where: { $0.text.hasPrefix("> ") }) else {
             return
         }
-        var parts: [String] = []
-        for (offset, raw) in lines[index...].enumerated() {
-            if offset > 0 && isChromeLine(raw) { break }
-            let body = offset == 0 ? String(raw.dropFirst(2)) : raw
+        var draft = ""
+        for (offset, row) in rows[index...].enumerated() {
+            if offset > 0 && !row.isWrapped && isChromeLine(row.text) { break }
+            let body = offset == 0 ? String(row.text.dropFirst(2)) : row.text
             let trimmed = body.trimmingCharacters(in: .whitespaces)
-            if !trimmed.isEmpty {
-                parts.append(trimmed)
+            if trimmed.isEmpty { continue }
+            if draft.isEmpty {
+                draft = trimmed
+            } else if row.isWrapped {
+                // Soft-wrapped terminal rows continue the previous line without a word break.
+                draft += trimmed
+            } else {
+                draft += " " + trimmed
             }
         }
-        let draft = parts.joined(separator: " ")
         guard !draft.isEmpty, draft != lastLive,
               let json = try? JSONEncoder().encode(draft) else {
             return
@@ -122,9 +132,12 @@ final class Widget {
         }
         if phase == .ready { return }
         let term = app.terminal.getTerminal()
-        let lines = (0..<term.rows).compactMap {
-            term.getLine(row: $0)?.translateToString(trimRight: true).trimmingCharacters(in: .whitespaces)
+        let rows = (0..<term.rows).compactMap { row -> TermRow? in
+            guard let line = term.getLine(row: row) else { return nil }
+            let text = line.translateToString(trimRight: true).trimmingCharacters(in: .whitespaces)
+            return TermRow(text: text, isWrapped: line.isWrapped)
         }
+        let lines = rows.map(\.text)
         let recording = lines.contains { $0.contains("Recording") } &&
                         lines.contains { $0.contains("esc to discard") }
         switch phase {
@@ -152,9 +165,9 @@ final class Widget {
             }
         case .recording:
             if !recording { NSApp.terminate(nil) }
-            emitLiveIfChanged(lines)
+            emitLiveIfChanged(rows)
         case .finishing:
-            emitLiveIfChanged(lines)
+            emitLiveIfChanged(rows)
             guard !recording, let index = lines.lastIndex(where: { $0.hasPrefix("> ") }),
                   !lines.contains(where: { $0.contains("esc to discard") }) else {
                 stableSince = nil

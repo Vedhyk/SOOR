@@ -772,7 +772,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.antigravity_dictation",
         Kind::Bool,
-        "Labs: use signed-in Antigravity CLI for Khmer dictation with local fallback (macOS)",
+        "Labs: use signed-in SOOR helper for Khmer dictation with local fallback (macOS)",
     ),
     key(
         "labs.double_tap_modifiers",

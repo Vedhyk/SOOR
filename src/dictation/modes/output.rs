@@ -308,6 +308,9 @@ pub(crate) struct DeliveryInput {
     /// Whether this capture was started by a shortcut and is therefore
     /// eligible for Labs › YOLO mode.
     pub(crate) allow_yolo: bool,
+    /// Non-local text source label (for example `"SOOR helper"`): History
+    /// records it as the model instead of the loaded local model.
+    pub(crate) source_label: Option<String>,
 }
 
 /// Outcome of running the shared delivery policy.
@@ -449,7 +452,10 @@ pub(crate) fn record_history(
         inference_ms: input.inference_ms,
         total_ms: input.total_started.elapsed().as_millis() as u64,
         recording: input.recording.take(),
-        model: crate::history::dictation_model(),
+        model: input
+            .source_label
+            .clone()
+            .or_else(crate::history::dictation_model),
     };
     match history.record(draft) {
         Ok(id) => id,
@@ -527,6 +533,7 @@ mod tests {
             total_started: Instant::now(),
             recording: None,
             allow_yolo: true,
+            source_label: None,
         }
     }
 
@@ -565,6 +572,17 @@ mod tests {
             OutputTarget::from_flavour(DictationFlavour::TerminalPaste, false),
             OutputTarget::Paste
         );
+    }
+
+    #[test]
+    fn history_records_the_text_source_label_as_its_model() {
+        let (history, dir) = temp_history("source-label");
+        let mut req = input(OutputTarget::Paste, "ក និង microphone");
+        req.source_label = Some("SOOR helper".into());
+        assert!(record_history(&history, OutputTarget::Paste, false, &mut req).is_some());
+        history.flush();
+        assert_eq!(history.search("")[0].model.as_deref(), Some("SOOR helper"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

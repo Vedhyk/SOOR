@@ -120,6 +120,7 @@ struct ProcessorJob {
     context: ContextSnapshot,
     return_to: Option<i32>,
     language: String,
+    source_label: Option<String>,
     timings: JobTimings,
     recording: Option<crate::history::Recording>,
     paste_audio: Option<Vec<f32>>,
@@ -155,6 +156,7 @@ struct CompletedTranscript {
     processing: Option<ProcessingObservation>,
     recording: Option<crate::history::Recording>,
     paste_audio: Option<Vec<f32>>,
+    source_label: Option<String>,
 }
 
 enum OutputJob {
@@ -229,7 +231,7 @@ impl JobControl {
 
 mod bilingual;
 mod ordered;
-use ordered::{OrderedOutputs, OutputTicket, TicketKind};
+use ordered::{OrderedOutputs, OutputTicket, TicketKind, join_worker};
 
 pub struct DictationWorker {
     engine: Option<Arc<TranscriptionEngine>>,
@@ -535,10 +537,15 @@ impl DictationWorker {
         let prepare_ms = submitted_at.elapsed().as_millis();
         let offline = Box::new(move |model: &mut WarmTranscriber, samples: Vec<f32>| {
             let _busy = DictationInference::begin();
-            if let Some(read) = draft {
-                return read(&samples);
-            }
-            bilingual::decode(model, &selection, samples, &screen_terms, hint, processing)
+            bilingual::finish_or_decode(
+                model,
+                &selection,
+                samples,
+                &screen_terms,
+                hint,
+                processing,
+                draft,
+            )
         });
         let transcript = engine
             .finish_with_chunks(stream, pause_chunks, samples, offline)
@@ -900,6 +907,7 @@ fn run_processor_worker(
                     processing: processed.observation,
                     recording: job.recording,
                     paste_audio: job.paste_audio,
+                    source_label: job.source_label,
                 })),
             })
             .is_err()
@@ -971,11 +979,12 @@ fn run_inference_worker(
             );
             job.context.transcription_model = transcribed.model;
             job.context.heard_language = transcribed.language;
+            let source_label = transcribed.source_label;
             let raw = transcribed.text;
             // Labs › Stop phrase: the words that finished this capture never
             // reach the text, and a capture that was only the phrase reads as
             // empty.
-            match crate::dictation::modes::output::prepare_transcript(
+            let text = match crate::dictation::modes::output::prepare_transcript(
                 raw,
                 job.stop_phrase.as_deref(),
                 job.target,
@@ -983,7 +992,8 @@ fn run_inference_worker(
                 crate::dictation::modes::output::PreparedTranscript::Ready(text) => text,
                 crate::dictation::modes::output::PreparedTranscript::StopPhraseOnly
                 | crate::dictation::modes::output::PreparedTranscript::Empty => String::new(),
-            }
+            };
+            (text, source_label)
         });
         let timings = JobTimings {
             total_started,
@@ -995,7 +1005,7 @@ fn run_inference_worker(
         };
         let target = job.target;
         match result {
-            Ok(text) if target.processes() && !text.trim().is_empty() => {
+            Ok((text, source_label)) if target.processes() && !text.trim().is_empty() => {
                 if processor_jobs
                     .send(ProcessorJob {
                         ticket: job.ticket,
@@ -1006,6 +1016,7 @@ fn run_inference_worker(
                         context: job.context,
                         return_to: job.return_to,
                         language: job.language,
+                        source_label,
                         timings,
                         recording: job.recording,
                         paste_audio: job.paste_audio,
@@ -1020,7 +1031,7 @@ fn run_inference_worker(
                 let bundle_name = job.context.bundle_name;
                 let recording = job.recording;
                 let paste_audio = job.paste_audio;
-                let result = result.map(|text| CompletedTranscript {
+                let result = result.map(|(text, source_label)| CompletedTranscript {
                     raw: text.clone(),
                     text,
                     nothing: false,
@@ -1031,6 +1042,7 @@ fn run_inference_worker(
                     processing: None,
                     recording,
                     paste_audio,
+                    source_label,
                 });
                 if output
                     .send(OutputJob::Completed {
@@ -1046,14 +1058,6 @@ fn run_inference_worker(
                 }
             }
         }
-    }
-}
-
-fn join_worker(worker: Option<thread::JoinHandle<()>>, name: &str) {
-    if let Some(worker) = worker
-        && worker.join().is_err()
-    {
-        tracing::error!(worker = name, "worker panicked during shutdown");
     }
 }
 
@@ -1543,6 +1547,7 @@ mod tests {
             },
             recording: None,
             paste_audio: None,
+            source_label: None,
         }
     }
 
@@ -1669,6 +1674,7 @@ mod tests {
                     processing: None,
                     recording: None,
                     paste_audio: None,
+                    source_label: None,
                 })
                 .map_err(str::to_owned);
             finish_output(
@@ -1741,6 +1747,7 @@ mod tests {
                     processing: None,
                     recording: None,
                     paste_audio: None,
+                    source_label: None,
                 })),
             },
             &mut |_, _, _| Err(eyre!("clipboard changed while SOOR was preserving it")),
@@ -1781,6 +1788,7 @@ mod tests {
             processing: None,
             recording: None,
             paste_audio: None,
+            source_label: None,
         };
         let cases = [
             (
@@ -1907,6 +1915,7 @@ mod tests {
                         processing: None,
                         recording: None,
                         paste_audio: None,
+                        source_label: None,
                     })),
                 },
                 &mut |pasted_text, mode, _| {
@@ -1979,6 +1988,7 @@ mod tests {
                 processing: None,
                 recording: None,
                 paste_audio: None,
+                source_label: None,
             };
             record_history(&history, TranscriptionTarget::Paste, sent, &mut completed);
         }

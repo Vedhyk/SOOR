@@ -1,5 +1,6 @@
 //! Conservative final pass for the Khmer shortcut. No model, files or network.
 mod format;
+pub(crate) mod thai_bleed;
 
 use crate::dictation::vocabulary::{KHMER_TERMS, VocabularyEntry};
 use regex::Regex;
@@ -18,11 +19,110 @@ static LITERAL: LazyLock<Regex> = LazyLock::new(|| {
 static WORD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[\x{1780}-\x{17d3}\x{17dd}]+").unwrap());
 
+// Curated, distinctive Khmer spellings of English terms the Khmer models
+// restore. Keep entries long enough to avoid matching ordinary Khmer words.
+pub(crate) const KHMER_ENGLISH_TERMS: &[(&str, &str)] = &[
+    ("microphone", "មីក្រូហ្វូន"),
+    ("microphone", "ម៉ៃក្រូហ្វូន"),
+    ("microphone", "ម៉ាយក្រូហ្វូន"),
+    ("microphone", "ម៉ីក្រូហ្វូន"),
+    ("accessibility", "អាសេស៊ីប៊ីលីធី"),
+    ("accessibility", "អាក់សេស៊ីប៊ីលីធី"),
+    ("accessibility", "អេសេស៊ីប៊ីលីធី"),
+    ("permission", "ភើមីសសិន"),
+    ("permission", "ផឺមីសសិន"),
+    ("permission", "ភឺមីសសិន"),
+    ("permission", "ភើមិសសិន"),
+    ("signature", "ស៊ីញ៉ាឆ័រ"),
+    ("signature", "ស៊ីញ៉ាទួរ"),
+    ("settings", "សេតធីង"),
+    ("settings", "សែតធីង"),
+    ("settings", "សេតទីង"),
+    ("system", "ស៊ីស្ទឹម"),
+    ("system", "ស៊ីស្ទេម"),
+    ("audio", "អូឌីយ៉ូ"),
+    ("audio", "អូឌីអូ"),
+    ("keyboard", "ឃីប៊ូដ"),
+    ("shortcut", "សតខាត់"),
+    ("shortcut", "សតខាត"),
+    ("update", "អាប់ដេត"),
+    ("download", "ដោនឡូត"),
+    ("install", "អ៊ីនស្តល"),
+    ("install", "អ៊ីនស្តត"),
+    ("version", "វើសិន"),
+    ("version", "វឺសិន"),
+    ("version", "វ៉ឺសិន"),
+    ("error", "អ៊ែរ៉រ"),
+    ("error", "អេរ៉រ"),
+    ("server", "សឺវើ"),
+    ("server", "ស៊ែរវើ"),
+    ("server", "សេវឺ"),
+    ("model", "ម៉ូដែល"),
+    ("model", "ម៉ូឌែល"),
+    ("engine", "អេនជីន"),
+    ("engine", "អង់ជីន"),
+    ("history", "ហ៊ីស្តូរី"),
+    ("history", "ហ៊ីស្តរី"),
+    ("meeting", "មីទីង"),
+    ("meeting", "មីតធីង"),
+    ("invoice", "អ៊ីនវ៉ូយ"),
+    ("invoice", "អ៊ីនវយ"),
+    ("payment", "បេម៉ិន"),
+    ("payment", "បេមេន"),
+    ("GitHub", "ហ្គីតហាប់"),
+    ("GitHub", "ហ្គីតហប់"),
+    ("GitHub", "ហ្គិតហាប់"),
+    ("git", "ហ្គីត"),
+    ("commit", "ខមមីត"),
+    ("commit", "កុមមីត"),
+    ("repository", "រីប៉ូស៊ីថរី"),
+    ("repository", "រីផូស៊ីថរី"),
+    ("terminal", "ថឺមីណល"),
+    ("terminal", "តឺមីណល"),
+    ("terminal", "ទឺមីណល"),
+    ("interface", "អ៊ីនធឺហ្វេស"),
+    ("interface", "អ៊ីនធើហ្វេស"),
+    ("application", "អាប់ភ្លីខេសិន"),
+    ("application", "អេបភ្លីខេសិន"),
+    ("screenshot", "ស្គ្រីនសុត"),
+    ("screenshot", "ស្គ្រីនឈូត"),
+    ("notification", "ណូទីហ្វីខេសិន"),
+    ("architecture", "អាគីតេចឺ"),
+    ("architecture", "អាគីតេកឆ័រ"),
+    ("function", "ហ្វាំងសិន"),
+    ("function", "ហ្វង់សិន"),
+    ("component", "កុមផូណិន"),
+    ("component", "កុមពូណិន"),
+    ("memory", "មេម៉ូរី"),
+    ("memory", "មេមរី"),
+    ("processor", "ប្រូសេសឺ"),
+    ("processor", "ប្រូសេសស័រ"),
+    ("performance", "ភើហ្វម៉ាន"),
+    ("performance", "ហ្វឺម៉ាន"),
+    ("latency", "ឡេតេនស៊ី"),
+    ("latency", "ឡាតេនស៊ី"),
+    ("token", "ថូខិន"),
+    ("token", "តូខិន"),
+    ("translate", "ត្រានស្លេត"),
+    ("translate", "ត្រាន់ស្លេត"),
+    ("translation", "ត្រានស្លេសិន"),
+    ("OpenCode", "អូផេនកូដ"),
+    ("OpenCode", "អូប៉ិនកូដ"),
+    ("macOS", "ម៉ាកអូអេស"),
+];
+
 fn key(s: &str) -> String {
     s.chars()
         .filter(|c| !matches!(c, ' ' | '\u{200b}'))
         .collect()
 }
+
+fn is_word_char(ch: char) -> bool {
+    matches!(ch, '\u{1780}'..='\u{17d3}' | '\u{17dd}')
+}
+
+// Embedded matches skip ordinary words shorter than an English loanword.
+const EMBEDDED_MIN_KEY_CHARS: usize = 5;
 
 // Some models split a name into several syllables. Match only complete Khmer
 // runs, prefer the longest spelling, and abstain when two names share a key.
@@ -70,6 +170,24 @@ impl<'a> Dictionary<'a> {
         Self(map)
     }
 
+    /// Restoration always understands the built-in English loanwords even
+    /// when the optional Khmer cleanup and formatting labs are off.
+    fn new_restore(entries: &'a [VocabularyEntry]) -> Self {
+        let mut dictionary = Self::new(entries, false);
+        for &(term, alias) in KHMER_ENGLISH_TERMS {
+            if alias.is_empty() {
+                continue;
+            }
+            let preferred = entries
+                .iter()
+                .find(|e| e.term.eq_ignore_ascii_case(term))
+                .map_or(term, |e| e.term.as_str());
+            let spelling = key(&crate::khmer_spacing::normalize_khmer_unicode(alias));
+            dictionary.0.entry(spelling).or_insert(Some(preferred));
+        }
+        dictionary
+    }
+
     fn replace(&self, text: &str) -> String {
         if self.0.is_empty() {
             return text.to_owned();
@@ -106,6 +224,75 @@ impl<'a> Dictionary<'a> {
         }
         out.push_str(&text[pos..]);
         out
+    }
+
+    // Khmer words often run together without spaces. Match long aliases
+    // inside a run while preferring the longest phrase at each position. A
+    // protected personal term (None) keeps its whole matched span untouched.
+    fn replace_embedded(&self, text: &str) -> String {
+        if self.0.is_empty() || !text.chars().any(is_word_char) {
+            return text.to_owned();
+        }
+        let max_chars = self
+            .0
+            .keys()
+            .map(|key| key.chars().count())
+            .max()
+            .unwrap_or(0)
+            .max(EMBEDDED_MIN_KEY_CHARS);
+        let mut out = String::with_capacity(text.len());
+        let mut copied = 0;
+        let mut i = 0;
+        while i < text.len() {
+            let ch = text[i..].chars().next().unwrap();
+            if !is_word_char(ch) {
+                i += ch.len_utf8();
+                continue;
+            }
+            let mut j = i;
+            let mut candidate = String::new();
+            let mut candidate_chars = 0;
+            let mut best: Option<(usize, Option<&'a str>)> = None;
+            while j < text.len() {
+                let c = text[j..].chars().next().unwrap();
+                if is_word_char(c) {
+                    if candidate_chars >= max_chars {
+                        break;
+                    }
+                    candidate.push(c);
+                    candidate_chars += 1;
+                    j += c.len_utf8();
+                    if candidate_chars >= EMBEDDED_MIN_KEY_CHARS
+                        && let Some(term) = self.0.get(&candidate)
+                    {
+                        best = Some((j, *term));
+                    }
+                } else if matches!(c, ' ' | '\u{200b}') {
+                    j += c.len_utf8();
+                } else {
+                    break;
+                }
+            }
+            if let Some((end, term)) = best {
+                if let Some(replacement) = term {
+                    out.push_str(&text[copied..i]);
+                    out.push_str(replacement);
+                    copied = end;
+                    i = end;
+                } else {
+                    i = end;
+                }
+                continue;
+            }
+            i += ch.len_utf8();
+        }
+        out.push_str(&text[copied..]);
+        out
+    }
+
+    fn replace_restored(&self, text: &str) -> String {
+        let replaced = self.replace(text);
+        self.replace_embedded(&replaced)
     }
 }
 
@@ -177,6 +364,51 @@ fn segment(input: &str, dictionary: &Dictionary<'_>, cleanup: bool, formatting: 
         out.replace_range(end..end + 1, "។");
     }
     out
+}
+
+fn restore_segment(input: &str, dictionary: &Dictionary<'_>) -> String {
+    let bleed = thai_bleed::repair(input);
+    if bleed.repaired_runs > 0 || bleed.residual_thai_chars > 0 {
+        tracing::debug!(
+            repaired_runs = bleed.repaired_runs,
+            cognate_chars_mapped = bleed.cognate_chars_mapped,
+            residual_thai_chars = bleed.residual_thai_chars,
+            "khmer Thai-bleed repair"
+        );
+    }
+    let candidate = bleed.text.as_str();
+    let spaced = crate::khmer_spacing::normalize(candidate.to_owned());
+    if !spaced.chars().any(is_word_char) {
+        return candidate.to_owned();
+    }
+    let replaced = dictionary.replace_restored(&spaced);
+    if replaced == spaced {
+        // Pure Khmer stays byte-for-byte as it was heard.
+        candidate.to_owned()
+    } else {
+        crate::khmer_spacing::normalize(replaced)
+    }
+}
+
+/// Conservatively restore English terms that a Khmer model wrote as Khmer
+/// phonetic spellings. Pure Khmer text is left as it was.
+pub(crate) fn restore_english(input: &str, entries: &[VocabularyEntry]) -> String {
+    if !input.chars().any(thai_bleed::is_khmer) {
+        return input.to_owned();
+    }
+    let dictionary = Dictionary::new_restore(entries);
+    if dictionary.0.is_empty() {
+        return crate::khmer_spacing::normalize(input.to_owned());
+    }
+    let mut result = String::with_capacity(input.len());
+    let mut pos = 0;
+    for literal in LITERAL.find_iter(input) {
+        result.push_str(&restore_segment(&input[pos..literal.start()], &dictionary));
+        result.push_str(literal.as_str());
+        pos = literal.end();
+    }
+    result.push_str(&restore_segment(&input[pos..], &dictionary));
+    result
 }
 
 #[cfg(test)]
@@ -326,6 +558,37 @@ mod tests {
             "ផ្ទេរ Acleda Bank ទៅ បឹងកេងកង ភ្នំពេញ តាម PassApp។"
         );
         assert_eq!(clean(raw, &[]), raw);
+    }
+
+    #[test]
+    fn restore_english_terms_embedded_in_unspaced_khmer() {
+        let text = "បងថាម៉ៃក្រូហ្វូននិងអាសេស៊ីប៊ីលីធីមានរួចរាល់ហើយ";
+        assert_eq!(
+            restore_english(text, &[]),
+            "បងថា microphone និង accessibility មានរួចរាល់ហើយ"
+        );
+        let pure = "សួស្ដី ខ្ញុំចង់ទៅផ្សារ។";
+        assert_eq!(restore_english(pure, &[]), pure);
+    }
+
+    #[test]
+    fn restore_english_respects_personal_vocabulary_conflicts_and_literals() {
+        let alias = "ម៉ៃក្រូហ្វូន";
+        let text = "ថាម៉ៃក្រូហ្វូននិង";
+        assert_eq!(restore_english(text, &[entry("Mic", alias)]), "ថា Mic និង");
+        assert_eq!(restore_english(text, &[entry(alias, "")]), text);
+        assert_eq!(
+            restore_english(text, &[entry("Mic", alias), entry("Other", alias)]),
+            text
+        );
+        let literal = "សាក `ម៉ៃក្រូហ្វូន` និង https://example.org/ម៉ៃក្រូហ្វូន";
+        assert_eq!(restore_english(literal, &[]), literal);
+    }
+
+    #[test]
+    fn restore_english_repairs_thai_bleed_and_preserves_literals() {
+        let text = "សួស្ដីបង กำลัง រង់ចាំ microphone `ของ`";
+        assert_eq!(restore_english(text, &[]), "សួស្ដីបង កំពុង រង់ចាំ microphone `ของ`");
     }
 
     #[test]

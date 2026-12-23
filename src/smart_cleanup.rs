@@ -230,22 +230,21 @@ pub(crate) fn finish_with_context(
     let settings = SETTINGS.read().unwrap_or_else(|e| e.into_inner()).clone();
     let cleanup = crate::labs::feature_on(crate::labs::Feature::KhmerCleanup);
     let formatting = crate::labs::feature_on(crate::labs::Feature::KhmerFormatting);
-    if !cleanup && !formatting {
-        return run_with_context(text, settings, bundle_id.map(str::to_owned), processing);
-    }
-    // Personal replacements stay local, even when optional AI cleanup is enabled.
-    let text = if settings.enabled {
-        run_with_context(text, settings, bundle_id.map(str::to_owned), processing)
-    } else {
-        text
-    };
     let started = Instant::now();
-    let result = khmer::process(
-        &text,
-        &crate::dictation::vocabulary::enabled_entries(),
-        cleanup,
-        formatting,
-    );
+    let entries = crate::dictation::vocabulary::enabled_entries();
+    let result = if !cleanup && !formatting {
+        // Personal replacements stay local, even when optional AI cleanup is enabled.
+        let text = run_with_context(text, settings, bundle_id.map(str::to_owned), processing);
+        khmer::restore_english(&text, &entries)
+    } else {
+        let text = if settings.enabled {
+            run_with_context(text, settings, bundle_id.map(str::to_owned), processing)
+        } else {
+            text
+        };
+        let processed = khmer::process(&text, &entries, cleanup, formatting);
+        khmer::restore_english(&processed, &entries)
+    };
     tracing::debug!(
         cleanup_us = started.elapsed().as_micros() as u64,
         "offline Khmer cleanup"

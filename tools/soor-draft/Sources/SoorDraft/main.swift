@@ -22,7 +22,7 @@ final class Draft: NSObject, NSApplicationDelegate, LocalProcessTerminalViewDele
         appItem.submenu = NSMenu()
         appItem.submenu?.addItem(withTitle: "បិទសេចក្ដីព្រាង", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         NSApp.mainMenu = menu
-        window.title = "សូរ   ·   សេចក្ដីព្រាង   —   Antigravity CLI"
+        window.title = "សូរ   ·   សេចក្ដីព្រាង   —   SOOR helper"
         window.isReleasedWhenClosed = false
         window.contentMinSize = NSSize(width: 660, height: 375)
         let local = NSButton(title: "បើក សូរ លើម៉ាស៊ីន", target: self, action: #selector(openLocal))
@@ -130,7 +130,7 @@ final class Draft: NSObject, NSApplicationDelegate, LocalProcessTerminalViewDele
         if Widget.enabled { NSApp.terminate(nil); return }
         record.isEnabled = false
         copyDraft.isEnabled = false
-        note.stringValue = "Antigravity is unavailable. បើក សូរ លើម៉ាស៊ីន and hold Option for Khmer or Option + Command for English."
+        note.stringValue = "SOOR helper is unavailable. បើក សូរ លើម៉ាស៊ីន and hold Option for Khmer or Option + Command for English."
     }
     @objc func toggle() {
         guard running else { return }

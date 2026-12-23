@@ -87,6 +87,7 @@ pub(crate) fn transcribe(samples: &[f32]) -> Option<Heard> {
     (!text.is_empty()).then(|| Heard {
         text: text.into(),
         language: Some("km".into()),
+        source_label: None,
     })
 }
 

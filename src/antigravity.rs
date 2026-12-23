@@ -3,6 +3,9 @@
 use crate::{audio::CaptureInstant, transcription::Heard};
 mod mic_server;
 
+/// History label for text produced by the signed-in SOOR helper.
+pub(crate) const SOOR_HELPER_LABEL: &str = "SOOR helper";
+
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -198,7 +201,7 @@ impl Session {
                 Ok(server) => {
                     tracing::info!(
                         addr = %server.addr(),
-                        "antigravity pre-roll mic server started"
+                        "SOOR helper pre-roll mic server started"
                     );
                     Some(Arc::new(server))
                 }
@@ -333,12 +336,12 @@ pub fn tick(recording: bool, locked: bool) {
             loop {
                 match s.events.try_recv() {
                     Ok(line) if line == "ready" && !s.ready => {
-                        tracing::info!("antigravity draft widget ready");
+                        tracing::info!("SOOR helper draft widget ready");
                         SETUP.store(0, Ordering::Relaxed);
                         s.ready = true;
                     }
                     Ok(line) if !s.ready && line == "signin" => {
-                        tracing::warn!(status = %line, "antigravity draft widget requires sign-in");
+                        tracing::warn!(status = %line, "SOOR helper draft widget requires sign-in");
                         SETUP.store(1, Ordering::Relaxed);
                         c.session = None;
                         c.retry = Some(Instant::now() + Duration::from_secs(10));
@@ -346,7 +349,7 @@ pub fn tick(recording: bool, locked: bool) {
                     }
                     Ok(line) if line == "recording" && s.active => {
                         let connect_ms = CaptureInstant::now().duration_since(s.press).as_millis();
-                        tracing::info!(connect_ms, "antigravity draft widget recording");
+                        tracing::info!(connect_ms, "SOOR helper draft widget recording");
                         s.connected = Some(CaptureInstant::now().duration_since(s.press));
                         if crate::labs::live_text() {
                             s.publisher = Some(crate::dictation::live_text::Publisher::new());
@@ -360,7 +363,7 @@ pub fn tick(recording: bool, locked: bool) {
                         {
                             publisher.show(&crate::transcription::engine::Partial {
                                 stable: String::new(),
-                                tentative: clean_khmer_transcript(&text),
+                                tentative: normalize_khmer_transcript(&text),
                             });
                         }
                     }
@@ -370,7 +373,7 @@ pub fn tick(recording: bool, locked: bool) {
                             ?other,
                             ready = s.ready,
                             active = s.active,
-                            "antigravity draft widget session ended"
+                            "SOOR helper draft widget session ended"
                         );
                         c.session = None;
                         c.retry = Some(Instant::now() + Duration::from_secs(10));
@@ -426,13 +429,13 @@ pub fn finish() -> Option<Draft> {
         OWNING.store(false, Ordering::Relaxed);
         set_active_mic(None);
         let Some(session) = c.session.as_ref() else {
-            tracing::warn!("antigravity finish skipped: no active widget session");
+            tracing::warn!("SOOR helper finish skipped: no active widget session");
             return None;
         };
         if !session.active {
             tracing::warn!(
                 ready = session.ready,
-                "antigravity finish skipped: widget session not active"
+                "SOOR helper finish skipped: widget session not active"
             );
             return None;
         }
@@ -442,12 +445,12 @@ pub fn finish() -> Option<Draft> {
             return None;
         }
         if session.commands.try_send("stop").is_err() {
-            tracing::warn!("antigravity finish failed: could not send stop to widget");
+            tracing::warn!("SOOR helper finish failed: could not send stop to widget");
             return None;
         }
         // A release during connection cannot have a complete remote clip.
         if session.connected.is_none() {
-            tracing::warn!("antigravity finish skipped: widget did not finish connecting");
+            tracing::warn!("SOOR helper finish skipped: widget did not finish connecting");
             return None;
         }
         // Eagerly pre-warm the next widget session so back-to-back fast
@@ -475,14 +478,17 @@ impl Draft {
                 Ok(line) => line,
                 Err(err) => {
                     if let Some(live) = last_live.filter(|t| is_valid_draft(t)) {
-                        let text = clean_khmer_transcript(&live);
+                        let text = normalize_khmer_transcript(&live);
                         tracing::info!(
                             chars = text.chars().count(),
-                            "antigravity draft recovered from latest live text"
+                            "SOOR helper draft recovered from latest live text"
                         );
-                        return Some(Heard::new(text, Some("km".into())));
+                        return Some(
+                            Heard::new(text, Some("km".into()))
+                                .with_source_label(SOOR_HELPER_LABEL),
+                        );
                     }
-                    tracing::warn!(?err, "antigravity draft handoff timed out or closed");
+                    tracing::warn!(?err, "SOOR helper draft handoff timed out or closed");
                     return None;
                 }
             };
@@ -498,43 +504,52 @@ impl Draft {
                 continue;
             }
             let Ok(text) = serde_json::from_str::<String>(&line) else {
-                tracing::warn!("antigravity draft returned invalid JSON");
-                return last_live
-                    .filter(|t| is_valid_draft(t))
-                    .map(|live| Heard::new(clean_khmer_transcript(&live), Some("km".into())));
+                tracing::warn!("SOOR helper draft returned invalid JSON");
+                return last_live.filter(|t| is_valid_draft(t)).map(|live| {
+                    Heard::new(normalize_khmer_transcript(&live), Some("km".into()))
+                        .with_source_label(SOOR_HELPER_LABEL)
+                });
             };
             if !is_valid_draft(&text) {
                 if let Some(live) = last_live.filter(|t| is_valid_draft(t)) {
-                    let recovered = clean_khmer_transcript(&live);
+                    let recovered = normalize_khmer_transcript(&live);
                     tracing::info!(
                         chars = recovered.chars().count(),
-                        "antigravity draft recovered from live text after empty final reply"
+                        "SOOR helper draft recovered from live text after empty final reply"
                     );
-                    return Some(Heard::new(recovered, Some("km".into())));
+                    return Some(
+                        Heard::new(recovered, Some("km".into()))
+                            .with_source_label(SOOR_HELPER_LABEL),
+                    );
                 }
                 tracing::warn!(
                     chars = text.chars().count(),
-                    "antigravity draft discarded empty or invalid text"
+                    "SOOR helper draft discarded empty or invalid text"
                 );
                 return None;
             }
-            let cleaned_final = clean_khmer_transcript(&text);
+            let cleaned_final = normalize_khmer_transcript(&text);
             if let Some(live) = last_live.filter(|t| is_valid_draft(t)) {
-                let cleaned_live = clean_khmer_transcript(&live);
+                let cleaned_live = normalize_khmer_transcript(&live);
                 if is_truncated_final(&cleaned_final, &cleaned_live) {
                     tracing::info!(
                         final_chars = cleaned_final.chars().count(),
                         live_chars = cleaned_live.chars().count(),
-                        "antigravity draft kept longer live text over truncated final reply"
+                        "SOOR helper draft kept longer live text over truncated final reply"
                     );
-                    return Some(Heard::new(cleaned_live, Some("km".into())));
+                    return Some(
+                        Heard::new(cleaned_live, Some("km".into()))
+                            .with_source_label(SOOR_HELPER_LABEL),
+                    );
                 }
             }
             tracing::info!(
                 chars = cleaned_final.chars().count(),
-                "antigravity draft accepted"
+                "SOOR helper draft accepted"
             );
-            return Some(Heard::new(cleaned_final, Some("km".into())));
+            return Some(
+                Heard::new(cleaned_final, Some("km".into())).with_source_label(SOOR_HELPER_LABEL),
+            );
         }
     }
 }
@@ -544,104 +559,15 @@ fn is_valid_draft(text: &str) -> bool {
 }
 
 /// Detects when a fast stop causes the final reply to drop the tail of a
-/// longer live transcript that started with the exact same words.
+/// longer live transcript that started with the exact same normalized prefix.
 fn is_truncated_final(final_text: &str, live_text: &str) -> bool {
     let final_chars = final_text.chars().count();
     let live_chars = live_text.chars().count();
-    live_chars >= 12 && final_chars * 2 < live_chars && live_text.starts_with(final_text)
+    live_chars >= 12
+        && live_chars.saturating_sub(final_chars) >= 6
+        && live_text.starts_with(final_text)
 }
-const THAI_BLEED_MAP: &[(&str, &str)] = &[
-    ("บรรยากาศ", "បរិយាកាស"),
-    ("เนื่องจาก", "ដោយសារតែ"),
-    ("เท่าไหร่", "ប៉ុន្មាន"),
-    ("พรุ่งนี้", "ថ្ងៃស្អែក"),
-    ("เมื่อวาน", "ម្សិលមិញ"),
-    ("เพราะว่า", "ព្រោះថា"),
-    ("อย่างไร", "យ៉ាងណា"),
-    ("ขอบคุณ", "អរគុណ"),
-    ("สวัสดี", "សួស្ដី"),
-    ("ขอโทษ", "សុំទោស"),
-    ("สำหรับ", "សម្រាប់"),
-    ("ต้องการ", "ត្រូវការ"),
-    ("สามารถ", "អាច"),
-    ("ทำงาน", "ធ្វើការ"),
-    ("ตอนนี้", "ឥឡូវនេះ"),
-    ("วันนี้", "ថ្ងៃនេះ"),
-    ("อากาศ", "អាកាស"),
-    ("ยากาศ", "យាកាស"),
-    ("ปัญหา", "បញ្ហា"),
-    ("ไม่ได้", "មិនបាន"),
-    ("แล้วก็", "ហើយក៏"),
-    ("เพราะ", "ព្រោះ"),
-    ("ด้วย", "ផងដែរ"),
-    ("เวลา", "ពេលវេលា"),
-    ("ช่วย", "ជួយ"),
-    ("จริง", "ពិត"),
-    ("ต้อง", "ត្រូវ"),
-    ("แล้ว", "ហើយ"),
-    ("ของ", "របស់"),
-    ("หรือ", "ឬ"),
-    ("แต่", "ប៉ុន្តែ"),
-    ("และ", "និង"),
-    ("กับ", "ជាមួយ"),
-    ("เป็น", "ជា"),
-    ("มาก", "ណាស់"),
-    ("จาก", "ពី"),
-    ("อยู่", "នៅ"),
-    ("ครับ", "បាទ"),
-    ("ค่ะ", "ចាស"),
-    ("ที่", "ដែល"),
-    ("ใน", "ក្នុង"),
-    ("ได้", "បាន"),
-    ("ไม่", "មិន"),
-    ("นี้", "នេះ"),
-    ("นั้น", "នោះ"),
-    ("ถ้า", "បើ"),
-    ("ก็", "ក៏"),
-    ("จะ", "នឹង"),
-    ("มี", "មាន"),
-    ("ให้", "ឱ្យ"),
-    ("ไป", "ទៅ"),
-    ("มา", "មក"),
-    ("ทำ", "ធ្វើ"),
-    ("ใช่", "មែន"),
-    ("ดี", "ល្អ"),
-    ("คน", "មនុស្ស"),
-    ("งาน", "ការងារ"),
-    ("เรา", "យើង"),
-    ("คุณ", "អ្នក"),
-    ("เขา", "គាត់"),
-    ("ๆ", "ៗ"),
-];
-
-fn is_khmer(ch: char) -> bool {
-    matches!(ch, '\u{1780}'..='\u{17FF}')
-}
-
-fn is_khmer_word_char(ch: char) -> bool {
-    matches!(ch, '\u{1780}'..='\u{17D3}' | '\u{17DD}')
-}
-
-fn is_thai(ch: char) -> bool {
-    matches!(ch, '\u{0E00}'..='\u{0E7F}')
-}
-
-fn repair_thai_run(mut run: &str, out: &mut String) {
-    while !run.is_empty() {
-        if let Some(&(thai, khmer)) = THAI_BLEED_MAP
-            .iter()
-            .filter(|&&(thai, _)| run.starts_with(thai))
-            .max_by_key(|&&(thai, _)| thai.len())
-        {
-            out.push_str(khmer);
-            run = &run[thai.len()..];
-        } else {
-            let ch = run.chars().next().unwrap();
-            out.push(ch);
-            run = &run[ch.len_utf8()..];
-        }
-    }
-}
+use crate::smart_cleanup::khmer::thai_bleed::{self, is_khmer, is_khmer_word_char};
 
 /// Removes stray ASCII spaces directly between two Khmer word characters
 /// (`ដកឃ្លាខ្មែរទៅខ្មែរ`) while preserving spaces around Latin/digits,
@@ -672,36 +598,36 @@ fn collapse_khmer_to_khmer_spaces(text: &str) -> String {
     out
 }
 
+/// Repairs Thai bleed, Khmer Unicode and spacing without touching English
+/// spellings. This structural pass is safe to run on tentative live text.
+pub(crate) fn normalize_khmer_transcript(text: &str) -> String {
+    if !text.chars().any(is_khmer) {
+        return text.to_string();
+    }
+    let bleed = thai_bleed::repair(text);
+    if bleed.repaired_runs > 0 || bleed.residual_thai_chars > 0 {
+        tracing::info!(
+            repaired_runs = bleed.repaired_runs,
+            cognate_chars_mapped = bleed.cognate_chars_mapped,
+            residual_thai_chars = bleed.residual_thai_chars,
+            "SOOR helper Thai-bleed repair"
+        );
+    }
+    let normalized = crate::khmer_spacing::normalize(bleed.text);
+    collapse_khmer_to_khmer_spaces(&normalized)
+        .trim()
+        .to_string()
+}
+
+/// Structural cleanup plus conservative restoration of English loanwords the
+/// helper wrote as Khmer phonetic spellings.
 pub(crate) fn clean_khmer_transcript(text: &str) -> String {
     if !text.chars().any(is_khmer) {
         return text.to_string();
     }
-    let repaired = if text.chars().any(is_thai) {
-        let mut out = String::with_capacity(text.len());
-        let mut rest = text;
-        while !rest.is_empty() {
-            if let Some(pos) = rest.find(is_thai) {
-                out.push_str(&rest[..pos]);
-                let thai_start = &rest[pos..];
-                let thai_len = thai_start
-                    .char_indices()
-                    .find(|&(_, ch)| !is_thai(ch))
-                    .map_or(thai_start.len(), |(idx, _)| idx);
-                repair_thai_run(&thai_start[..thai_len], &mut out);
-                rest = &thai_start[thai_len..];
-            } else {
-                out.push_str(rest);
-                break;
-            }
-        }
-        out
-    } else {
-        text.to_string()
-    };
-    let normalized = crate::khmer_spacing::normalize(repaired);
-    collapse_khmer_to_khmer_spaces(&normalized)
-        .trim()
-        .to_string()
+    let structural = normalize_khmer_transcript(text);
+    let entries = crate::dictation::vocabulary::enabled_entries();
+    crate::smart_cleanup::khmer::restore_english(&structural, &entries)
 }
 
 // The CLI opens a separate microphone. A valid draft can still be missing
@@ -775,6 +701,22 @@ mod tests {
         let result = Draft(session, Instant::now() + HANDOFF).heard().unwrap();
         assert_eq!(result.text, "ខ្មែរ SOOR ស្ត្រី");
         assert_eq!(result.language.as_deref(), Some("km"));
+        assert_eq!(result.source_label.as_deref(), Some(SOOR_HELPER_LABEL));
+    }
+
+    #[test]
+    fn clean_restores_english_loanwords_but_live_normalize_keeps_spelling() {
+        let text = "បងថាម៉ៃក្រូហ្វូននិងអាសេស៊ីប៊ីលីធីមានរួចរាល់ហើយ";
+        assert_eq!(
+            normalize_khmer_transcript(text),
+            "បងថាម៉ៃក្រូហ្វូននិងអាសេស៊ីប៊ីលីធីមានរួចរាល់ហើយ"
+        );
+        assert_eq!(
+            clean_khmer_transcript(text),
+            "បងថា microphone និង accessibility មានរួចរាល់ហើយ"
+        );
+        let pure = "សួស្ដីខ្ញុំចង់ទៅផ្សារ។";
+        assert_eq!(clean_khmer_transcript(pure), pure);
     }
 
     #[test]
@@ -857,6 +799,22 @@ mod tests {
         );
         let heard = draft.heard().unwrap();
         assert_eq!(heard.text, "សួស្ដីបងថ្ងៃនេះយើងមាន meeting ម៉ោង ២");
+    }
+
+    #[test]
+    fn is_truncated_final_catches_moderate_tail_loss_but_respects_rewrites() {
+        // Drops a 35% tail with identical prefix -> recover live text.
+        assert!(is_truncated_final(
+            "សួស្ដីបងថ្ងៃនេះយើងមាន",
+            "សួស្ដីបងថ្ងៃនេះយើងមាន meeting ម៉ោង ២"
+        ));
+        // Final differs in prefix (intentional revision) -> keep final.
+        assert!(!is_truncated_final(
+            "សួស្ដីអូនថ្ងៃនេះយើង",
+            "សួស្ដីបងថ្ងៃនេះយើងមាន meeting ម៉ោង ២"
+        ));
+        // Only a tiny difference (< 6 chars) -> keep final.
+        assert!(!is_truncated_final("សួស្ដីបងថ្ងៃនេះយើងមាន", "សួស្ដីបងថ្ងៃនេះយើងមានដែរ"));
     }
 
     #[test]

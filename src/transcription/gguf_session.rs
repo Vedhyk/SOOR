@@ -907,6 +907,7 @@ impl OfflineGgufSession {
             language: crate::transcription::transcript::agreed_language(
                 languages.iter().map(Option::as_deref),
             ),
+            source_label: None,
         })
     }
 
