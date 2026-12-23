@@ -107,6 +107,13 @@ xcrun actool "$root/app/AppIcon.icon" \
   --notices >&2
 cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
 
+# Signature launches this companion relative to the installed executable.
+draft="$bundle/Contents/Helpers/SOOR Draft.app"
+SOOR_DRAFT_ICON="$bundle/Contents/Resources/AppIcon.icns" \
+  SOOR_DRAFT_CONFIGURATION=release SOOR_DRAFT_DEST="$draft" \
+  "$root/tools/soor-draft/build-mac.sh" >&2
+sign "$draft/Contents/MacOS/normalize"
+sign "$draft"
 sign "$bundle/Contents/Library/SoorMicrophone.driver"
 # Soor runs it only to decode the capture's movie, which needs no
 # entitlement; anything it touches is attributed to Soor, its responsible
@@ -114,4 +121,5 @@ sign "$bundle/Contents/Library/SoorMicrophone.driver"
 sign --identifier "$bundle_id.scrawl-helper" "$bundle/Contents/MacOS/scrawl-helper"
 sign --entitlements "$root/.github/release/hex.entitlements" "$bundle"
 codesign --verify --deep --strict --verbose=2 "$bundle"
+bash "$root/tools/soor-draft/check-mac.sh" "$draft" >&2
 echo "$bundle"
