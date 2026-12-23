@@ -674,6 +674,11 @@ pub(super) const KEYS: &[Key] = &[
         "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
     ),
     key(
+        "labs.khmer_phrase_spacing",
+        Kind::Bool,
+        "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline",
+    ),
+    key(
         "labs.italian_cleanup",
         Kind::Bool,
         "Labs: remove hesitations such as ehm and mmm from Italian dictations and respell accent and \

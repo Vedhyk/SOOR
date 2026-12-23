@@ -567,39 +567,11 @@ fn is_truncated_final(final_text: &str, live_text: &str) -> bool {
         && live_chars.saturating_sub(final_chars) >= 6
         && live_text.starts_with(final_text)
 }
-use crate::smart_cleanup::khmer::thai_bleed::{self, is_khmer, is_khmer_word_char};
-
-/// Removes stray ASCII spaces directly between two Khmer word characters
-/// (`ដកឃ្លាខ្មែរទៅខ្មែរ`) while preserving spaces around Latin/digits,
-/// punctuation (`។`, `៕`, `៖`, `,`), and newlines.
-fn collapse_khmer_to_khmer_spaces(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == ' ' {
-            let mut end = i;
-            while end < chars.len() && chars[end] == ' ' {
-                end += 1;
-            }
-            let prev_khmer = i > 0 && is_khmer_word_char(chars[i - 1]);
-            let next_khmer = end < chars.len() && is_khmer_word_char(chars[end]);
-            if prev_khmer && next_khmer {
-                i = end;
-                continue;
-            }
-            out.push(' ');
-            i = end;
-            continue;
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
+use crate::smart_cleanup::khmer::thai_bleed::{self, is_khmer};
 
 /// Repairs Thai bleed, Khmer Unicode and spacing without touching English
-/// spellings. This structural pass is safe to run on tentative live text.
+/// spellings or collapsing Khmer phrase spaces. This structural pass is safe
+/// to run on tentative live text.
 pub(crate) fn normalize_khmer_transcript(text: &str) -> String {
     if !text.chars().any(is_khmer) {
         return text.to_string();
@@ -613,8 +585,7 @@ pub(crate) fn normalize_khmer_transcript(text: &str) -> String {
             "SOOR helper Thai-bleed repair"
         );
     }
-    let normalized = crate::khmer_spacing::normalize(bleed.text);
-    collapse_khmer_to_khmer_spaces(&normalized)
+    crate::khmer_spacing::normalize(bleed.text)
         .trim()
         .to_string()
 }
@@ -627,7 +598,12 @@ pub(crate) fn clean_khmer_transcript(text: &str) -> String {
     }
     let structural = normalize_khmer_transcript(text);
     let entries = crate::dictation::vocabulary::enabled_entries();
-    crate::smart_cleanup::khmer::restore_english(&structural, &entries)
+    let restored = crate::smart_cleanup::khmer::restore_english(&structural, &entries);
+    if crate::labs::feature_on(crate::labs::Feature::KhmerPhraseSpacing) {
+        crate::smart_cleanup::khmer::phrase_spacing::apply(&restored)
+    } else {
+        restored
+    }
 }
 
 // The CLI opens a separate microphone. A valid draft can still be missing
@@ -720,27 +696,36 @@ mod tests {
     }
 
     #[test]
-    fn cleans_thai_bleed_and_khmer_spaces_only_in_khmer_context() {
+    fn cleans_thai_bleed_and_preserves_khmer_phrase_spaces() {
+        assert_eq!(
+            clean_khmer_transcript("ចូលរួមជម្រុញថែរក្សា បរិស្ថាន រមណីយដ្ឋាន ឱ្យស្រស់បំព្រងជានិច្ច។"),
+            "ចូលរួមជម្រុញថែរក្សា បរិស្ថាន រមណីយដ្ឋាន ឱ្យស្រស់បំព្រងជានិច្ច។"
+        );
+        // Repeated spaces collapse to a single space without deleting Khmer phrase breaks.
+        assert_eq!(
+            normalize_khmer_transcript("ចូលរួមជម្រុញថែរក្សា   បរិស្ថាន  រមណីយដ្ឋាន ។"),
+            "ចូលរួមជម្រុញថែរក្សា បរិស្ថាន រមណីយដ្ឋាន។"
+        );
         assert_eq!(
             clean_khmer_transcript("daily routine ของយើង ទៅហើយ"),
-            "daily routine របស់យើងទៅហើយ"
+            "daily routine របស់យើង ទៅហើយ"
         );
         assert_eq!(
             clean_khmer_transcript("បរិยากาศការងារ สำหรับថ្ងៃស្អែក"),
-            "បរិយាកាសការងារសម្រាប់ថ្ងៃស្អែក"
+            "បរិយាកាសការងារ សម្រាប់ថ្ងៃស្អែក"
         );
-        // Compound Thai runs without spaces are repaired greedily.
+        // Compound Thai runs without spaces are repaired greedily while preserving spaces.
         assert_eq!(
             clean_khmer_transcript("ខ្ញុំ ไม่ได้ ទៅ แล้วก็ ធ្វើការ"),
-            "ខ្ញុំមិនបានទៅហើយក៏ធ្វើការ"
+            "ខ្ញុំ មិនបាន ទៅ ហើយក៏ ធ្វើការ"
         );
-        // Spaces around English words and after Khmer punctuation stay intact.
+        // Spaces around English words, Khmer phrases, and after Khmer punctuation stay intact.
         assert_eq!(
             clean_khmer_transcript("សូម ផ្ញើ invoice ឱ្យ client ផង។ អរគុណ ច្រើន"),
-            "សូមផ្ញើ invoice ឱ្យ client ផង។ អរគុណច្រើន"
+            "សូម ផ្ញើ invoice ឱ្យ client ផង។ អរគុណ ច្រើន"
         );
         // Thai maiyamok (`ๆ`) is converted to Khmer lek too (`ៗ`).
-        assert_eq!(clean_khmer_transcript("ល្អ ណាស់ๆ ថ្ងៃ នេះ"), "ល្អណាស់ៗ ថ្ងៃនេះ");
+        assert_eq!(clean_khmer_transcript("ល្អ ណាស់ๆ ថ្ងៃ នេះ"), "ល្អ ណាស់ៗ ថ្ងៃ នេះ");
         assert_eq!(
             clean_khmer_transcript("pure thai ของสำหรับแล้ว"),
             "pure thai ของสำหรับแล้ว"
@@ -772,7 +757,7 @@ mod tests {
             Instant::now() + Duration::from_millis(50),
         );
         let heard = draft.heard().unwrap();
-        assert_eq!(heard.text, "សួស្ដីថ្ងៃនេះមិនបានទៅ");
+        assert_eq!(heard.text, "សួស្ដី ថ្ងៃ នេះ មិនបាន ទៅ");
         assert_eq!(heard.language.as_deref(), Some("km"));
     }
 
@@ -798,7 +783,7 @@ mod tests {
             Instant::now() + Duration::from_millis(50),
         );
         let heard = draft.heard().unwrap();
-        assert_eq!(heard.text, "សួស្ដីបងថ្ងៃនេះយើងមាន meeting ម៉ោង ២");
+        assert_eq!(heard.text, "សួស្ដីបង ថ្ងៃនេះយើងមាន meeting ម៉ោង ២");
     }
 
     #[test]

@@ -464,7 +464,7 @@ pub fn log_launch() {
     );
 }
 
-// SOOR shipped these three defaults before the Khmer cleanup lab.
+// SOOR graduated these defaults on; users can still toggle each one in Labs.
 #[cfg(test)]
 pub(crate) fn expected_default(feature: Feature) -> bool {
     matches!(
@@ -472,6 +472,7 @@ pub(crate) fn expected_default(feature: Feature) -> bool {
         Feature::SecondDictationShortcut
             | Feature::AntigravityDictation
             | Feature::VoiceEnhancement
+            | Feature::KhmerPhraseSpacing
     )
 }
 

@@ -246,6 +246,19 @@
       "title": "Clean up Khmer"
     },
     {
+      "added": "2026-12-23",
+      "group": "output",
+      "groupTitle": "Output",
+      "id": "khmer-phrase-spacing",
+      "oses": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "summary": "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline",
+      "title": "Khmer phrase spacing"
+    },
+    {
       "added": "2026-12-10",
       "group": "output",
       "groupTitle": "Output",
@@ -988,6 +1001,17 @@
       ],
       "summary": "Record dictation through Apple's voice processing so Mic Mode can turn on Voice Isolation and cut background noise.",
       "title": "Voice isolation"
+    },
+    {
+      "added": "2026-12-19",
+      "group": "dictation",
+      "groupTitle": "Dictation",
+      "id": "dictation-system-audio",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Mix audio playing on your Mac (such as a video or call) into dictation while holding the shortcut.",
+      "title": "Include system audio"
     },
     {
       "added": "2026-11-23",

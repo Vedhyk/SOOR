@@ -1,5 +1,6 @@
 //! Conservative final pass for the Khmer shortcut. No model, files or network.
 mod format;
+pub(crate) mod phrase_spacing;
 pub(crate) mod thai_bleed;
 
 use crate::dictation::vocabulary::{KHMER_TERMS, VocabularyEntry};

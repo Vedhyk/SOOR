@@ -6588,6 +6588,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.3",
  "hound",
+ "icu_segmenter",
  "image",
  "libc",
  "native-tls",

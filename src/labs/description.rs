@@ -64,6 +64,9 @@ impl Feature {
             Self::KhmerCleanup => {
                 "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline"
             }
+            Self::KhmerPhraseSpacing => {
+                "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline"
+            }
             Self::ItalianCleanup => {
                 "Remove hesitations such as ehm and mmm from Italian dictations and fix accent and apostrophe slips such as perchè, pò, and qual'è, without an AI model"
             }

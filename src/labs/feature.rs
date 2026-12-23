@@ -165,6 +165,7 @@ define_features! {
     TechWords => labs(tech_words), "tech-words", Output, Everyone, EVERY, 20261210;
     KhmerFormatting => labs(khmer_formatting), "khmer-formatting", Output, Everyone, EVERY, 20261218;
     KhmerCleanup => labs(khmer_cleanup), "khmer-cleanup", Output, Everyone, EVERY, 20261218;
+    KhmerPhraseSpacing => labs(khmer_phrase_spacing), "khmer-phrase-spacing", Output, Everyone, EVERY, 20261223;
     ItalianCleanup => labs(italian_cleanup), "italian-cleanup", Output, Everyone, EVERY, 20261210;
     CleanUpWithAppleIntelligence => labs(clean_up_with_apple_intelligence), "clean-up-apple-intelligence", Output, Everyone, MACOS, 20261113;
     NeutralVoice => labs(neutral_voice), "neutral-voice", Output, Everyone, MACOS, 20261120;

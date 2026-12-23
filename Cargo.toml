@@ -90,6 +90,7 @@ flate2 = "1.1.10"
 fs2 = "0.4.3"
 getrandom = "0.4.3"
 hound = "3.5.1"
+icu_segmenter = { version = "2.3.0", default-features = false, features = ["compiled_data"] }
 libc = "0.2.191"
 nnnoiseless = { version = "0.5.2", default-features = false }
 oxc_allocator = "0.156.0"
