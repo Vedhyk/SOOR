@@ -313,8 +313,11 @@ impl<'a, B: TransducerBackend> StreamSession<'a, B> {
         }
         let n = self.config.max_active_paths.min(scores.len()).max(1);
         let mut ranked: Vec<(usize, f32)> = scores.iter().copied().enumerate().collect();
+        if n < ranked.len() {
+            ranked.select_nth_unstable_by(n, |a, b| b.1.total_cmp(&a.1));
+            ranked.truncate(n);
+        }
         ranked.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
-        ranked.truncate(n);
 
         let mut next: HashMap<Vec<i32>, Hypothesis> = HashMap::with_capacity(n);
         for (flat_idx, raw_lp) in ranked {

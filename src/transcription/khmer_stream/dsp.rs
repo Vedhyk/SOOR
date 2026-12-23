@@ -261,12 +261,20 @@ pub(crate) fn fbank(samples: &[f32]) -> Vec<f32> {
 }
 
 /// Band-limited windowed-sinc streaming resampler.
+///
+/// Precomputes polyphase FIR kernels when `rate_out / gcd(rate_in, rate_out)`
+/// is small (e.g. 48→16 kHz = 1 phase, 44.1→16 kHz = 160 phases), avoiding
+/// per-tap `sin`/`cos` calls in the streaming hot loop.
 pub(crate) struct Resampler {
     rate_in: usize,
     rate_out: usize,
+    up: usize,
+    down: usize,
     cutoff: f64,
     width: f64,
     half: isize,
+    taps: usize,
+    phases: Option<Vec<Vec<f64>>>,
     buf: Vec<f32>,
     buf_start: isize,
     n_in: usize,
@@ -275,17 +283,51 @@ pub(crate) struct Resampler {
 
 impl Resampler {
     pub(crate) fn new(rate_in: u32, rate_out: u32) -> Self {
+        let rate_in_u = rate_in as usize;
+        let rate_out_u = rate_out as usize;
+        let g = {
+            let (mut a, mut b) = (rate_in_u, rate_out_u);
+            while b != 0 {
+                let t = a % b;
+                a = b;
+                b = t;
+            }
+            a.max(1)
+        };
+        let up = rate_out_u / g;
+        let down = rate_in_u / g;
         let rate_in_f = f64::from(rate_in);
-        let rate_out_f = f64::from(rate_out);
-        let cutoff = 0.99 * 0.5 * rate_in_f.min(rate_out_f);
+        let cutoff = 0.99 * 0.5 * rate_in_f.min(f64::from(rate_out));
         let width = RESAMPLE_ZEROS / (2.0 * cutoff);
         let half = (width * rate_in_f).ceil() as isize;
+        let taps = (2 * half + 2) as usize;
+        let phases = (up <= 512).then(|| {
+            (0..up)
+                .map(|p| {
+                    let frac = ((p * down) % up) as f64 / up as f64;
+                    let mut kernel = vec![0.0_f64; taps];
+                    for (j, off) in (-half..=(half + 1)).enumerate() {
+                        let dt = (frac - off as f64) / rate_in_f;
+                        if dt.abs() < width {
+                            let window = 0.5 * (1.0 + (PI * dt / width).cos());
+                            kernel[j] =
+                                2.0 * cutoff * Self::sinc(2.0 * cutoff * dt) * window / rate_in_f;
+                        }
+                    }
+                    kernel
+                })
+                .collect()
+        });
         Self {
-            rate_in: rate_in as usize,
-            rate_out: rate_out as usize,
+            rate_in: rate_in_u,
+            rate_out: rate_out_u,
+            up,
+            down,
             cutoff,
             width,
             half,
+            taps,
+            phases,
             buf: Vec::new(),
             buf_start: 0,
             n_in: 0,
@@ -310,25 +352,50 @@ impl Resampler {
         let mut out = Vec::with_capacity(last_out - self.n_out);
         let rate_in_f = self.rate_in as f64;
         let rate_out_f = self.rate_out as f64;
-        for k in self.n_out..last_out {
-            let t = k as f64 / rate_out_f;
-            let centre = (t * rate_in_f).floor() as isize;
-            let mut acc = 0.0_f64;
-            for off in -self.half..=(self.half + 1) {
-                let idx = centre + off;
-                let rel = idx - self.buf_start;
-                if rel < 0 || rel >= self.buf.len() as isize {
-                    continue;
+        if let Some(phases) = &self.phases {
+            let buf_len = self.buf.len();
+            for k in self.n_out..last_out {
+                let centre = ((k * self.down) / self.up) as isize;
+                let rel_start = centre - self.half - self.buf_start;
+                let kernel = &phases[k % self.up];
+                let mut acc = 0.0_f64;
+                if rel_start >= 0 && (rel_start as usize + self.taps) <= buf_len {
+                    let s = &self.buf[rel_start as usize..rel_start as usize + self.taps];
+                    for (x, w) in s.iter().zip(kernel.iter()) {
+                        acc += f64::from(*x) * *w;
+                    }
+                } else {
+                    for (j, w) in kernel.iter().enumerate() {
+                        let rel = rel_start + j as isize;
+                        if rel >= 0 && rel < buf_len as isize {
+                            acc += f64::from(self.buf[rel as usize]) * *w;
+                        }
+                    }
                 }
-                let dt = t - idx as f64 / rate_in_f;
-                if dt.abs() >= self.width {
-                    continue;
-                }
-                let window = 0.5 * (1.0 + (PI * dt / self.width).cos());
-                let w = 2.0 * self.cutoff * Self::sinc(2.0 * self.cutoff * dt) * window / rate_in_f;
-                acc += f64::from(self.buf[rel as usize]) * w;
+                out.push(acc as f32);
             }
-            out.push(acc as f32);
+        } else {
+            for k in self.n_out..last_out {
+                let t = k as f64 / rate_out_f;
+                let centre = (t * rate_in_f).floor() as isize;
+                let mut acc = 0.0_f64;
+                for off in -self.half..=(self.half + 1) {
+                    let idx = centre + off;
+                    let rel = idx - self.buf_start;
+                    if rel < 0 || rel >= self.buf.len() as isize {
+                        continue;
+                    }
+                    let dt = t - idx as f64 / rate_in_f;
+                    if dt.abs() >= self.width {
+                        continue;
+                    }
+                    let window = 0.5 * (1.0 + (PI * dt / self.width).cos());
+                    let w =
+                        2.0 * self.cutoff * Self::sinc(2.0 * self.cutoff * dt) * window / rate_in_f;
+                    acc += f64::from(self.buf[rel as usize]) * w;
+                }
+                out.push(acc as f32);
+            }
         }
         self.n_out = last_out;
         let keep_from =

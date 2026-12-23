@@ -259,6 +259,9 @@ fn word_character(character: char) -> bool {
 /// surrounded by them would never look like it stands on its own and
 /// replacements inside these sentences would never match.
 fn space_delimited_script(character: char) -> bool {
+    if character.is_ascii() {
+        return true;
+    }
     static UNSPACED: OnceLock<Regex> = OnceLock::new();
     let unspaced = UNSPACED.get_or_init(|| {
         Regex::new(

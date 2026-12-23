@@ -347,19 +347,23 @@ fn is_bridge_seed(m: usize, mat: &[f32], n: usize) -> bool {
     if nbrs.len() < 4 {
         return false;
     }
-    for &a in &nbrs {
-        for &b in &nbrs {
-            if b <= a {
-                continue;
-            }
+    // Precompute neighborhood support once per candidate instead of scanning
+    // `nbrs` inside every `(a, b)` pair (O(n^3) instead of O(n^4)).
+    let supported: Vec<usize> = nbrs
+        .iter()
+        .copied()
+        .filter(|&a| nbrs.iter().filter(|&&x| mat[a * n + x] >= 0.75).count() >= 2)
+        .collect();
+    if supported.len() < 2 {
+        return false;
+    }
+    for (idx, &a) in supported.iter().enumerate() {
+        let ma = mat[m * n + a];
+        for &b in &supported[idx + 1..] {
             let cab = mat[a * n + b];
-            let min_edge = mat[m * n + a].min(mat[m * n + b]);
+            let min_edge = ma.min(mat[m * n + b]);
             if cab < 0.74 && cab + BRIDGE_DROP <= min_edge {
-                let side_a = nbrs.iter().filter(|&&x| mat[a * n + x] >= 0.75).count();
-                let side_b = nbrs.iter().filter(|&&x| mat[b * n + x] >= 0.75).count();
-                if side_a >= 2 && side_b >= 2 {
-                    return true;
-                }
+                return true;
             }
         }
     }

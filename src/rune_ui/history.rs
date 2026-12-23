@@ -833,7 +833,11 @@ pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
                         p,
                         Item {
                             key: format!("history-entry{id}"),
-                            title: entry.final_text.replace('\n', " "),
+                            title: if entry.final_text.contains('\n') {
+                                entry.final_text.replace('\n', " ")
+                            } else {
+                                entry.final_text.clone()
+                            },
                             meta,
                             meta_ink: None,
                             time: event_age(entry.timestamp_ms),

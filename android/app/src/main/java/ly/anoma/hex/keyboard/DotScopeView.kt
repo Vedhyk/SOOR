@@ -14,10 +14,11 @@ internal class DotScopeView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ink = context.getColor(R.color.angkor_gold)
     private var tick = 0
-    fun clear() { tick = 0; levels.fill(0f); invalidate() }
+    private var head = 0
+    fun clear() { tick = 0; head = 0; levels.fill(0f); invalidate() }
     fun push(rms: Float) {
-        levels.copyInto(levels, 0, 1, levels.size)
-        levels[levels.lastIndex] = (sqrt(rms.coerceAtLeast(0f)) * 3.2f).coerceIn(0f, 1f)
+        levels[head] = (sqrt(rms.coerceAtLeast(0f)) * 3.2f).coerceIn(0f, 1f)
+        head = (head + 1) % levels.size
         tick++; invalidate()
     }
     override fun onDraw(canvas: Canvas) {
@@ -26,7 +27,8 @@ internal class DotScopeView(context: Context) : View(context) {
         val radius = resources.displayMetrics.density * .95f
         paint.color = ink
         for (x in 0 until columns) {
-            val level = levels[(x * levels.size / columns).coerceAtMost(levels.lastIndex)]
+            val idx = (x * levels.size / columns).coerceAtMost(levels.lastIndex)
+            val level = levels[(head + idx) % levels.size]
             val wave = level * kotlin.math.sin((x + tick) * .55f) * 2.65f
             for (y in -3..3) {
                 val edge = (1f - abs(y - wave)).coerceIn(0f, 1f)

@@ -101,6 +101,9 @@ impl Library {
     /// A meeting by exact id, or by a unique prefix of at least six characters.
     pub fn meeting(&self, id: &str) -> Result<Arc<Meeting>> {
         let id = id.trim();
+        if let Some(meeting) = self.meeting_exact(id) {
+            return Ok(meeting);
+        }
         let meetings = self.scan()?.meetings;
         if let Some(meeting) = meetings.iter().find(|meeting| meeting.id == id) {
             return Ok(meeting.clone());
@@ -119,5 +122,49 @@ impl Library {
                 matches.len()
             )),
         }
+    }
+
+    /// Fast path for exact meeting ids: inspect only `self.root.join(id)`
+    /// instead of scanning every meeting directory in the library.
+    fn meeting_exact(&self, id: &str) -> Option<Arc<Meeting>> {
+        if id.is_empty() || id.starts_with('.') || id.contains(['/', '\\']) {
+            return None;
+        }
+        let directory = self.root.join(id);
+        if !directory.is_dir() {
+            return None;
+        }
+        let fingerprint = fingerprint(&directory);
+        let cached = self
+            .cache
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .get(id)
+            .cloned();
+        let meeting = match cached {
+            Some((cached, meeting)) if cached == fingerprint => meeting,
+            _ => {
+                let meeting = Arc::new(load(&directory, id, fingerprint.in_progress).ok()?);
+                self.cache
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner())
+                    .insert(id.to_owned(), (fingerprint, meeting.clone()));
+                meeting
+            }
+        };
+        let retention = crate::app_settings::meeting_retention();
+        let now_ms = crate::desktop::events::now_ms();
+        let can_recover = crate::meeting::recovery::can_recover();
+        let pending = directory.join(crate::meeting::FINAL_PENDING_FILE).exists()
+            || (can_recover
+                && crate::meeting::recovery::wants_recovery(&directory, &meeting.manifest));
+        crate::meeting::retention::readable(
+            &meeting.manifest,
+            meeting.status,
+            pending,
+            retention,
+            now_ms,
+        )
+        .then_some(meeting)
     }
 }

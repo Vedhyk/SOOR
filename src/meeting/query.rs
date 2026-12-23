@@ -878,26 +878,28 @@ fn edit_distance(left: &str, right: &str, limit: usize) -> Option<usize> {
         return None;
     }
     let width = right.len() + 1;
-    let mut rows = vec![vec![0; width]; left.len() + 1];
-    for (index, row) in rows.iter_mut().enumerate() {
-        row[0] = index;
-    }
-    for (index, cell) in rows[0].iter_mut().enumerate() {
-        *cell = index;
-    }
+    let mut prev2 = vec![0_usize; width];
+    let mut prev1 = (0..width).collect::<Vec<_>>();
+    let mut curr = vec![0_usize; width];
     for i in 1..=left.len() {
+        curr[0] = i;
+        let mut row_min = i;
         for j in 1..=right.len() {
             let cost = usize::from(left[i - 1] != right[j - 1]);
-            let mut value = (rows[i - 1][j] + 1)
-                .min(rows[i][j - 1] + 1)
-                .min(rows[i - 1][j - 1] + cost);
+            let mut value = (prev1[j] + 1).min(curr[j - 1] + 1).min(prev1[j - 1] + cost);
             if i > 1 && j > 1 && left[i - 1] == right[j - 2] && left[i - 2] == right[j - 1] {
-                value = value.min(rows[i - 2][j - 2] + 1);
+                value = value.min(prev2[j - 2] + 1);
             }
-            rows[i][j] = value;
+            curr[j] = value;
+            row_min = row_min.min(value);
         }
+        if row_min > limit {
+            return None;
+        }
+        std::mem::swap(&mut prev2, &mut prev1);
+        std::mem::swap(&mut prev1, &mut curr);
     }
-    let distance = rows[left.len()][right.len()];
+    let distance = prev1[right.len()];
     (distance <= limit).then_some(distance)
 }
 
@@ -1038,7 +1040,7 @@ fn admits(kind: MatchKind, exact_passages: u32, passages: u32, common: f32) -> b
 
 fn expand<'a>(
     term: &str,
-    vocabulary: impl Iterator<Item = &'a String>,
+    vocabulary: impl Iterator<Item = &'a str>,
     fuzzy: bool,
 ) -> Vec<(String, MatchKind)> {
     let term_sound = soundex(term);
@@ -1053,7 +1055,7 @@ fn expand<'a>(
             let candidate_length = candidate.chars().count();
             if (length >= 4 && candidate.starts_with(term) && candidate_length <= length + 5)
                 || (candidate_length >= 5
-                    && term.starts_with(candidate.as_str())
+                    && term.starts_with(candidate)
                     && length - candidate_length <= 3)
             {
                 Some(MatchKind::Prefix)
@@ -1074,7 +1076,7 @@ fn expand<'a>(
             }
         };
         if let Some(kind) = kind {
-            expansions.push((candidate.clone(), kind));
+            expansions.push((candidate.to_string(), kind));
         }
     }
     expansions.sort_unstable_by(|left, right| left.0.cmp(&right.0));
@@ -1096,7 +1098,7 @@ struct Alias {
 fn vocabulary_aliases(
     term: &str,
     vocabulary: &[VocabularyEntry],
-    corpus: &HashMap<&String, u32>,
+    corpus: &HashMap<&str, u32>,
     common: f32,
 ) -> Vec<Alias> {
     let mut aliases: Vec<Alias> = Vec::new();
@@ -1140,13 +1142,13 @@ fn vocabulary_aliases(
                 break;
             }
             let (left, right) = (stem(&word[..split]), stem(&word[split..]));
-            if corpus.contains_key(&left) && corpus.contains_key(&right) {
+            if corpus.contains_key(left.as_str()) && corpus.contains_key(right.as_str()) {
                 add(vec![left, right], MatchKind::Alias);
             }
         }
         for (candidate, passages) in corpus {
             if sounds_alike(term, candidate) && admits(MatchKind::Phonetic, 0, *passages, common) {
-                add(vec![(*candidate).clone()], MatchKind::Phonetic);
+                add(vec![(*candidate).to_string()], MatchKind::Phonetic);
             }
         }
     }
@@ -1267,7 +1269,7 @@ fn score(
 ) -> Vec<Scored> {
     debug_assert_eq!(passages.len(), owners.len());
     // Per stem: documents containing it, and the last document counted.
-    let mut counted: HashMap<&String, (u32, usize)> = HashMap::new();
+    let mut counted: HashMap<&str, (u32, usize)> = HashMap::new();
     let mut total_length = 0_usize;
     let mut documents = 0_u32;
     for (index, (passage, owner)) in passages.iter().zip(owners).enumerate() {
@@ -1276,7 +1278,7 @@ fn score(
             documents += 1;
         }
         for stem in passage.frequencies.keys() {
-            let (count, last) = counted.entry(stem).or_insert((0, usize::MAX));
+            let (count, last) = counted.entry(stem.as_str()).or_insert((0, usize::MAX));
             if *last != *owner {
                 *count += 1;
                 *last = *owner;
@@ -1292,13 +1294,10 @@ fn score(
         .collect::<HashMap<_, _>>();
     let average_length = total_length as f32 / passages.len() as f32;
     let idf = |stem: &str| {
-        let frequency = document_frequency
-            .get(&stem.to_string())
-            .copied()
-            .unwrap_or(0) as f32;
+        let frequency = document_frequency.get(stem).copied().unwrap_or(0) as f32;
         (1.0 + (documents as f32 - frequency + 0.5) / (frequency + 0.5)).ln()
     };
-    let passages_with = |stem: &String| document_frequency.get(stem).copied().unwrap_or(0);
+    let passages_with = |stem: &str| document_frequency.get(stem).copied().unwrap_or(0);
     let common = (documents as f32 * COMMON_SHARE).max(COMMON_MIN_PASSAGES);
     let expansions = query
         .terms

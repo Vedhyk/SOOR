@@ -3,6 +3,22 @@ import type { GeminiTranscribeError, GeminiTranscribeResult, TranscribeRequest }
 
 const model = "gemini-transcribe-live-1";
 const endpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+const decoder = new TextDecoder();
+const AUDIO_CHUNK_BYTES = 3200;
+
+function decodeBase64(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+function encodeBase64Chunk(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
 type Result = GeminiTranscribeResult | GeminiTranscribeError;
 type Socket = WebSocket;
 function failure(status: number, error: string): GeminiTranscribeError {
@@ -36,7 +52,7 @@ export async function transcribeSmart(
 ): Promise<Result> {
   let pcm: Uint8Array | null;
   try {
-    pcm = parseSmartWav(Uint8Array.from(atob(request.audioBase64), c => c.charCodeAt(0)));
+    pcm = parseSmartWav(decodeBase64(request.audioBase64));
   } catch {
     pcm = null;
   }
@@ -71,15 +87,15 @@ export async function transcribeSmart(
       ws.addEventListener("message", ({ data }) => {
         if (done) return;
         try {
-          const msg = JSON.parse(typeof data === "string" ? data : new TextDecoder().decode(data));
+          const msg = JSON.parse(typeof data === "string" ? data : decoder.decode(data));
           if (msg.error) return fail();
           if (msg.setupComplete && !started) {
             started = true;
             send({ realtimeInput: { activityStart: {} } });
-            for (let offset = 0; offset < audio.length; offset += 3200) {
-              const bytes = audio.subarray(offset, offset + 3200);
+            for (let offset = 0; offset < audio.length; offset += AUDIO_CHUNK_BYTES) {
+              const bytes = audio.subarray(offset, offset + AUDIO_CHUNK_BYTES);
               send({ realtimeInput: { audio: {
-                data: btoa(String.fromCharCode(...bytes)), mimeType: "audio/pcm;rate=16000",
+                data: encodeBase64Chunk(bytes), mimeType: "audio/pcm;rate=16000",
               } } });
             }
             send({ realtimeInput: { activityEnd: {} } });

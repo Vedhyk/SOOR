@@ -315,7 +315,9 @@ fn rune_hud_frames() {
     dump.extend(size.1.to_le_bytes());
     for (n, frame) in frames.iter().enumerate() {
         dump.extend(bytes(&DotUniforms::new(frame, layout, target)));
-        let mut packed = packed_dots(frame);
+        let mut dots_buf = [0_u8; crate::rune_hud::MAX_DOTS * 8];
+        let dots_len = packed_dots(frame, &mut dots_buf);
+        let mut packed = dots_buf[..dots_len].to_vec();
         packed.resize(DOT_BYTES as usize, 0);
         dump.extend(packed);
         let mut encoder = device.create_command_encoder(&Default::default());

@@ -73,6 +73,10 @@ impl HistoryStore {
     }
 
     pub(super) fn cancel_recordings(&mut self) {
+        if self.deferred.audio.is_empty() {
+            self.deferred.audio_bytes = 0;
+            return;
+        }
         let kept: std::collections::HashSet<_> = self
             .entries
             .iter()
