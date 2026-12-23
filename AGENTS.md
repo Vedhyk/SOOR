@@ -3,10 +3,9 @@
 
 ## Workflow
 
-- `dev` is canonical and ships the Rune desktop UI on macOS, Windows, and Linux (there is no `main`).
-- `dev` accepts changes only through pull requests. `production` only moves by a fast-forward from `dev` (`git push origin dev:production`, by thdxr, R44VC0RP or kitlangton), never a pull request: the repository allows no merge commits. `.github/`, `CODEOWNERS`, `src/updater*`, `app/update-requirement.txt`, `*.entitlements`, and release/signing scripts require Dax (`@thdxr`).
-- Branch from `dev`, open a PR to `dev`, and merge once it compiles locally without waiting on CI (`compile.yml` runs `cargo clippy --locked --bin hex -- -D warnings`; full suites run in Release's `check`/`stable` channels and manual `check-<os>.yml` dispatches).
-- Publish app releases from `dev` (`release.yml`). Fast-forward `production` from `dev` only to deploy the production site (`deploy.yml`); never commit directly to `production`.
+- **SOOR (`mengkhy/SOOR`)** uses **`main`** as the single canonical trunk branch (`origin/main`). Upstream `anomalyco/hex.git` (`upstream/dev`) uses `dev`; never merge `upstream/dev` directly into `main` (sync via a dedicated `chore/sync-upstream` branch or cherry-pick).
+- Branch short-lived `feat/*`, `fix/*`, or `chore/*` branches from `main` and open PRs into `main`. Path-filtered CI runs automatically (`compile.yml` for Rust/desktop, `unsigned-iphone.yml` for `ios/**`, `agent-policy.yml` for `agent/*` PRs).
+- Releases are tag-driven (`v*.*.*`): pushing a `v*` tag triggers `test-builds.yml`; publishing to `mengkhy/soor-releases` runs via `publish-soor-release.yml`. Upstream Hex workflows (`deploy.yml`, `release.yml`, `release-ios.yml`) are `workflow_dispatch`-only so they never run accidentally on `main`.
 - Any change to what the window draws must update goldens in the same PR (see [`docs/design-system.md`](docs/design-system.md) §Verification).
 - Bump Hex's Rune pin (`rune`, `rune-kit`, `rune-theme-opencode`, `rune-motion` in `Cargo.toml` and `Cargo.lock`) only in a dedicated PR or when a task needs a Rune fix: adapt to Rune's `CHANGELOG.md`, update `cargoGitDependencies."rune-0.0.1"` in `nix/package.nix`, keep `windows` at `0.62.2` for `gpu-allocator` in `Cargo.lock`, and run `scripts/check rune_ui`. Report Rune bugs upstream rather than working around them. Never run `cargo publish`.
 

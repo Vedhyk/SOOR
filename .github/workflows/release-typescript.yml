@@ -5,7 +5,7 @@ name: Release TypeScript SDK
 # this workflow on dev to publish an unreleased SDK version and tag it.
 on:
   push:
-    branches: [dev]
+    branches: [main]
     paths:
       - "sdk/**"
       - ".github/workflows/release-typescript.yml"
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   version:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,7 +38,7 @@ jobs:
           pr-title: "chore: release TypeScript SDK"
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:

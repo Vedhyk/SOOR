@@ -54,14 +54,10 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: Run from dev. Select check (build, sign, and verify), dev (dev channel), or stable (public release).
+        description: Run from main. Select check (build, sign, and verify), dev (dev channel), or stable (public release).
         type: choice
         options: [check, dev, stable]
         default: check
-  push:
-    branches: [dev]
-    # Docs and the site alone cut no dev build.
-    paths-ignore: ["docs/**", "site/**", "**/*.md"]
 
 permissions:
   contents: read

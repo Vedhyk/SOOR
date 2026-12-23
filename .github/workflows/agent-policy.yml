@@ -8,7 +8,7 @@ name: hex-agent-policy
 # requests pass immediately.
 on:
   pull_request:
-    branches: [dev]
+    branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:

@@ -7,7 +7,7 @@ name: Test builds
 # docs/test-builds.md.
 on:
   push:
-    branches: [dev]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
