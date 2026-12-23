@@ -9,5 +9,7 @@
 pub(crate) mod dsp;
 pub(crate) mod hotwords;
 pub(crate) mod onnx_meta;
+#[cfg(feature = "onnx-benchmark")]
+pub(crate) mod ort_backend;
 pub(crate) mod transducer;
 pub(crate) mod words;

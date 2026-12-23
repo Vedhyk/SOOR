@@ -208,9 +208,9 @@ impl OnlineFbank {
             let mean = sum / WIN as f32;
             let mut prev = self.frame[0] - mean;
             self.frame[0] = (prev * FIRST_SCALE) * window[0];
-            for j in 1..WIN {
+            for (j, &w) in window.iter().enumerate().skip(1) {
                 let cur = self.frame[j] - mean;
-                self.frame[j] = (cur - PREEMPH * prev) * window[j];
+                self.frame[j] = (cur - PREEMPH * prev) * w;
                 prev = cur;
             }
             self.fft.power(&self.frame, &mut self.spectrum);
