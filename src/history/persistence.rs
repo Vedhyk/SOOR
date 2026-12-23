@@ -3,12 +3,28 @@ use super::*;
 use std::io::Write;
 use std::sync::Mutex;
 
+struct ArcEntries<'a>(&'a [std::sync::Arc<HistoryEntry>]);
+
+impl Serialize for ArcEntries<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.0.iter().map(std::sync::Arc::as_ref))
+    }
+}
+
+#[derive(Serialize)]
+struct SavedHistorySnapshot<'a> {
+    version: u32,
+    next_id: u64,
+    entries: ArcEntries<'a>,
+}
+
 pub(super) struct Snapshot {
     path: PathBuf,
     recordings: PathBuf,
-    entries: std::sync::Arc<Vec<HistoryEntry>>,
+    entries: std::sync::Arc<Vec<std::sync::Arc<HistoryEntry>>>,
     next_id: u64,
     revision: u64,
+    sweep_recordings: bool,
     #[cfg(test)]
     hook: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
 }
@@ -21,16 +37,17 @@ impl Snapshot {
             entries: std::sync::Arc::clone(&store.entries),
             next_id: store.next_id,
             revision: store.revision,
+            sweep_recordings: store.recordings_dirty,
             #[cfg(test)]
             hook: store.deferred.persist_hook.clone(),
         }
     }
 
     fn write(&self) -> io::Result<Option<(SystemTime, u64)>> {
-        let json = serde_json::to_vec(&SavedHistory {
+        let json = serde_json::to_vec(&SavedHistorySnapshot {
             version: VERSION,
             next_id: self.next_id,
-            entries: &self.entries,
+            entries: ArcEntries(&self.entries),
         })
         .map_err(io::Error::other)?;
         #[cfg(test)]
@@ -42,7 +59,7 @@ impl Snapshot {
         }
         let temporary = self.path.with_extension("json.tmp");
         let written = (|| -> io::Result<()> {
-            let mut file = fs::File::create(&temporary)?;
+            let mut file = open_private_temp(&temporary)?;
             restrict_to_owner(&file)?;
             file.write_all(&json)?;
             file.sync_all()
@@ -54,19 +71,24 @@ impl Snapshot {
             return Err(error);
         }
         let state = file_state(&self.path);
-        let kept: std::collections::HashSet<u64> = self
-            .entries
-            .iter()
-            .filter(|entry| entry.has_recording())
-            .map(|entry| entry.id)
-            .collect();
-        recordings::sweep(&self.recordings, self.next_id, |id| kept.contains(&id));
+        if self.sweep_recordings {
+            let kept: std::collections::HashSet<u64> = self
+                .entries
+                .iter()
+                .filter(|entry| entry.has_recording())
+                .map(|entry| entry.id)
+                .collect();
+            recordings::sweep(&self.recordings, self.next_id, |id| kept.contains(&id));
+        }
         Ok(state)
     }
 
     fn commit(&self, store: &mut HistoryStore, state: Option<(SystemTime, u64)>) {
         store.file_state = state;
         store.disk_entries = self.entries.clone();
+        if self.sweep_recordings {
+            store.recordings_dirty = false;
+        }
         // A record/delete/clear during fsync remains dirty for the next pass.
         if store.revision == self.revision {
             store.unsaved = false;
@@ -74,6 +96,17 @@ impl Snapshot {
             store.prune_error_reported = false;
         }
     }
+}
+
+fn open_private_temp(path: &std::path::Path) -> io::Result<fs::File> {
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)
 }
 
 impl HistoryStore {
@@ -178,16 +211,24 @@ fn refresh_inner(store: &Mutex<HistoryStore>, merge_local: bool) {
             .max()
             .unwrap_or(1),
     );
-    let shared = std::sync::Arc::new(loaded.entries);
+    let shared: std::sync::Arc<Vec<std::sync::Arc<HistoryEntry>>> = std::sync::Arc::new(
+        loaded
+            .entries
+            .into_iter()
+            .map(std::sync::Arc::new)
+            .collect(),
+    );
     if store.unsaved || store.prune_pending {
         let entries = merge_entries(&store.disk_entries, &store.entries, &shared);
         if entries != *store.entries {
             store.entries = std::sync::Arc::new(entries);
+            store.recordings_dirty = true;
             store.cancel_recordings();
             store.touch();
         }
     } else {
         store.entries = std::sync::Arc::clone(&shared);
+        store.recordings_dirty = true;
         store.touch();
     }
     store.disk_entries = shared;
@@ -198,10 +239,10 @@ fn refresh_inner(store: &Mutex<HistoryStore>, merge_local: bool) {
 /// freshly queued dictation must not resurrect an externally deleted entry.
 /// Conflicting edits keep the local edit, as the previous read-then-write did.
 fn merge_entries(
-    base: &[HistoryEntry],
-    local: &[HistoryEntry],
-    external: &[HistoryEntry],
-) -> Vec<HistoryEntry> {
+    base: &[std::sync::Arc<HistoryEntry>],
+    local: &[std::sync::Arc<HistoryEntry>],
+    external: &[std::sync::Arc<HistoryEntry>],
+) -> Vec<std::sync::Arc<HistoryEntry>> {
     use std::collections::BTreeMap;
     let base: BTreeMap<_, _> = base.iter().map(|entry| (entry.id, entry)).collect();
     let local: BTreeMap<_, _> = local.iter().map(|entry| (entry.id, entry)).collect();

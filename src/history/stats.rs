@@ -305,7 +305,7 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
 }
 
 fn stats_for(
-    entries: &[crate::history::HistoryEntry],
+    entries: &[std::sync::Arc<crate::history::HistoryEntry>],
     retention: crate::history::HistoryRetention,
     now_ms: u64,
     typing_wpm: u32,
@@ -325,6 +325,7 @@ fn stats_for(
     summarize(
         entries
             .iter()
+            .map(std::sync::Arc::as_ref)
             .filter(|entry| cutoff.is_none_or(|cutoff| entry.timestamp_ms >= cutoff)),
         local_day(now_ms),
         |ts| lookup(ts).0,

@@ -255,13 +255,6 @@ pub fn dictation_model() -> Option<String> {
     )
 }
 
-#[derive(Serialize)]
-struct SavedHistory<'a> {
-    version: u32,
-    next_id: u64,
-    entries: &'a [HistoryEntry],
-}
-
 #[derive(Deserialize)]
 struct LoadedHistory {
     version: u32,
@@ -308,17 +301,23 @@ pub struct HistoryStore {
     recording_cap: u64,
     /// Copy-on-write with `disk_entries` and in-flight save snapshots so loading
     /// and snapshotting do not duplicate up to 16 MiB of retained history.
-    entries: std::sync::Arc<Vec<HistoryEntry>>,
+    /// Each entry is individually ref-counted so post-save mutations clone only
+    /// pointers (~80 KiB at 10k entries) instead of every heap `String`.
+    entries: std::sync::Arc<Vec<std::sync::Arc<HistoryEntry>>>,
     next_id: u64,
     retention: HistoryRetention,
     prune_pending: bool,
     prune_error_reported: bool,
+    /// Set when a recording may have been added, removed, or pruned since the
+    /// last `recordings::sweep` pass, avoiding an unconditional `HashSet` and
+    /// directory scan on every save.
+    recordings_dirty: bool,
     /// The file as this store last read or wrote it. Linux runs the
     /// listener and the History pane in separate processes, so each store
     /// rereads the file when another process changed it.
     file_state: Option<(SystemTime, u64)>,
     /// Last disk snapshot, for merging external edits with deferred local records.
-    disk_entries: std::sync::Arc<Vec<HistoryEntry>>,
+    disk_entries: std::sync::Arc<Vec<std::sync::Arc<HistoryEntry>>>,
     /// Changes whenever what a search could return may have changed: a
     /// record, delete, edit, clear, prune, retention change, or a reread of
     /// another process's write. The History pane searches again only then.
@@ -352,6 +351,7 @@ impl HistoryStore {
             retention,
             prune_pending: false,
             prune_error_reported: false,
+            recordings_dirty: true,
             file_state: None,
             disk_entries: Default::default(),
             revision: 0,
@@ -361,7 +361,7 @@ impl HistoryStore {
         }
     }
 
-    pub(super) fn entries_mut(&mut self) -> &mut Vec<HistoryEntry> {
+    pub(super) fn entries_mut(&mut self) -> &mut Vec<std::sync::Arc<HistoryEntry>> {
         std::sync::Arc::make_mut(&mut self.entries)
     }
 
@@ -375,9 +375,16 @@ impl HistoryStore {
                         .next_id
                         .max(max_entry_id.map_or(1, |id| id.saturating_add(1)));
                     loaded.entries.sort_by_key(|entry| entry.id);
-                    let shared = std::sync::Arc::new(loaded.entries);
+                    let shared = std::sync::Arc::new(
+                        loaded
+                            .entries
+                            .into_iter()
+                            .map(std::sync::Arc::new)
+                            .collect(),
+                    );
                     self.disk_entries = std::sync::Arc::clone(&shared);
                     self.entries = shared;
+                    self.recordings_dirty = true;
                 }
                 Ok(loaded) => {
                     tracing::warn!(version = loaded.version, "unsupported history version");
@@ -465,9 +472,16 @@ impl HistoryStore {
             .max(loaded.next_id)
             .max(max_entry_id.map_or(1, |id| id.saturating_add(1)));
         loaded.entries.sort_by_key(|entry| entry.id);
-        let shared = std::sync::Arc::new(loaded.entries);
+        let shared = std::sync::Arc::new(
+            loaded
+                .entries
+                .into_iter()
+                .map(std::sync::Arc::new)
+                .collect(),
+        );
         self.disk_entries = std::sync::Arc::clone(&shared);
         self.entries = shared;
+        self.recordings_dirty = true;
         self.touch();
     }
 
@@ -529,7 +543,10 @@ impl HistoryStore {
                 })
             }
         });
-        self.entries_mut().push(HistoryEntry {
+        if recording_bytes > 0 {
+            self.recordings_dirty = true;
+        }
+        self.entries_mut().push(std::sync::Arc::new(HistoryEntry {
             cancelled,
             id,
             timestamp_ms: now_ms,
@@ -557,7 +574,7 @@ impl HistoryStore {
             language: None,
             text_ms: None,
             versions: Vec::new(),
-        });
+        }));
         self.prune(now_ms);
         self.save_record()?;
         // Labs › Dictation stats: a daily rollup that outlives retention. It
@@ -617,6 +634,10 @@ impl HistoryStore {
             return Ok(false);
         };
         let removed = self.entries_mut().remove(index);
+        let had_recording = removed.has_recording();
+        if had_recording {
+            self.recordings_dirty = true;
+        }
         if let Err(error) = self.persist() {
             self.entries_mut().insert(index, removed);
             return Err(error);
@@ -645,6 +666,10 @@ impl HistoryStore {
             } else {
                 kept.push(entry);
             }
+        }
+        let had_recording = removed.iter().any(|(_, entry)| entry.has_recording());
+        if had_recording {
+            self.recordings_dirty = true;
         }
         self.entries = std::sync::Arc::new(kept);
         let count = removed.len();
@@ -689,11 +714,12 @@ impl HistoryStore {
         let Some(index) = self.entries.iter().position(|entry| entry.id == id) else {
             return Ok(false);
         };
-        let mut updated = self.entries[index].clone();
+        let mut updated = (*self.entries[index]).clone();
         if !change(&mut updated) {
             return Ok(false);
         }
-        let previous = std::mem::replace(&mut self.entries_mut()[index], updated);
+        let previous =
+            std::mem::replace(&mut self.entries_mut()[index], std::sync::Arc::new(updated));
         if let Err(error) = self.persist() {
             self.entries_mut()[index] = previous;
             return Err(error);
@@ -749,8 +775,14 @@ impl HistoryStore {
         }
         if !self.entries.is_empty() || self.prune_pending {
             let entries = std::mem::take(&mut self.entries);
+            let had_recording = entries.iter().any(|entry| entry.has_recording());
+            let prev_dirty = self.recordings_dirty;
+            if had_recording {
+                self.recordings_dirty = true;
+            }
             if let Err(error) = self.persist() {
                 self.entries = entries;
+                self.recordings_dirty = prev_dirty;
                 return Err(error);
             }
         }
@@ -788,7 +820,7 @@ impl HistoryStore {
 
     /// All entries, newest first.
     pub fn entries(&self) -> impl Iterator<Item = &HistoryEntry> {
-        self.entries.iter().rev()
+        self.entries.iter().rev().map(std::sync::Arc::as_ref)
     }
 
     /// Where Labs › Dictation stats keeps its daily rollup.
@@ -817,7 +849,10 @@ impl HistoryStore {
 
     #[cfg(test)]
     pub fn entry(&self, id: u64) -> Option<&HistoryEntry> {
-        self.entries.iter().find(|entry| entry.id == id)
+        self.entries
+            .iter()
+            .find(|entry| entry.id == id)
+            .map(std::sync::Arc::as_ref)
     }
 
     #[cfg(test)]
@@ -897,22 +932,41 @@ impl HistoryStore {
         if let Some(cutoff) = self.retention.cutoff(now_ms)
             && self.entries.iter().any(|entry| entry.timestamp_ms < cutoff)
         {
+            let before_had_rec = self
+                .entries
+                .iter()
+                .any(|entry| entry.timestamp_ms < cutoff && entry.has_recording());
             self.entries_mut()
                 .retain(|entry| entry.timestamp_ms >= cutoff);
+            if before_had_rec {
+                self.recordings_dirty = true;
+            }
             changed = true;
         }
         if self.entries.len() > MAX_ENTRIES {
             let excess = self.entries.len() - MAX_ENTRIES;
+            if self.entries[..excess]
+                .iter()
+                .any(|entry| entry.has_recording())
+            {
+                self.recordings_dirty = true;
+            }
             self.entries_mut().drain(..excess);
             changed = true;
         }
-        let mut total: usize = self.entries.iter().map(HistoryEntry::text_bytes).sum();
+        let mut total: usize = self.entries.iter().map(|entry| entry.text_bytes()).sum();
         let mut remove = 0;
         while total > MAX_TOTAL_TEXT_BYTES && remove + 1 < self.entries.len() {
             total -= self.entries[remove].text_bytes();
             remove += 1;
         }
         if remove > 0 {
+            if self.entries[..remove]
+                .iter()
+                .any(|entry| entry.has_recording())
+            {
+                self.recordings_dirty = true;
+            }
             self.entries_mut().drain(..remove);
             changed = true;
         }
@@ -920,15 +974,20 @@ impl HistoryStore {
         let mut recorded: u64 = self.entries.iter().map(|entry| entry.recording_bytes).sum();
         if recorded > self.recording_cap {
             let cap = self.recording_cap;
+            let mut dropped_recording = false;
             for entry in self.entries_mut() {
                 if recorded <= cap {
                     break;
                 }
                 if entry.has_recording() {
                     recorded -= entry.recording_bytes;
-                    entry.recording_bytes = 0;
+                    std::sync::Arc::make_mut(entry).recording_bytes = 0;
+                    dropped_recording = true;
                     changed = true;
                 }
+            }
+            if dropped_recording {
+                self.recordings_dirty = true;
             }
         }
         self.prune_pending |= changed;
@@ -953,7 +1012,7 @@ impl HistoryStore {
         else {
             return Ok(false);
         };
-        self.entries_mut()[index].kind = HistoryKind::Dictation;
+        std::sync::Arc::make_mut(&mut self.entries_mut()[index]).kind = HistoryKind::Dictation;
         self.save_record()?;
         Ok(true)
     }
@@ -1173,9 +1232,11 @@ mod tests {
         // The entry cap takes the oldest entry's audio with it.
         store.entries = std::sync::Arc::new(
             (0..MAX_ENTRIES + 1)
-                .map(|offset| HistoryEntry {
-                    id: kept + offset as u64,
-                    ..store.entries[0].clone()
+                .map(|offset| {
+                    std::sync::Arc::new(HistoryEntry {
+                        id: kept + offset as u64,
+                        ..(*store.entries[0]).clone()
+                    })
                 })
                 .collect(),
         );
@@ -1608,9 +1669,11 @@ mod tests {
         store.record(draft("entry"), 0).unwrap();
         store.entries = std::sync::Arc::new(
             (0..MAX_ENTRIES + 5)
-                .map(|id| HistoryEntry {
-                    id: id as u64,
-                    ..store.entries[0].clone()
+                .map(|id| {
+                    std::sync::Arc::new(HistoryEntry {
+                        id: id as u64,
+                        ..(*store.entries[0]).clone()
+                    })
                 })
                 .collect(),
         );
@@ -1634,9 +1697,11 @@ mod tests {
         store.record(draft(&big), 0).unwrap();
         store.entries = std::sync::Arc::new(
             (0..fits + 3)
-                .map(|id| HistoryEntry {
-                    id: id as u64,
-                    ..store.entries[0].clone()
+                .map(|id| {
+                    std::sync::Arc::new(HistoryEntry {
+                        id: id as u64,
+                        ..(*store.entries[0]).clone()
+                    })
                 })
                 .collect(),
         );
