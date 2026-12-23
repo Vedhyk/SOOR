@@ -617,14 +617,14 @@ fn clicks_on_the_capsule_do_what_they_say() {
         tap(&mut rt, Input::Move(1));
         tap(&mut rt, Input::Send { always: false });
         tap(&mut rt, Input::Send { always: false });
-        assert_eq!(*actions.lock().unwrap(), [send("HEX")]);
+        assert_eq!(*actions.lock().unwrap(), [send("SOOR")]);
 
         // Clicking ⌄ opens the Send-to list without sending; clicking a row sends there.
         let (mut rt, actions) = live(routed(guess()));
         click_on(&mut rt, "more", 0);
         assert!(keys(&rt).iter().any(|k| k == "field"), "{:?}", keys(&rt));
-        click_on(&mut rt, "row-HEX", 0);
-        assert_eq!(*actions.lock().unwrap(), vec![send("HEX")]);
+        click_on(&mut rt, "row-SOOR", 0);
+        assert_eq!(*actions.lock().unwrap(), vec![send("SOOR")]);
 
         // A search result in the opened list.
         let mut inputs = routed(guess());

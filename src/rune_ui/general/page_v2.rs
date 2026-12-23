@@ -73,7 +73,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     (
         "while-dictating",
         &[
-            "indicator",
+            "recording-indicator",
             "sound-set",
             "while-dictating",
             "recording-duck-volume",
@@ -173,8 +173,10 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     // The agent setup sits high, after Shortcut, until it's finished, then
     // folds to the end like the other groups.
     let agents_done = crate::rune_ui::agent_card::tutorial_done(ui);
-    let mut agents = std::env::var_os("SOOR_SHOW_AGENT_TOOLS")
-        .map(|_| crate::rune_ui::agent_card::rows_v2(ui, p));
+    let mut agents = ui
+        .agent_card
+        .visible()
+        .then(|| crate::rune_ui::agent_card::rows_v2(ui, p));
     for (index, mut rows) in groups.into_iter().enumerate() {
         if rows.is_empty() {
             continue;
@@ -251,7 +253,7 @@ pub(in crate::rune_ui) fn search_copy(
             )),
         ),
         "while-dictating" => (key, Some(tr("Other audio while dictating")), None),
-        "indicator" => (key, None, Some(tr("The pill that shows SOOR is listening"))),
+        "recording-indicator" => (key, None, Some(tr("The pill that shows SOOR is listening"))),
         "launch-at-login" => (key, Some(tr("Open SOOR at login")), None),
         "dock-icon" => (
             key,
@@ -409,7 +411,7 @@ pub(super) fn indicator_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
     let control = pick_select(
         ui,
         p,
-        "indicator",
+        "recording-indicator",
         title,
         vec![tr("Top"), tr("Bottom"), tr("Off")],
         selected,
@@ -422,7 +424,15 @@ pub(super) fn indicator_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
         layer,
     );
     let subtitle = tr("The pill that shows SOOR is listening");
-    icon_row(p, "indicator", &PANEL, title, Some(subtitle), control).into()
+    icon_row(
+        p,
+        "recording-indicator",
+        &PANEL,
+        title,
+        Some(subtitle),
+        control,
+    )
+    .into()
 }
 
 /// Two update channels, and Stable is the normal one: a switch for the
@@ -467,7 +477,7 @@ mod tests {
         assert_eq!(place("transcription-language").0, 2);
         assert_eq!(place("transcription").0, 2);
         assert_eq!(place("vocabulary").0, 3);
-        assert_eq!(place("indicator").0, 4);
+        assert_eq!(place("recording-indicator").0, 4);
         assert_eq!(place("history-clear-row").0, 5);
         assert_eq!(place("update-channel").0, 6);
         assert_eq!(place("something-new").0, 7);
@@ -489,7 +499,7 @@ mod tests {
             "microphone",
             "microphone-mode",
             "vocabulary",
-            "indicator",
+            "recording-indicator",
             "history-clear-row",
         ] {
             assert!(!super::keeps_icon(key), "{key}");

@@ -61,13 +61,21 @@ CHROME_SUBSTRINGS = (
 MOCK_FIXTURE = r"""
 stty raw -echo
 for turn in 1 2; do
-  printf '\033[2J\033[H> \r\n? for shortcuts\r\n'
+  if [[ "$turn" == "1" ]]; then
+    printf '\033[2J\033[H> \r\n? for shortcuts\r\n'
+  else
+    printf '\033[2J\033[H> \r\nAuto mode (shift+tab to cycle)\r\n'
+  fi
   IFS= read -r -n 5 keys
   [[ "$keys" == $'\033[15~' ]] || exit 21
   printf '\033[2J\033[HRecording 0:01 enter or f5 to insert · esc to discard\r\n> សួស្តី SOOR\r\n'
   IFS= read -r -n 5 keys
   [[ "$keys" == $'\033[15~' ]] || exit 22
-  printf '\033[2J\033[H> សួស្តី SOOR\r\n? for shortcuts\r\n'
+  if [[ "$turn" == "1" ]]; then
+    printf '\033[2J\033[H> សួស្តី SOOR\r\n? for shortcuts\r\n'
+  else
+    printf '\r\nFinishing up... esc to discard\r\n\033[J\033M? for shortcuts\r'
+  fi
   IFS= read -r -n 1 key
   [[ "$key" == $'\007' ]] || exit 23
   if [[ "$turn" == "1" ]]; then
@@ -102,7 +110,7 @@ def extract_live_draft(lines: list[str]) -> str | None:
         if lines[i].startswith("> "):
             idx = i
             break
-    if idx is None:
+    if idx is None or "shift+tab to cycle" in lines[idx].lower():
         return None
     parts: list[str] = []
     for offset, raw in enumerate(lines[idx:]):
@@ -181,10 +189,15 @@ def main() -> int:
             sys.stderr.write("agy binary not found; install agy or pass --agy-bin\n")
             emit("signin")
             return 3
-        cmd = [agy_bin, "--settings", json.dumps({"editor": editor_path})]
 
     workdir = tempfile.mkdtemp(prefix="soor-agy-pty-")
     os.chmod(workdir, 0o700)
+    # The CLI parses its editor as a command. Keep checkout spaces out of it.
+    editor_link = os.path.join(workdir, "soor-editor")
+    os.symlink(os.path.abspath(editor_path), editor_link)
+    editor_path = editor_link
+    if not args.mock:
+        cmd = [agy_bin, "--settings", json.dumps({"editor": editor_path})]
     fifo_path = os.path.join(workdir, "result")
     os.mkfifo(fifo_path, 0o600)
     fifo_fd = os.open(fifo_path, os.O_RDWR | os.O_NONBLOCK)
@@ -259,6 +272,7 @@ def main() -> int:
             pass
 
     def handle_command(line: str) -> None:
+        nonlocal screen_buf
         nonlocal phase, deadline, last_live, prev_prompt, stable_since, exit_code
         if line == "start" and phase == "ready":
             phase = "starting"
@@ -268,6 +282,8 @@ def main() -> int:
             stable_since = None
             write_pty(ESC_F5)
         elif line == "stop" and phase == "recording":
+            # Incremental repaints can leave the previous recording footer in history.
+            screen_buf = ""
             phase = "finishing"
             deadline = time.monotonic() + 15.0
             prev_prompt = ""
@@ -354,7 +370,7 @@ def main() -> int:
                 continue
 
             lines = normalize_screen(screen_buf)
-            if not lines:
+            if not lines and phase != "finishing":
                 continue
             recording = any("Recording" in ln for ln in lines) and any("esc to discard" in ln for ln in lines)
 
@@ -369,8 +385,13 @@ def main() -> int:
                     exit_code = 3
                     break
                 has_prompt = any(ln == ">" or ln.startswith("> ") for ln in lines)
-                has_shortcuts = any("? for shortcuts" in ln for ln in lines)
-                if has_prompt and has_shortcuts:
+                # CLI 1.6 replaces the shortcuts footer with an agent mode hint.
+                has_footer = any("? for shortcuts" in ln or "shift+tab to cycle" in ln.lower() for ln in lines)
+                restored = ">" in lines and any("esc to dismiss" in ln.lower() for ln in lines)
+                if has_prompt and (has_footer or restored):
+                    if any("esc to dismiss" in ln.lower() for ln in lines):
+                        write_pty(b"\x1b")
+                    screen_buf = ""
                     phase = "ready"
                     deadline = float("inf")
                     emit("ready")
@@ -392,16 +413,16 @@ def main() -> int:
                 if live and live != last_live:
                     last_live = live
                     emit("live:" + json.dumps(live, ensure_ascii=False))
-                has_discard = any("esc to discard" in ln for ln in lines)
-                prompt_idx = None
-                for i in range(len(lines) - 1, -1, -1):
-                    if lines[i].startswith("> "):
-                        prompt_idx = i
-                        break
-                if recording or has_discard or prompt_idx is None:
+                # CLI 1.6 redraws only the footer when transcription ends.
+                # Read the real draft via the editor, never from the terminal history.
+                footer = max(screen_buf.rfind("? for shortcuts"),
+                             screen_buf.lower().rfind("shift+tab to cycle"))
+                if footer <= screen_buf.rfind("esc to discard") and now < deadline - 3:
                     stable_since = None
                 else:
-                    prompt = "\n".join(lines[prompt_idx:])
+                    # A partial repaint may omit the footer. After 12 seconds
+                    # try the same editor shortcut once, never Enter or Send.
+                    prompt = screen_buf[max(0, footer):]
                     if prompt != prev_prompt or stable_since is None:
                         prev_prompt = prompt
                         stable_since = time.monotonic()

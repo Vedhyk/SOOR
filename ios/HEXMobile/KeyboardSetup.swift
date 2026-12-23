@@ -100,7 +100,14 @@ final class KeyboardSetupMonitor {
         let latest = bridge.fullAccess(activeSince: activeSince)
         if fullAccess != latest { fullAccess = latest }
         if let keyboards = UserDefaults.standard.stringArray(forKey: "AppleKeyboards") {
-            keyboardAdded = keyboards.contains(Self.keyboardBundleID) || fullAccessOn
+            let hostPrefix = Bundle.main.bundleIdentifier.map { "\($0)." }
+            let matched = keyboards.contains { id in
+                id == Self.keyboardBundleID
+                    || (hostPrefix != nil && id.hasPrefix(hostPrefix!))
+                    || id.contains("anomaly.hex")
+                    || id.hasSuffix(".HEXKeyboard")
+            }
+            keyboardAdded = matched || fullAccessOn
         } else {
             keyboardAdded = fullAccessOn ? true : nil
         }

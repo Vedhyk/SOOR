@@ -222,7 +222,10 @@ mod tests {
     #[test]
     fn f32_to_s16le_clamps_and_handles_non_finite() {
         let mut out = Vec::new();
-        f32_to_s16le(&[-2.0, -1.0, 0.0, 1.0, 2.0, f32::NAN, f32::INFINITY], &mut out);
+        f32_to_s16le(
+            &[-2.0, -1.0, 0.0, 1.0, 2.0, f32::NAN, f32::INFINITY],
+            &mut out,
+        );
         let decoded: Vec<i16> = out
             .chunks_exact(2)
             .map(|c| i16::from_le_bytes([c[0], c[1]]))

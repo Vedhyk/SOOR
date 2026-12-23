@@ -1,0 +1,6 @@
+<resources>
+    <string name="local_dictation_default">បម្លែងសំឡេងក្នុងទូរស័ព្ទជាលំនាំដើម</string>
+    <string name="ui_appearance_system">តាមប្រព័ន្ធ</string>
+    <string name="ui_appearance_light">ភ្លឺ</string>
+    <string name="ui_appearance_dark">ងងឹត</string>
+</resources>

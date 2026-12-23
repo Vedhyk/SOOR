@@ -140,6 +140,7 @@ fn a_light_host_draws_the_dark_recording_from_the_first_frame() {
         let mut renderer = offscreen::renderer(&gpu.device);
         let target = offscreen::target(&gpu.device, w, h);
         let mut ink = waveform::Ink::default();
+        rt.settle_all();
         hold_clock(&mut rt);
         let first = paint_recording(&gpu, &mut renderer, &target, &mut rt, &mut ink);
         // Opaque interior (SOOR Angkor Basalt #191f2a, B=42), above the waveform, outside the antialiased rim.

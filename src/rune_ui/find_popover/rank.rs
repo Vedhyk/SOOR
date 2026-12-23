@@ -31,12 +31,11 @@ pub(super) enum Hit {
 }
 
 /// How `entry` matches `query`, or `None` when it doesn't.
-pub(super) fn hit(entry: &Entry, query: &str) -> Option<Hit> {
+pub(super) fn hit(entry: &Entry, query: &str, fold: rune_kit::search::Fold) -> Option<Hit> {
     let q = query.trim();
     if q.is_empty() {
         return None;
     }
-    let fold = search_fold();
     let english = rune_kit::search::Fold::for_language("en");
     if is_one_letter(q) {
         return one_letter(entry, q, fold, english);
@@ -124,9 +123,17 @@ fn one_letter(
 /// The entries `query` finds, best first. Ties keep the catalog's order, so
 /// settings come before labs.
 pub(super) fn rank<'a>(entries: &'a [Entry], query: &str) -> Vec<&'a Entry> {
+    rank_with_fold(entries, query, search_fold())
+}
+
+fn rank_with_fold<'a>(
+    entries: &'a [Entry],
+    query: &str,
+    fold: rune_kit::search::Fold,
+) -> Vec<&'a Entry> {
     let mut hits: Vec<(Hit, &Entry)> = entries
         .iter()
-        .filter_map(|entry| hit(entry, query).map(|hit| (hit, entry)))
+        .filter_map(|entry| hit(entry, query, fold).map(|hit| (hit, entry)))
         .collect();
     hits.sort_by_key(|(hit, _)| *hit);
     hits.into_iter().map(|(_, entry)| entry).collect()
@@ -151,14 +158,6 @@ pub(super) fn highlights(title: &str, query: &str) -> Vec<std::ops::Range<usize>
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    struct RestoreLanguage;
-
-    impl Drop for RestoreLanguage {
-        fn drop(&mut self) {
-            crate::desktop::i18n::apply(Some("en"));
-        }
-    }
 
     fn entry(title: &'static str, about: &'static str, section: &'static str) -> Entry {
         Entry {
@@ -214,8 +213,12 @@ mod tests {
 
     #[test]
     fn respects_turkish_dotted_and_dotless_i() {
-        let _restore = RestoreLanguage;
-        crate::desktop::i18n::apply(Some("tr"));
+        let titles = |entries: Vec<Entry>, query: &str| {
+            rank_with_fold(&entries, query, rune_kit::search::Fold::for_language("tr"))
+                .into_iter()
+                .map(|e| e.title)
+                .collect::<Vec<_>>()
+        };
         let entries = vec![
             entry("Işık", "Parlaklık", "Genel"),
             entry("İstanbul", "Saat dilimi", "Genel"),

@@ -6,7 +6,15 @@ use rune::{Env, Key, KeyEvent, Mods, Runtime};
 use super::*;
 use crate::agent_install::Paths;
 use crate::app_settings::AppSettings;
-use crate::rune_ui::accessibility_tests::{a11y_value, node, runtime};
+use crate::rune_ui::accessibility_tests::{a11y_value, node};
+fn runtime(scene: &str) -> Runtime<Ui> {
+    let mut rt = crate::rune_ui::accessibility_tests::runtime(scene);
+    rt.update(|ui, _| ui.agent_card.show_in_fixture = true);
+    rt.settle_all();
+    rt.frame(0.0);
+    rt
+}
+
 use crate::rune_ui::{SCENES, Service};
 
 /// The window, as every other pane test sizes it.
@@ -49,6 +57,7 @@ fn window(scene: &str, home: &std::path::Path, env: Option<cli::Environment>) ->
     let (_, apply) = SCENES.iter().find(|(name, _)| *name == scene).unwrap();
     apply(&mut state);
     state.agent_card = AgentCard {
+        show_in_fixture: true,
         paths: Some(Paths {
             home: home.to_path_buf(),
             ..Paths::default()

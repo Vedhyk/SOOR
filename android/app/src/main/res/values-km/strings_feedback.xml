@@ -1,0 +1,36 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="feedback_send_feedback">ផ្ញើមតិយោបល់</string>
+    <string name="feedback_problem">បញ្ហា</string>
+    <string name="feedback_idea">គំនិត</string>
+    <string name="feedback_question">សំណួរ</string>
+    <string name="feedback_other">ផ្សេងៗ</string>
+    <string name="feedback_subject">ប្រធានបទ (មិនបាច់បំពេញក៏បាន)</string>
+    <string name="feedback_message">មានអ្វីកើតឡើង ឬអ្នកចង់បានអ្វី?</string>
+    <string name="feedback_count">%1$s ក្នុងចំណោម %2$s តួអក្សរ</string>
+    <string name="feedback_pictures">រូបភាព</string>
+    <string name="feedback_add">បន្ថែម</string>
+    <string name="feedback_add_picture">បន្ថែមរូបភាព</string>
+    <string name="feedback_picture">រូបភាពទី %1$d</string>
+    <string name="feedback_remove_picture">លុបរូបភាពទី %1$d</string>
+    <string name="feedback_window_note">រូបទីមួយបង្ហាញ SOOR នៅពេលអ្នកបើកផ្ទាំងនេះ។ អត្ថបទសរសេរតាមសំឡេងលើទំព័រដើមមិនបង្ហាញក្នុងរូបទេ។</string>
+    <string name="feedback_picture_unreadable">មិនអាចបើករូបភាពនេះបានទេ។</string>
+    <string name="feedback_email">អ៊ីមែលសម្រាប់ទទួលការឆ្លើយតប (មិនបាច់បំពេញក៏បាន)</string>
+    <string name="feedback_sends_email">ពេលអ្នកចុច «ផ្ញើ» SOOR នឹងផ្ញើសារ រូបភាពខាងលើ អ៊ីមែល កំណែ SOOR ភាសា និងម៉ូដែលសំឡេង ម៉ូដែលទូរស័ព្ទ កំណែ និងភាសា Android ផ្ទាំងដែលអ្នកបានបើកមុននេះ និងលេខសម្គាល់ការដំឡើងដែលបង្កើតចៃដន្យសម្រាប់ដាក់របាយការណ៍របស់អ្នកជាក្រុម ទៅប្រអប់មតិយោបល់របស់ Anomaly (Bellhop)។ ពាក្យដែលអ្នកនិយាយ ឬវាយនៅកន្លែងផ្សេងមិនត្រូវបានផ្ញើជាមួយសារនេះទេ។</string>
+    <string name="feedback_sends_anonymous">ពេលអ្នកចុច «ផ្ញើ» SOOR នឹងផ្ញើសារ រូបភាពខាងលើ កំណែ SOOR ភាសា និងម៉ូដែលសំឡេង ម៉ូដែលទូរស័ព្ទ កំណែ និងភាសា Android និងផ្ទាំងដែលអ្នកបានបើកមុននេះ ទៅប្រអប់មតិយោបល់របស់ Anomaly (Bellhop)។ បើគ្មានអ៊ីមែល សារនឹងមិនបង្ហាញអត្តសញ្ញាណ គ្មានលេខសម្គាល់ការដំឡើង ហើយក្រុមការងារមិនអាចឆ្លើយតបបានទេ។ ពាក្យដែលអ្នកនិយាយ ឬវាយនៅកន្លែងផ្សេងមិនត្រូវបានផ្ញើជាមួយសារនេះទេ។</string>
+    <string name="feedback_send">ផ្ញើ</string>
+    <string name="feedback_sending">កំពុងផ្ញើ… %1$d%%</string>
+    <string name="feedback_retrying">កំពុងព្យាយាមផ្ញើម្ដងទៀត…</string>
+    <string name="feedback_message_too_long">សារវែងពេក។ សូមសរសេរក្រោម ២០ ០០០ តួអក្សរ។</string>
+    <string name="feedback_pictures_too_large">ទំហំរូបភាពសរុបធំពេក។ សូមលុបរូបមួយ រួចសាកម្ដងទៀត។</string>
+    <string name="feedback_invalid_email">អ៊ីមែលនេះមិនត្រឹមត្រូវទេ។ សូមកែ ឬលុបវាដើម្បីផ្ញើដោយគ្មានអ៊ីមែល។</string>
+    <string name="feedback_offline">ទូរស័ព្ទហាក់ដូចជាគ្មានអ៊ីនធឺណិត។ សារនៅទីនេះដដែល។ សូមសាកផ្ញើម្ដងទៀតពេលមានអ៊ីនធឺណិត។</string>
+    <string name="feedback_too_large">ទំហំធំពេក។ សូមលុបរូបមួយ ឬប្ដូរមករូបតូចជាងមុន រួចសាកម្ដងទៀត។</string>
+    <string name="feedback_unsupported_image">មិនអាចអានរូបភាពមួយបានទេ។ សូមលុបវា រួចសាកម្ដងទៀត។</string>
+    <string name="feedback_try_later">មានរបាយការណ៍ច្រើនពេក។ សូមសាកម្ដងទៀតបន្តិចទៀត។</string>
+    <string name="feedback_unavailable">មិនអាចផ្ញើមតិយោបល់ក្នុង SOOR កំណែនេះបានទេ។</string>
+    <string name="feedback_failed">មិនអាចផ្ញើមតិយោបល់បានទេ។ សូមសាកម្ដងទៀតនៅពេលក្រោយ។</string>
+    <string name="feedback_thanks_title">អរគុណចំពោះមតិយោបល់</string>
+    <string name="feedback_thanks_email">ក្រុមការងារ SOOR ទទួលបានសារហើយ។ បើមានការឆ្លើយតប អ្នកនឹងទទួលអ៊ីមែលតាម %1$s ហើយត្រូវបញ្ជាក់អាសយដ្ឋានម្ដងតាមអ៊ីមែលនោះ។ មិនទាន់មានអ៊ីមែលផ្ញើចេញទេ។</string>
+    <string name="feedback_thanks_anonymous">ក្រុមការងារ SOOR ទទួលបានសារហើយ។ សារនេះមិនបង្ហាញអត្តសញ្ញាណ ព្រោះអ្នកមិនបានបញ្ចូលអ៊ីមែល ដូច្នេះក្រុមការងារមិនអាចឆ្លើយតបបានទេ។</string>
+    <string name="feedback_thanks">ក្រុមការងារ SOOR ទទួលបានសារហើយ។</string>
+</resources>

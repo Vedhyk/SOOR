@@ -23,9 +23,9 @@ use std::time::Duration;
 
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
-pub use download::{Download, download};
 #[allow(unused_imports)]
 pub use download::publish_with_backup;
+pub use download::{Download, download};
 pub use proxy::proxy_for;
 
 /// What a caller adds to [`agent`]'s settings.

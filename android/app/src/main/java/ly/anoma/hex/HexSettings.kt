@@ -136,7 +136,7 @@ private fun licenceFiles(context: Context) =
 internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: TypingPreferences,
                          model: ModelStore.State, download: () -> Unit, phase: SpeechPhase, transcript: String,
                          notice: String?, dictate: () -> Unit, cancel: () -> Unit, clear: () -> Unit, setupPage: (Int) -> Unit,
-                         systemSettings: () -> Unit, startPage: String? = null) {
+                         systemSettings: () -> Unit, startPage: String? = null, level: () -> Float = { 0f }) {
     var page by rememberSaveable {
         mutableStateOf(when (startPage) {
             MainActivity.PAGE_KEYBOARD -> Page.Keyboard
@@ -266,12 +266,24 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val numberRow = remember(revision) { typing.numberRow }
     val localCurrency = remember(revision) { typing.localCurrency }
     var copied by remember(transcript) { mutableStateOf(false) }
+    var policyFrom by rememberSaveable { mutableStateOf(Page.Privacy) }
+    var licencesFrom by rememberSaveable { mutableStateOf(Page.Privacy) }
     fun open(next: Page) {
         // A send in progress keeps the form; leaving it otherwise drops what was written.
         if (page == Page.Feedback && next != Page.Feedback) { if (Feedback.sending) return; Feedback.close() }
-        if (phase != SpeechPhase.Idle) cancel(); page = next
+        if (phase != SpeechPhase.Idle) cancel()
+        if (next == Page.Policy && (page == Page.Home || page == Page.Privacy)) policyFrom = page
+        if (next == Page.Licences && (page == Page.Home || page == Page.Privacy)) licencesFrom = page
+        page = next
     }
-    BackHandler(page != Page.Home) { open(page.parent) }
+    fun back() {
+        open(when (page) {
+            Page.Policy -> policyFrom
+            Page.Licences -> licencesFrom
+            else -> page.parent
+        })
+    }
+    BackHandler(page != Page.Home) { back() }
     // Home's dictation result, painted over in the form's picture of Hex: a transcript never leaves the phone.
     var transcriptCard by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var transcriptCut by remember { mutableStateOf(false) }
@@ -279,7 +291,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     var practiceCard by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var practiceCut by remember { mutableStateOf(false) }
     var capturing by remember { mutableStateOf(false) }
-    val cardRadius = with(LocalDensity.current) { 14.dp.toPx() }
+    val cardRadius = with(LocalDensity.current) { 18.dp.toPx() }
     fun sendFeedback() {
         val activity = context as? Activity ?: return
         if (capturing) return
@@ -300,13 +312,13 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
         contentAlignment = Alignment.TopCenter) {
         key(page) {
             Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 24.dp),
+                .padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column {
                     Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (page == Page.Home) Image(painterResource(R.drawable.hex_mark), null, Modifier.size(27.dp),
-                            colorFilter = ColorFilter.tint(colorResource(R.color.ink)))
-                        else Box(Modifier.size(44.dp).clickable(role = Role.Button) { open(page.parent) },
+                        if (page == Page.Home) Image(painterResource(R.drawable.hex_mark), null, Modifier.size(24.dp),
+                            colorFilter = ColorFilter.tint(colorResource(R.color.gold_text)))
+                        else Box(Modifier.size(48.dp).clickable(role = Role.Button) { back() },
                             contentAlignment = Alignment.CenterStart) {
                             Image(painterResource(R.drawable.ic_back), stringResource(R.string.back), Modifier.size(24.dp),
                                 colorFilter = ColorFilter.tint(colorResource(R.color.ink)))
@@ -316,41 +328,30 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             page == Page.Licence -> licence
                             page == Page.Feedback && Feedback.phase is Feedback.Phase.Sent -> stringResource(R.string.feedback_thanks_title)
                             else -> stringResource(page.title)
-                        }, size = 26, weight = FontWeight.SemiBold,
+                        }, size = if (page == Page.Home) 19 else 22, weight = FontWeight.SemiBold,
                             lines = 2, mod = Modifier.semantics { heading() })
-                    }
-                    if (page == Page.Home) {
-                        val steps = listOf(setup.mic, setup.chosen).count { !it }
-                        val status = when {
-                            steps > 0 -> pluralStringResource(R.plurals.home_finish_setup, steps, steps)
-                            // Setup's download still running after it: the first dictations use the smaller built-in model.
-                            model is ModelStore.State.Loading -> stringResource(R.string.home_ready_downloading, model.percent)
-                            else -> stringResource(R.string.home_ready)
-                        }
-                        Row((if (steps > 0) Modifier.clickable(role = Role.Button) { setupPage(1) } else Modifier)
-                            .heightIn(min = if (steps > 0) 44.dp else 26.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (steps == 0) Image(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp),
-                                colorFilter = ColorFilter.tint(colorResource(R.color.quiet)))
-                            Spacer(Modifier.width(4.dp)); Label(status, muted = true, size = 14)
-                            if (steps > 0) Label("  ›", muted = true)
+                        if (page == Page.Home) {
+                            InterfaceLanguageToggle()
+                            Spacer(Modifier.weight(1f))
+                            val ready = setup.ready
+                            val remaining = listOf(setup.mic, setup.enabled, setup.chosen).count { !it }
+                            Row(Modifier.widthIn(max = 180.dp).heightIn(min = 48.dp)
+                                .then(if (ready) Modifier else Modifier.clickable(role = Role.Button) { setupPage(1) }),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                if (ready) Image(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp),
+                                    colorFilter = ColorFilter.tint(colorResource(R.color.gold_text)))
+                                Label(when {
+                                    !ready -> pluralStringResource(R.plurals.home_finish_setup, remaining, remaining) + "  ›"
+                                    model is ModelStore.State.Loading -> stringResource(R.string.home_ready_downloading, model.percent)
+                                    else -> stringResource(R.string.home_ready)
+                                }, muted = true, size = 13, lines = 2, mod = Modifier.padding(start = 4.dp))
+                            }
                         }
                     }
                 }
                 when (page) {
                     Page.Home -> {
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colorResource(R.color.ink))
-                            .height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable(phase != SpeechPhase.Transcribing, role = Role.Button) { dictate() },
-                                contentAlignment = Alignment.Center) {
-                                Label(stringResource(when (phase) {
-                                    SpeechPhase.Idle -> R.string.home_dictate
-                                    SpeechPhase.Transcribing -> R.string.home_transcribing
-                                    else -> R.string.home_finish
-                                }), inverted = true, weight = FontWeight.SemiBold)
-                            }
-                            if (phase != SpeechPhase.Idle) Box(Modifier.fillMaxHeight().width(68.dp).clickable(role = Role.Button) { cancel() },
-                                contentAlignment = Alignment.Center) { Label(stringResource(R.string.home_cancel), inverted = true, size = 14) }
-                        }
+                        HomeVoiceBar(phase, level, dictate, cancel)
                         if (transcript.isNotEmpty()) Card(Modifier.onGloballyPositioned {
                             transcriptCard = it.boundsInWindow()
                             transcriptCut = transcriptCard!!.height < it.size.height - 1 || transcriptCard!!.width < it.size.width - 1
@@ -373,15 +374,35 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                         }) { practice = it }
                         Updates.HomeCard()
                         Card {
-                            listOf(Page.Dictation, Page.Keyboard, Page.Privacy, Page.Labs).forEachIndexed { i, dest ->
-                                if (i != 0) Rule()
-                                Entry(stringResource(dest.title), action = { open(dest) })
-                            }
+                            MobileVoiceEntry()
+                            HomeDivider()
+                            HomeLink(R.drawable.soor_look, R.string.soor_look)
+                            HomeDivider()
+                            HomeLink(R.drawable.soor_wave, Page.Dictation.title) { open(Page.Dictation) }
+                            HomeDivider()
+                            HomeLink(R.drawable.ic_keyboard, Page.Keyboard.title) { open(Page.Keyboard) }
+                            HomeDivider()
+                            HomeLink(R.drawable.ic_lock, Page.Privacy.title) { open(Page.Privacy) }
+                            HomeDivider()
+                            HomeLink(R.drawable.soor_labs, Page.Labs.title) { open(Page.Labs) }
                         }
                         Card {
-                            Entry(stringResource(R.string.home_keyboard_settings), value = "↗", action = systemSettings)
-                            Rule(); Entry(stringResource(R.string.home_run_setup), action = { setupPage(1) })
-                            if (Feedback.available) { Rule(); Entry(stringResource(R.string.feedback_send_feedback), action = ::sendFeedback) }
+                            HomeLink(R.drawable.ic_settings, R.string.home_keyboard_settings, "↗", systemSettings)
+                            HomeDivider()
+                            HomeLink(R.drawable.ic_undo, R.string.home_run_setup) { setupPage(1) }
+                        }
+                        Card {
+                            HomeLink(R.drawable.soor_policy, Page.Policy.title) { open(Page.Policy) }
+                            HomeDivider()
+                            HomeLink(R.drawable.soor_support, R.string.soor_support, "↗") { openSoorSite(context) }
+                            if (Feedback.available) {
+                                HomeDivider()
+                                HomeLink(R.drawable.ic_action_send, R.string.feedback_send_feedback, action = ::sendFeedback)
+                            }
+                            HomeDivider()
+                            HomeLink(R.drawable.soor_screen, R.string.soor_desktop, "↗") { openSoorSite(context) }
+                            HomeDivider()
+                            HomeLink(R.drawable.soor_file, Page.Licences.title) { open(Page.Licences) }
                         }
                         Updates.SettingsCard()
                     }
@@ -418,7 +439,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 BasicTextField(value = vocabularyDraft, onValueChange = {
                                     vocabularyDraft = it; speech.vocabularyTerms = it.split('\n'); words.edited()
                                 }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp),
-                                    textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp),
+                                    textStyle = TextStyle(color = ink, fontFamily = soorBody, fontSize = 16.sp, lineHeight = 26.sp),
                                     cursorBrush = SolidColor(ink), decorationBox = { field ->
                                         Box { if (vocabularyDraft.isEmpty()) Label(stringResource(R.string.dictation_vocabulary_hint), muted = true); field() }
                                     })
@@ -468,16 +489,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                         if (!testOnHome) PracticeCard(practice) { practice = it }
                     }
                     Page.Privacy -> {
-                        // A statement, not rows that look tappable.
-                        // The promise is never cut short: it wraps, with the lock beside its first line.
-                        Row(verticalAlignment = Alignment.Top) {
-                            Image(painterResource(R.drawable.ic_lock), null, Modifier.padding(top = 3.dp).size(15.dp), colorFilter = ColorFilter.tint(colorResource(R.color.ink)))
-                            Spacer(Modifier.width(8.dp)); Label(stringResource(R.string.settings_privacy_line), weight = FontWeight.Medium, lines = Int.MAX_VALUE)
-                        }
-                        Label(stringResource(R.string.settings_privacy_detail), muted = true, size = 14, lines = Int.MAX_VALUE)
-                        // What each lab keeps, one row per lab under its own name: rows with no arrow, so they read as a
-                        // list, not as links. The policy, one tap below, keeps the long form.
-                        Label(stringResource(R.string.settings_privacy_labs), muted = true, size = 14, lines = Int.MAX_VALUE)
+                        Label(stringResource(R.string.settings_privacy_labs), weight = FontWeight.Medium, size = 14, lines = Int.MAX_VALUE)
                         Card {
                             listOf(R.string.learn_fixes to R.string.settings_privacy_lab_fixes,
                                 R.string.adaptive_touch to R.string.settings_privacy_lab_touch,
@@ -490,9 +502,6 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Entry(stringResource(name), stringResource(keeps), titleLines = Int.MAX_VALUE, noteLines = Int.MAX_VALUE)
                             }
                         }
-                        Label(stringResource(R.string.settings_privacy_speech_requests), muted = true, size = 14, lines = Int.MAX_VALUE)
-                        Label(stringResource(R.string.settings_privacy_speech_recognizer), muted = true, size = 14, lines = Int.MAX_VALUE)
-                        Label(stringResource(R.string.settings_privacy_feedback), muted = true, size = 14, lines = Int.MAX_VALUE)
                         // Hex Preview's update check; Play builds have none.
                         stringResource(R.string.settings_privacy_updates).takeIf { it.isNotEmpty() }?.let {
                             Label(it, muted = true, size = 14, lines = Int.MAX_VALUE)
@@ -630,7 +639,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                             // An invalid draft never replaces the saved line.
                                             if (Signature.textProblem(it) == null) speech.signatureText = it.trim()
                                         }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                                            textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp),
+                                            textStyle = TextStyle(color = ink, fontFamily = soorBody, fontSize = 16.sp, lineHeight = 26.sp),
                                             cursorBrush = SolidColor(ink), decorationBox = { field ->
                                                 Box { if (signatureDraft.isEmpty()) Label(Signature.DEFAULT_TEXT, muted = true); field() }
                                             })
@@ -915,8 +924,11 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
 
 @Composable internal fun Label(text: String, size: Int = 16, weight: FontWeight = FontWeight.Normal,
                               muted: Boolean = false, inverted: Boolean = false, lines: Int = 1, mod: Modifier = Modifier) {
-    BasicText(text, mod, style = TextStyle(fontFamily = inter, fontWeight = weight, fontSize = size.sp,
-        lineHeight = (size + 5).sp, color = colorResource(if (inverted) R.color.page else if (muted) R.color.quiet else R.color.ink)),
+    val paragraph = lines > 1 && weight == FontWeight.Normal
+    val extra = if (text.any { it in '\u1780'..'\u17ff' }) 10 else if (paragraph) 7 else 5
+    BasicText(text, mod, style = TextStyle(fontFamily = if (paragraph) soorBody else soorReading,
+        fontWeight = weight, fontSize = size.sp, lineHeight = (size + extra).sp,
+        color = colorResource(if (inverted) R.color.page else if (muted) R.color.quiet else R.color.ink)),
         maxLines = lines, overflow = TextOverflow.Ellipsis)
 }
 /** Plain text as paragraphs: hard-wrapped lines joined so they wrap to the screen, and a short first line
@@ -944,15 +956,15 @@ private fun reflow(lines: List<String>) = buildString {
         contentAlignment = Alignment.Center) { Label(text, weight = FontWeight.Medium, size = 15) }
 }
 @Composable internal fun Card(mod: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(mod.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colorResource(R.color.sheet)), content = content)
+    Column(mod.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(colorResource(R.color.sheet)), content = content)
 }
 @Composable internal fun Rule() {
     Spacer(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(colorResource(R.color.rule)))
 }
 @Composable private fun RowScope.RowTitle(title: String, note: String?, noteLines: Int = 2, titleLines: Int = 1) {
-    Column(Modifier.weight(1f)) {
-        Label(title, weight = FontWeight.Medium, lines = titleLines)
-        if (note != null) Label(note, size = 13, muted = true, lines = noteLines)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Label(title, weight = FontWeight.Medium, lines = maxOf(2, titleLines))
+        if (note != null) Label(note, size = 13, muted = true, lines = if (noteLines >= 2) Int.MAX_VALUE else noteLines)
     }
 }
 @Composable internal fun Entry(title: String, note: String? = null, value: String = "›", action: (() -> Unit)? = null,
@@ -970,9 +982,9 @@ private fun reflow(lines: List<String>) = buildString {
         .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         RowTitle(title, note, noteLines)
-        Box(Modifier.size(38.dp, 23.dp).background(colorResource(if (on) R.color.ink else R.color.modifier), RoundedCornerShape(50))
+        Box(Modifier.size(38.dp, 23.dp).background(colorResource(if (on) R.color.angkor_gold else R.color.modifier), RoundedCornerShape(50))
             .padding(3.dp), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
-            Spacer(Modifier.size(17.dp).background(colorResource(if (on) R.color.page else R.color.key), RoundedCornerShape(50)))
+            Spacer(Modifier.size(17.dp).background(colorResource(if (on) R.color.launcher_background else R.color.key), RoundedCornerShape(50)))
         }
     }
 }
@@ -984,7 +996,7 @@ private fun PracticeCard(practice: String, mod: Modifier = Modifier, change: (St
     Card(mod) {
         BasicTextField(value = practice, onValueChange = change, maxLines = 4,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp),
+            textStyle = TextStyle(color = ink, fontFamily = soorBody, fontSize = 16.sp, lineHeight = 26.sp),
             cursorBrush = SolidColor(ink), decorationBox = { field ->
                 Box { if (practice.isEmpty()) Label(stringResource(R.string.settings_test_keyboard), muted = true); field() }
             })

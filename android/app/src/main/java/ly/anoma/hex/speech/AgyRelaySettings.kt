@@ -9,6 +9,13 @@ import android.content.Context
 internal class AgyRelaySettings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    // The invite is scoped to the test host and removed when the lab is switched off.
+    var smartInvite: String?
+        get() = prefs.getString("gemini_smart_invite", null)?.takeIf { it.isNotBlank() }
+        set(value) { prefs.edit().putString("gemini_smart_invite", value).apply() }
+
+    val smartEnabled get() = smartInvite != null
+
     var relayBaseWssUrl: String
         get() = prefs.getString(KEY_RELAY_BASE_WSS_URL, "").orEmpty().trim()
         set(value) {
@@ -59,11 +66,22 @@ internal class AgyRelaySettings(context: Context) {
     fun relayUrl(): String? =
         if (isPaired()) buildAgyRelayUrl(relayBaseWssUrl, accountId, token) else null
 
+    var signatureHome: Boolean
+        get() = prefs.getBoolean("signature_home", false)
+        set(value) { prefs.edit().putBoolean("signature_home", value).apply() }
+
+    fun signatureDestination(place: DictationPlace): String? {
+        if (smartEnabled || selectedEngine != DictationEngine.AgyCli) return null
+        if (place != DictationPlace.Keyboard && !(place == DictationPlace.Home && signatureHome)) return null
+        return relayUrl()
+    }
+
     fun clearPairing() {
         prefs.edit()
             .remove(KEY_RELAY_BASE_WSS_URL)
             .remove(KEY_ACCOUNT_ID)
             .remove(KEY_TOKEN)
+            .remove("signature_home")
             .remove(KEY_USER_EMAIL)
             .remove(KEY_USER_NAME)
             .apply()
@@ -73,6 +91,7 @@ internal class AgyRelaySettings(context: Context) {
         const val PREFS_NAME = "soor_agy_relay"
         const val DEFAULT_RELAY_WSS_URL = "wss://soor-agy-relay.soor-kh.workers.dev"
         const val DEFAULT_RELAY_HTTPS_URL = "https://soor-agy-relay.soor-kh.workers.dev"
+        const val CLOUD_TRANSCRIBE_ENDPOINT = "$DEFAULT_RELAY_HTTPS_URL/v1/transcribe"
         private const val WSS_SCHEME = "wss://"
         private const val KEY_RELAY_BASE_WSS_URL = "relay_base_wss_url"
         private const val KEY_ACCOUNT_ID = "account_id"

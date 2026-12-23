@@ -164,7 +164,11 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     // TypingModel.asset maps each typing file through openFd, which fails on a compressed asset (TypingAssetsTest).
     // Labs › Dictation sounds hands SoundPool each sound through openFd too.
-    androidResources { noCompress += listOf("bin", "hextm", "valid", "capitals", "spellings", "wav") }
+    androidResources {
+        // Limit dependency UI resources too. Speech and keyboard data are separate.
+        localeFilters += listOf("en", "km")
+        noCompress += listOf("bin", "hextm", "valid", "capitals", "spellings", "wav")
+    }
     sourceSets["main"].assets.srcDir(modelAssets)
     sourceSets["main"].assets.srcDir(soundAssets)
     // The same plain-text Android policy ships in Settings and in the Play listing drafts.

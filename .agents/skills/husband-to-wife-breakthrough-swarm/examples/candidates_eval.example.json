@@ -1,0 +1,59 @@
+[
+  {
+    "name": "Candidate A: Extra retry/cooldown + silent clip fallback",
+    "layer": "tactical",
+    "task_type": "network",
+    "benchmark_verdict": "REGRESSED",
+    "evidence_command": "python3 scripts/bench_edge_tts.py --cues 7",
+    "has_baseline_comparison": true,
+    "silent_downgrade_detected": true,
+    "real_e2e_verified": true,
+    "tool_errors_unresolved": false,
+    "dead_sources_pruned": false,
+    "metrics": {
+      "tests_passed": 75,
+      "diagnostics_clean": 100,
+      "root_cause_depth": 100,
+      "blast_radius_safety": 100
+    },
+    "notes": "Demonstrates why v3.0 weighted-only scoring failed: weighted score = 90.0, yet Hard Vetoes catch 75% scoped tests + silent audio fallback + REGRESSED benchmark."
+  },
+  {
+    "name": "Candidate B: Go sidecar + WARP pool on old bing.com host",
+    "layer": "structural",
+    "task_type": "network",
+    "benchmark_verdict": "NO_MEANINGFUL_GAIN",
+    "evidence_command": "go test ./... && python3 scripts/bench_edge_tts.py --cues 7",
+    "has_baseline_comparison": true,
+    "silent_downgrade_detected": false,
+    "real_e2e_verified": true,
+    "tool_errors_unresolved": false,
+    "dead_sources_pruned": true,
+    "metrics": {
+      "tests_passed": 43,
+      "diagnostics_clean": 100,
+      "root_cause_depth": 40,
+      "blast_radius_safety": 80
+    },
+    "notes": "Better transport infrastructure, but old host still drops 4/7 cues with close 1006."
+  },
+  {
+    "name": "Candidate C: Switch endpoint to api.msedgeservices.com + sequential WS reuse",
+    "layer": "breakthrough",
+    "task_type": "network",
+    "benchmark_verdict": "IMPROVED",
+    "evidence_command": "go test ./... && python3 scripts/bench_edge_tts.py --cues 24 && ffprobe -v error output.mp3",
+    "has_baseline_comparison": true,
+    "silent_downgrade_detected": false,
+    "real_e2e_verified": true,
+    "tool_errors_unresolved": false,
+    "dead_sources_pruned": true,
+    "metrics": {
+      "tests_passed": 100,
+      "diagnostics_clean": 100,
+      "root_cause_depth": 95,
+      "blast_radius_safety": 95
+    },
+    "notes": "1-line host migration isolated first (24/24 in 5.28s, 0 errors), then swept to 12 nodes / concurrency 24 (48/48 in 13.21s)."
+  }
+]

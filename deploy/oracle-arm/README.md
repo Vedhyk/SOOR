@@ -1,10 +1,24 @@
-# SOOR Standalone PC-Free `agy` Node (Oracle Cloud Always Free ARM — Singapore)
+# SOOR Signature on a private Linux server
 
-Runs a **100% standalone** `agy` CLI node 24/7 on an Always Free ARM64 VM (`ap-singapore-1`) with **zero dependency on your Mac/PC** and **\$0 API cost**.
+## Automatic setup for one user
 
-One VM powers **both** mobile experiences at the same time:
-1. **SOOR Voice Dictation 24/7** (`soor-agy-bridge.service` over `soor-agy-relay`) — dictate Khmer + English from iPhone/Android even when your computer is off.
-2. **Official `agy` Mobile Dashboard** (`agy remote-control start` → `https://antigravity.google` PWA) — chat, monitor tasks, approve actions, and receive push notifications on your phone.
+Use a dedicated non-root Ubuntu account with systemd user services, Node 22+, Python 3, curl and permission to enable lingering. From the repository root run
+
+```sh
+bash deploy/oracle-arm/standalone.sh
+```
+
+The installer enables the user service to survive logout, downloads the official Google CLI if missing, and prompts for Google authorization when needed. It checks the bridge, requests a fresh room on the SOOR relay on first use and restarts the service. Running it again preserves pairing. Do not run the legacy bridge on the same port.
+
+Privately transfer the URL in ~/.local/share/soor-signature/pair/mobile to SOOR Signature once. Disable Gemini SMART when using Signature. Use the SOOR keyboard microphone in a supported text field. On iOS enable keyboard Full Access and start the SOOR microphone session in the app if prompted. No Antigravity app is needed on the phone.
+
+Audio travels over the relay to the server and Google. Treat both pairing files as secrets. Do not share one Google session across customers. Hosting cost, CLI availability and Google quotas depend on the deployment. This integration depends on CLI behavior and can break after updates.
+
+Check with `systemctl --user status soor-signature` and look for “Connected to SOOR AGY relay” in `journalctl --user -u soor-signature`. Test dictation before relying on it. Stop with `systemctl --user disable --now soor-signature`. This leaves credentials and the account's lingering setting intact.
+
+For a temporary pairing and simulated microphone test only, run `bash deploy/oracle-arm/standalone.sh --check`. It does not install anything or verify live Google transcription.
+
+## Alternative system-wide installation
 
 > **Important path note:** `agy` stores auth, settings, conversations, and logs under `~/.gemini/antigravity-cli/` (not `~/.config/agy`). Both `soor-agy-bridge.service` and `Dockerfile` mount/allow write access to `~/.gemini`.
 

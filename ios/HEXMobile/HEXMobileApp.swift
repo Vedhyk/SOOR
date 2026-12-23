@@ -41,6 +41,35 @@ struct HEXMobileApp: App {
         HexInbox.sweep()
     }
 
+    private enum BridgeAction: Equatable {
+        case copy(String)
+        case dictate
+    }
+
+    private static func parseBridgeURL(_ url: URL) -> BridgeAction? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              (components.scheme ?? "").lowercased() == "soor",
+              ((components.host ?? "").lowercased() == "bridge"
+                || components.path.lowercased() == "/bridge") else {
+            return nil
+        }
+        let items = components.queryItems ?? []
+        let action = items.first(where: { $0.name.lowercased() == "action" })?.value?.lowercased()
+        if let rawText = items.first(where: { $0.name.lowercased() == "text" })?.value,
+           !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let cleaned = rawText.replacingOccurrences(
+                of: "([ក-៓])[ \\t]+([។៕ៗ])",
+                with: "$1$2",
+                options: .regularExpression
+            )
+            return .copy(cleaned)
+        }
+        if action == "dictate" {
+            return .dictate
+        }
+        return nil
+    }
+
     private static var initialOpenedFromKeyboard: Bool {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -94,8 +123,7 @@ struct HEXMobileApp: App {
             }
             .preferredColorScheme(appearance.scheme)
             .environment(\.locale, interfaceLanguage.locale)
-            .font(interfaceLanguage == .khmer
-                  ? .custom("KantumruyPro-Regular", size: 17, relativeTo: .body) : .body)
+            .font(.soor(.body, size: 17))
             .lineSpacing(interfaceLanguage == .khmer ? 3 : 0)
         }
     }
@@ -125,6 +153,21 @@ struct HEXMobileApp: App {
                 relaySettings.token = pairing.token
                 NotificationCenter.default.post(name: .soorPairingLinkApplied, object: nil)
                 openPage = .dictation
+                return
+            }
+            // A `soor://bridge?...` handoff from Safari or iOS Shortcuts.
+            // Keeps SOOR UI completely free of external names or links.
+            if let bridgeAction = Self.parseBridgeURL(url) {
+                openedFromKeyboard = false
+                showSetup = false
+                openPage = nil
+                switch bridgeAction {
+                case .copy(let cleanedText):
+                    UIPasteboard.general.string = cleanedText
+                    homeRequests += 1
+                case .dictate:
+                    homeRequests += 1
+                }
                 return
             }
             guard let request = KeyboardLaunchRequest(url: url) else { return }

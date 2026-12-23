@@ -67,8 +67,12 @@ impl From<labs::SearchEntry> for Entry {
     }
 }
 
-pub(super) fn matches_lab(lab: labs::SearchEntry, query: &str) -> bool {
-    rank::hit(&Entry::from(lab), query).is_some()
+pub(super) fn matches_lab(
+    lab: labs::SearchEntry,
+    query: &str,
+    fold: rune_kit::search::Fold,
+) -> bool {
+    rank::hit(&Entry::from(lab), query, fold).is_some()
 }
 
 impl Entry {

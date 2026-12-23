@@ -44,11 +44,11 @@ internal class VoiceBarView(context: Context, private val tap: () -> Unit, priva
     }
     private val doneKey = FrameLayout(context).apply {
         contentDescription = context.getString(R.string.keyboard_finish_dictation); isFocusable = true
-        addView(View(context).apply { isDuplicateParentStateEnabled = true; background = pressable(R.color.key) },
+        addView(View(context).apply { isDuplicateParentStateEnabled = true; background = pressable(R.color.angkor_gold) },
             FrameLayout.LayoutParams(pill, pill, Gravity.CENTER))
-        check.setImageResource(R.drawable.ic_check); check.imageTintList = ColorStateList.valueOf(ink)
+        check.setImageResource(R.drawable.ic_check); check.imageTintList = ColorStateList.valueOf(context.getColor(R.color.launcher_background))
         addView(check, FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER))
-        spinner.indeterminateTintList = ColorStateList.valueOf(ink)
+        spinner.indeterminateTintList = ColorStateList.valueOf(context.getColor(R.color.launcher_background))
         spinner.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         spinner.visibility = GONE
         addView(spinner, FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER))
@@ -68,7 +68,7 @@ internal class VoiceBarView(context: Context, private val tap: () -> Unit, priva
             insets
         }
         statusText.apply {
-            useInter(500); setTextColor(context.getColor(R.color.quiet)); textSize = 14f
+            useInter(500); setTextColor(context.getColor(R.color.angkor_gold)); textSize = 14f
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END; includeFontPadding = false
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), 0, dp(6), 0)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -78,7 +78,7 @@ internal class VoiceBarView(context: Context, private val tap: () -> Unit, priva
         val well = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = shape(R.color.sheet, pill / 2f)
+            background = shape(R.color.launcher_background, pill / 2f)
             clipToOutline = true
         }
         well.addView(statusText, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))

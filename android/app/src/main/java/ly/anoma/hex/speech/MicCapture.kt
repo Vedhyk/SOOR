@@ -141,7 +141,7 @@ internal class MicCapture(
     /** Speech began in a recording started with a [SpeechEnd] (Labs › Dictation › Speech recognizer for apps). */
     private val speaking: () -> Unit = {},
 ) {
-    private class Ticket(val options: SpeechOptions, val field: Int, val end: SpeechEnd?, val audio: Context?) {
+    private class Ticket(val options: SpeechOptions, val field: Int, val end: SpeechEnd?, val audio: Context?, val smart: Boolean, val signature: String?) {
         val job = jobs.incrementAndGet()
         @Volatile var finish = false
         @Volatile var cancelled = false
@@ -193,14 +193,17 @@ internal class MicCapture(
      * microphone is opened with, so Android counts it for the app that asked (null: Hex's own). */
     fun start(options: SpeechOptions, field: Int = 0, end: SpeechEnd? = null, audio: Context? = null) {
         if (active != null) return
-        val ticket = Ticket(options, field, end, audio)
+        val relay = AgyRelaySettings(context)
+        val smart = (place == DictationPlace.Keyboard || place == DictationPlace.Home) &&
+            relay.smartEnabled
+        val ticket = Ticket(options, field, end, audio, smart, relay.signatureDestination(place))
         DictationSounds.prepare(context)?.let { ticket.sounds = true; ticket.guardMs = it; ticket.startPending = true }
         active = ticket
         publish(SpeechPhase.Opening)
         // The model loads while the person speaks, not after they let go.
         transcriber.execute {
             try {
-                if (!ticket.cancelled) { ticket.prepareLoaded = recognizer.prepare(ticket.options); ticket.preparedAt = System.nanoTime() }
+                if (!ticket.smart && !ticket.cancelled) { ticket.prepareLoaded = recognizer.prepare(ticket.options); ticket.preparedAt = System.nanoTime() }
             } catch (_: Throwable) {}
         }
         recorder.execute {
@@ -336,8 +339,30 @@ internal class MicCapture(
             decoding = ticket
             try {
                 if (ticket.cancelled) return@execute
-                if (place == DictationPlace.Keyboard) {
-                    val remote = keyboardRelay(context, pcm, ticket.options.spoken.code) { ticket.cancelled }
+                if (ticket.smart) {
+                    // Recheck consent after queueing. Never reroute a failed SMART request.
+                    val result = smartDictation(pcm, AgyRelaySettings(context).smartInvite)
+                    if (ticket.cancelled) return@execute
+                    when (result) {
+                        is AgyTranscribeOutcome.Success -> {
+                            val text = result.result.text.trim()
+                            if (text.isEmpty()) complete(ticket, "No speech heard")
+                            else complete(ticket, note, text, text, ticket.options)
+                        }
+                        AgyTranscribeOutcome.RateLimited -> complete(ticket, "SMART limit reached. Try later.", failed = true)
+                        is AgyTranscribeOutcome.Failure -> {
+                            val reason = if (result.statusCode in setOf(401, 403))
+                                "Check the SMART invite in Labs." else "SMART unavailable. Try again."
+                            complete(ticket, reason, failed = true)
+                        }
+                    }
+                    return@execute
+                }
+                if (ticket.signature != null) {
+                    val settings = AgyRelaySettings(context)
+                    val remote = keyboardRelay(context, pcm.copyOf(count), ticket.options.spoken.code) {
+                        ticket.cancelled || settings.signatureDestination(place) != ticket.signature
+                    }
                     if (ticket.cancelled) return@execute
                     if (remote != null) {
                         if (remote.isBlank()) complete(ticket, "No speech heard")

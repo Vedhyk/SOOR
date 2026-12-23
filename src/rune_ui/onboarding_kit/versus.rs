@@ -1042,7 +1042,7 @@ fn scene_card(
         _ if removed && i + 3 == shown => 0.55,
         // In slow motion the draft has the eye, but the stack stays legible.
         _ if slow => SLOW_THREAD,
-        _ if frozen => FROZEN,
+        _ if frozen && !s.reduced.get() => FROZEN,
         // Someone cutting in while you type lands bright, then settles.
         Focus::Field if t - line.at < CUT_IN => 1.0,
         Focus::Field if Some(i) == answering => CONTEXT,
@@ -1291,8 +1291,17 @@ fn shortcut_keys(s: &Onboard) -> impl Iterator<Item = &'static str> + '_ {
 }
 
 fn key_depth(s: &Onboard, id: &str) -> f32 {
-    if s.step() == Step::Hearing && shortcut_keys(s).any(|k| k == id) {
-        return 1.0;
+    if shortcut_keys(s).any(|k| k == id) {
+        // Ease the key back while its highlight fades after release.
+        match s.step() {
+            Step::Hearing => return 1.0,
+            Step::Heard => {
+                return take_time(s).map_or(0.0, |t| {
+                    1.0 - smoothstep(((t - take().release) / 0.16) as f32)
+                });
+            }
+            _ => {}
+        }
     }
     match (s.step(), scene_time(s)) {
         (Step::Parked, Some(t)) if t >= 0.0 => s.scene.depth(t, id),
@@ -1313,7 +1322,7 @@ fn key_glow(s: &Onboard, id: &str, melt_u: f32) -> f32 {
     }
     match s.step() {
         Step::YourTurn => 0.85 * melt_u,
-        Step::Hearing => 1.0,
+        Step::Hearing => 0.85,
         // It cools to an ember that stays through the score.
         Step::Heard => {
             let fade = s
@@ -1322,7 +1331,7 @@ fn key_glow(s: &Onboard, id: &str, melt_u: f32) -> f32 {
                 .map_or(0.0, |from| {
                     1.0 - smoothstep(((s.now - from - take().release) / 0.45) as f32)
                 });
-            EMBER + (0.70 - EMBER) * fade
+            EMBER + (0.85 - EMBER) * fade
         }
         Step::Done => EMBER,
         _ => 0.0,

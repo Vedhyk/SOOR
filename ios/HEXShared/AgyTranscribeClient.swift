@@ -87,6 +87,7 @@ enum AgyTranscribeClient {
     static func transcribeAudio(
         _ audioData: Data,
         mimeType: String = "audio/wav",
+        smart: Bool = false,
         lang: String = "km-en",
         baseHttpsURL: String = AgyRelaySettings.defaultRelayHttpsURL,
         inviteCode: String? = nil,
@@ -99,21 +100,29 @@ enum AgyTranscribeClient {
             throw AgyTranscribeError.invalidURL
         }
 
-        var request = URLRequest(url: url, timeoutInterval: 30)
+        guard !smart || url == AgyRelaySettings.smartEndpoint else {
+            throw AgyTranscribeError.invalidURL
+        }
+        if smart && !AgyRelaySettings.validInvite(inviteCode ?? "") {
+            throw AgyTranscribeError.serverError(status: 401, message: "Enter a 16-character hexadecimal SOOR invite.")
+        }
+        var request = URLRequest(url: url, timeoutInterval: smart ? 90 : 30)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("1", forHTTPHeaderField: "X-SOOR-Contract")
         if let code = inviteCode?.trimmingCharacters(in: .whitespacesAndNewlines), !code.isEmpty {
             request.setValue(code, forHTTPHeaderField: "X-Invite-Code")
         }
 
-        let payload: [String: String] = [
+        var payload: [String: String] = [
             "audioBase64": audioData.base64EncodedString(),
             "mimeType": mimeType,
             "lang": lang,
         ]
+        if smart { payload["provider"] = "gemini-smart" }
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await session.data(for: request, delegate: smart ? SmartNoRedirect() : nil)
         guard let http = response as? HTTPURLResponse else {
             throw AgyTranscribeError.invalidResponse
         }
@@ -129,12 +138,24 @@ enum AgyTranscribeClient {
             throw AgyTranscribeError.serverError(status: http.statusCode, message: message)
         }
 
+        if smart && (json?["engine"] as? String != "gemini-smart" || json?["model"] as? String != "gemini-transcribe-live-1") {
+            throw AgyTranscribeError.invalidResponse
+        }
         return AgyTranscribeResult(
             text: text,
             engine: (json?["engine"] as? String) ?? "gemini-flash",
             model: (json?["model"] as? String) ?? "",
             lang: (json?["lang"] as? String) ?? lang
         )
+    }
+}
+
+/// Keep both the test invite and speech on the explicitly selected endpoint.
+private final class SmartNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }
 

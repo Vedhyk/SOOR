@@ -301,9 +301,7 @@ pub fn arm(primary: bool, at: CaptureInstant) {
             && crate::app_settings::transcription_selection().1.language == "km")
             .then_some(at);
         let owning = c.armed.is_some() && c.session.as_ref().is_some_and(|s| s.ready);
-        if owning
-            && let Some(mic) = c.session.as_ref().and_then(|s| s.mic.as_ref())
-        {
+        if owning && let Some(mic) = c.session.as_ref().and_then(|s| s.mic.as_ref()) {
             mic.clear_buffer();
             set_active_mic(Some(Arc::clone(mic)));
         } else {

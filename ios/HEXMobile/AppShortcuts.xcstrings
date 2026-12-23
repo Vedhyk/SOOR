@@ -21,15 +21,6 @@
               "ចាប់ផ្ដើមនិយាយក្នុង ${applicationName}"
             ]
           }
-        },
-        "zh-Hans" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "用 ${applicationName} 听写",
-              "开始 ${applicationName} 听写"
-            ]
-          }
         }
       }
     },
@@ -51,15 +42,6 @@
             "values" : [
               "ត្រៀមក្ដារចុច ${applicationName}",
               "ចាប់ផ្ដើមវគ្គ ${applicationName}"
-            ]
-          }
-        },
-        "zh-Hans" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "让 ${applicationName} 键盘待命",
-              "开始 ${applicationName} 待命"
             ]
           }
         }

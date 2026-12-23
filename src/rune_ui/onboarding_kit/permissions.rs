@@ -124,7 +124,7 @@ fn float_off(card: El, u: f32, reduced: bool) -> El {
         .rotate_motion(Anim::INSTANT)
         .blur(6.0 * v * v)
         .blur_motion(Anim::INSTANT)
-        .opacity(1.0 - smoothstep((v - 0.25) / 0.75))
+        .opacity(1.0 - smoothstep(v / 0.30))
         .opacity_motion(Anim::INSTANT)
 }
 
@@ -209,25 +209,27 @@ fn heading_with(p: Paint, motion: Motion, which: Perm, title: &str, lead: &str) 
         Perm::Microphone => "microphone-head",
         Perm::Accessibility => "accessibility-head",
     };
-    motion.heading(
-        col()
-            .key(key)
-            .gap(8.0)
-            .items_center()
-            .child(
-                p.branded(title)
-                    .key("title")
-                    .font(title_font(p))
-                    .color(p.text()),
-            )
-            .child(
-                text(lead)
-                    .key("lead")
-                    .font(LEAD)
-                    .color(p.muted())
-                    .align(rune::Align::Center),
-            ),
-    )
+    motion
+        .heading(
+            col()
+                .key(key)
+                .gap(8.0)
+                .items_center()
+                .child(
+                    p.branded(title)
+                        .key("title")
+                        .font(title_font(p))
+                        .color(p.text()),
+                )
+                .child(
+                    text(lead)
+                        .key("lead")
+                        .font(LEAD)
+                        .color(p.muted())
+                        .align(rune::Align::Center),
+                ),
+        )
+        .enter_delay(3.0 * motion.stagger)
 }
 
 /// The microphone alone: SOOR's row, then macOS's prompt under it.

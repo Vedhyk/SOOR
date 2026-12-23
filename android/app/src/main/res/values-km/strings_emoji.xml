@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="emoji_category_recent" tools:override="true">បានប្រើថ្មីៗ</string>
+    <string name="emoji_category_emotions" tools:override="true">មុខញញឹម និងអារម្មណ៍</string>
+    <string name="emoji_category_people" tools:override="true">មនុស្ស</string>
+    <string name="emoji_category_animals_nature" tools:override="true">សត្វ និងធម្មជាតិ</string>
+    <string name="emoji_category_food_drink" tools:override="true">អាហារ និងភេសជ្ជៈ</string>
+    <string name="emoji_category_travel_places" tools:override="true">ការធ្វើដំណើរ និងទីកន្លែង</string>
+    <string name="emoji_category_activity" tools:override="true">សកម្មភាព និងព្រឹត្តិការណ៍</string>
+    <string name="emoji_category_objects" tools:override="true">វត្ថុ</string>
+    <string name="emoji_category_symbols" tools:override="true">និមិត្តសញ្ញា</string>
+    <string name="emoji_category_flags" tools:override="true">ទង់ជាតិ</string>
+</resources>

@@ -11,22 +11,12 @@ struct PrivacySettingsPage: View {
 
     var body: some View {
         SettingsPageScaffold(title: "Privacy") {
-            HStack(spacing: 7) {
-                Image(systemName: "lock.fill")
-                    .font(.caption.weight(.medium))
-                Text("Speech stays on this iPhone unless you enable desktop dictation.")
-                    .font(.subheadline)
-            }
-            .foregroundStyle(HexTheme.textMuted)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 2)
-
             SettingsCard {
                 // Not only for the full keyboard: it also learns from dictations the
                 // dictation bar inserts. On until turned off (`TypingJournalSettings`).
                 SettingsToggleRow(
                     title: String(localized: "Learn how I type", bundle: InterfaceLanguage.bundle),
-                    detail: String(localized: "Learns on this iPhone from your taps and the words you use and fix in SOOR", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Learns from taps and corrections", bundle: InterfaceLanguage.bundle),
                     isOn: $learnTyping
                 )
 
@@ -46,7 +36,7 @@ struct PrivacySettingsPage: View {
                 // Turning it on asks first (App Review 2.5.14); turning it off doesn't.
                 SettingsToggleRow(
                     title: String(localized: "Record typing logs", bundle: InterfaceLanguage.bundle),
-                    detail: String(localized: "Keeps 14 days of taps and typed text on this iPhone, to export", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Saves taps and text for 14 days", bundle: InterfaceLanguage.bundle),
                     isOn: Binding(
                         get: { typingLogs },
                         set: { on in
@@ -77,24 +67,6 @@ struct PrivacySettingsPage: View {
                     .buttonStyle(.plain)
                 }
             }
-
-            // What Send feedback sends, and when (FeedbackForm; the website's policy says the same).
-            if Feedback.isAvailable {
-                SettingsSectionHeader(title: "Feedback")
-                Text("SOOR sends nothing unless you tap Send in Send feedback. The form lists exactly what goes with it. Your dictations, what you type and what SOOR learned are never included.")
-                    .font(.footnote)
-                    .foregroundStyle(HexTheme.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 16)
-            }
-
-            // The one request Hex makes by itself, said as Android's Privacy page says its
-            // update check: the model downloads (Parakeet's files, from Hugging Face).
-            Text("SOOR downloads its own speech models from Hugging Face; that request carries nothing about you or what you say, though Hugging Face sees your internet address, as with any website.")
-                .font(.footnote)
-                .foregroundStyle(HexTheme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: learnTyping)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: typingLogs)

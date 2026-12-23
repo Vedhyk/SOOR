@@ -26,7 +26,7 @@ struct ClipboardHistorySettingsSection: View {
         SettingsCard {
             SettingsToggleRow(
                 title: String(localized: "Clipboard history", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "Keeps recent copies and dictations on this device. Hold Paste or tap the clipboard icon to open.", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Hold Paste to see recent text", bundle: InterfaceLanguage.bundle),
                 isOn: Binding(
                     get: { isEnabled },
                     set: { enabled in
@@ -75,7 +75,7 @@ struct ClipboardHistorySettingsSection: View {
                 .accessibilityLabel(String(localized: "Keep clips for", bundle: InterfaceLanguage.bundle))
             }
             Text("Applies to unpinned clips. Pinned clips stay until you delete them.")
-                .font(.footnote)
+                .font(.soorBody(.footnote, size: 13))
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -88,10 +88,10 @@ struct ClipboardHistorySettingsSection: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Paste access")
-                    .font(.subheadline.weight(.medium))
+                    .font(.soor(.subheadline, size: 15).weight(.medium))
                     .foregroundStyle(HexTheme.textBase)
                 Text("For automatic capture and Universal Clipboard, choose Settings › Apps › SOOR › Paste from Other Apps › Allow.")
-                    .font(.footnote)
+                    .font(.soorBody(.footnote, size: 13))
                     .foregroundStyle(HexTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -101,7 +101,7 @@ struct ClipboardHistorySettingsSection: View {
                     openURL(url)
                 }
             }
-            .font(.subheadline.weight(.medium))
+            .font(.soor(.subheadline, size: 15).weight(.medium))
             .foregroundStyle(HexTheme.textBase)
             .padding(.horizontal, 12)
             .frame(height: 28)
@@ -120,11 +120,11 @@ struct ClipboardHistorySettingsSection: View {
         } label: {
             HStack(spacing: 12) {
                 Text("Clear clipboard history")
-                    .font(.body)
+                    .font(.soor(.body, size: 17))
                     .foregroundStyle(counts.isEmpty ? HexTheme.textMuted : HexTheme.danger)
                 Spacer(minLength: 8)
                 Text(counts.summaryText)
-                    .font(.footnote)
+                    .font(.soorBody(.footnote, size: 13))
                     .foregroundStyle(HexTheme.textMuted)
                     .multilineTextAlignment(.trailing)
             }

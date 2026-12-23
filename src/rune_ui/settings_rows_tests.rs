@@ -29,6 +29,7 @@ fn runtime(scene: &str, size: (f32, f32)) -> Runtime<Ui> {
         .find(|(name, _)| *name == scene)
         .unwrap_or_else(|| panic!("no scene {scene}"));
     apply(&mut state);
+    state.agent_card.show_in_fixture = scene.starts_with("mac-settings-rows");
     let env = Env {
         system_dark: false,
         scale: 2.0,

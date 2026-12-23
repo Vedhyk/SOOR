@@ -201,7 +201,7 @@ pub(super) fn bar_width(bar: &Bar) -> f32 {
         let annotate_w = 2.0 * KEYCAP_INSET + KEYCAP + widths[3] + 12.0;
         w += group_step + annotate_w;
     }
-    w.ceil()
+    w
 }
 
 /// The unified capture bar, centred under the menu bar.

@@ -13,12 +13,14 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 
 @OptIn(ExperimentalTextApi::class)
-internal val inter = FontFamily(*listOf(400, 500, 600, 700).map { w ->
-    Font(R.font.inter_variable, weight = FontWeight(w),
+internal val soorReading = FontFamily(*listOf(400, 500, 600, 700).map { w ->
+    Font(R.font.soor_kantumruy, weight = FontWeight(w),
         variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 }.toTypedArray())
 
-private fun TextStyle.inInter() = copy(fontFamily = inter, fontFeatureSettings = "tnum")
+internal val soorBody = FontFamily(Font(R.font.soor_noto))
+
+private fun TextStyle.inInter() = copy(fontFamily = soorReading, fontFeatureSettings = "tnum")
 internal val hexTypography = Typography().run {
     copy(
         displayLarge = displayLarge.inInter(),

@@ -1,0 +1,12 @@
+{
+  "label": "Edge-TTS breakthrough (api.msedgeservices.com + Go WS reuse)",
+  "samples": 24,
+  "passed": 24,
+  "failed": 0,
+  "duration_seconds": 5.28,
+  "retries": 0,
+  "throughput_kbps": null,
+  "resolution_height": null,
+  "silent_fallback_count": 0,
+  "notes": "Upstream rany2/edge-tts#490 (commit 8a5844c, Oct 2026) host migration; 0 errors, 0 retries (~0.22s/cue vs ~8.42s/cue baseline)."
+}

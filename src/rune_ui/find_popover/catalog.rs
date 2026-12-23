@@ -78,8 +78,13 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
     #[cfg(all(target_os = "macos", hex_capture))]
     screenshots(ui, &mut c);
     if Pane::Skills.shown(ui) {
-        c.add(Pane::Skills, "skills-library", None, tr_both("Selection skills"))
-            .keywords("skills library prompt selection khmer");
+        c.add(
+            Pane::Skills,
+            "skills-library",
+            None,
+            tr_both("Selection skills"),
+        )
+        .keywords("skills library prompt selection khmer");
         if ui.skills.missing_defaults() {
             c.add(
                 Pane::Skills,
@@ -340,7 +345,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
         tr_both("Smart Bilingual Cleanup"),
     )
     .keywords("smart bilingual cleanup khmer english polish");
-    if std::env::var_os("SOOR_SHOW_AGENT_TOOLS").is_some() {
+    if ui.agent_card.visible() {
         c.add(
             g,
             crate::rune_ui::agent_card::Prompt::ALL[0].key(),
@@ -425,9 +430,14 @@ fn general(ui: &Ui, c: &mut Catalog) {
         c.add(g, "speech-engine", dictation, tr_both("Speech engine"))
             .keywords("gpu cpu vulkan cuda acceleration backend");
     }
-    c.add(g, "indicator", dictation, tr_both("Recording indicator"))
-        .about(tr("Dictation HUD"))
-        .keywords("hud overlay pill waveform position bottom top");
+    c.add(
+        g,
+        "recording-indicator",
+        dictation,
+        tr_both("Recording indicator"),
+    )
+    .about(tr("Dictation HUD"))
+    .keywords("hud overlay pill waveform position bottom top");
     if caps.terminal_paste {
         c.add(
             g,

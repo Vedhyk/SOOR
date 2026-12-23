@@ -86,12 +86,12 @@ struct SpeechModelChoiceRow: View {
                 )
             }
             Text(choice.detail)
-                .font(.subheadline)
+                .font(.soor(.subheadline, size: 15))
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("speech-model-choice-detail")
             Text("Other languages use Apple's speech recognition. Switching models downloads the new one and removes the old.")
-                .font(.footnote)
+                .font(.soorBody(.footnote, size: 13))
                 .foregroundStyle(HexTheme.textFaint)
                 .fixedSize(horizontal: false, vertical: true)
         }

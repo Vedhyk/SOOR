@@ -8,6 +8,7 @@ import UIKit
 @Observable
 final class DictationController {
     static let shared = DictationController(
+        relaySettings: AgyRelaySettings(),
         autoPrepareOnInit: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
         cleaner: AppleIntelligenceCleaner()
     )
@@ -70,6 +71,7 @@ final class DictationController {
     private let learnedDictationCorrections: @MainActor (String?) -> [DictationCorrection]
     let audio: any AudioManaging
     let keyboardBridge: KeyboardBridge
+    private let relaySettings: AgyRelaySettings?
     private let fileManager: FileManager
     let now: () -> TimeInterval
     private let liveActivity = LiveActivityCoordinator()
@@ -199,6 +201,7 @@ final class DictationController {
     init(
         audio: (any AudioManaging)? = nil,
         keyboardBridge: KeyboardBridge? = nil,
+        relaySettings: AgyRelaySettings? = nil,
         transcriber: (any LocalTranscribing)? = nil,
         transcriberFactory: (() async -> any LocalTranscribing)? = nil,
         fileManager: FileManager = .default,
@@ -231,6 +234,7 @@ final class DictationController {
 
         self.audio = resolvedAudio
         self.keyboardBridge = resolvedBridge
+        self.relaySettings = relaySettings
         self.transcriber = initialTranscriber
         self.transcriberFactory = transcriberFactory ?? Self.defaultTranscriber
         self.multilingualDownload = multilingualDownload ?? ParakeetUltraDownload()
@@ -486,7 +490,7 @@ final class DictationController {
     /// failure that left none ready. A microphone or transcription failure with the model
     /// still ready dictates again, as home's Ready says it can.
     var primaryActionPreparesModel: Bool {
-        if AgyRelaySettings().recordingURL(keyboard: false) != nil { return false }
+        if relaySettings?.recordingURL(keyboard: false) != nil { return false }
         return switch phase {
         case .modelRequired: true
         case .failed: !isModelReady
@@ -628,8 +632,10 @@ final class DictationController {
         let usesCleanup = cleanupSettings.isEnabled
         let language = transcriptionLanguageID
         let activeEngine = engine
-        // App consent never authorizes a keyboard handoff.
-        let relayDestination = keyboardJobID == nil ? AgyRelaySettings().recordingURL(keyboard: false) : nil
+        // App consent never authorizes a keyboard handoff; `recordingURL` checks each toggle independently.
+        let relayDestination = keyboardJobID == nil
+            ? relaySettings?.recordingURL(keyboard: false)
+            : relaySettings?.recordingURL(keyboard: true, fullAccess: keyboardBridge.fullAccess(activeSince: 0) == .on)
         let preferences = DictationPipeline.Preferences.current(
             style: effectiveStyle,
             vocabulary: customVocabularySettings,
@@ -788,10 +794,12 @@ final class DictationController {
                 let rawText: String
                 let transcriptLanguage: String
                 if let destination = session.relayDestination,
-                   destination == AgyRelaySettings().recordingURL(keyboard: false) {
+                   destination == self?.relaySettings?.recordingURL(
+                       keyboard: keyboardJobID != nil, fullAccess: self?.keyboardBridge.fullAccess(activeSince: 0) == .on
+                   ) {
                     let selected = LanguageSettings().dictationLanguage ?? "auto"
                     rawText = try await RelayTranscription.transcribe(
-                        captureURL, language: selected, url: destination, keyboard: false
+                        captureURL, language: selected, url: destination, keyboard: keyboardJobID != nil
                     )
                     transcriptLanguage = selected == "auto" ? session.language : selected
                 } else {
@@ -899,7 +907,7 @@ final class DictationController {
                     self.resumePendingHandoffIfReady()
                     return
                 }
-                let message = (error as? RelayFailure)?.errorDescription ?? UserFacingError.message(for: error, context: .transcription)
+                let message = (error as? RelayFailure)?.errorDescription ?? (error as? AgyTranscribeError)?.errorDescription ?? UserFacingError.message(for: error, context: .transcription)
                 self.setKeyboardMessage(keyboardJobID != nil ? message : nil)
                 self.transition(capture: .failed(
                     message: TimedMessage(text: message, at: self.now()),

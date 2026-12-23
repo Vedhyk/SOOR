@@ -121,7 +121,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Show what goes in", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "The words over the keys are provisional: the text SOOR inserts can read differently. This shows that text for a moment before it goes in.", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Preview text before insertion", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { ShowWhatGoesInSettings().isEnabled },
                     { ShowWhatGoesInSettings().isEnabled = $0 }
@@ -129,7 +129,7 @@ struct ExperimentsSettingsPage: View {
             )
             SettingsToggleRow(
                 title: String(localized: "Live words from the speech model", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "The words over the keys come from the speech model that writes your text, so they read like what goes in. Uses more battery while you dictate.", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "More accurate previews use more battery", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { ParakeetLiveWordsSettings().isEnabled },
                     { ParakeetLiveWordsSettings().isEnabled = $0 }
@@ -140,7 +140,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Voice isolation", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "Lets Mic Mode in Control Center isolate your voice. Other audio may go quiet, and Bluetooth headphones may drop to call quality while you dictate.", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Reduces background noise. May affect music.", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { VoiceIsolationSettings().isEnabled },
                     { VoiceIsolationSettings().isEnabled = $0 }
@@ -163,7 +163,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "14-language speech model", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "On-device speech model for 14 languages including Arabic, Chinese, Japanese, Korean, Vietnamese, and Greek, with automatic language detection (~418 MB on Wi-Fi).", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Detects the language automatically · 418 MB", bundle: InterfaceLanguage.bundle),
                 isOn: toggleBinding(
                     { CohereNanoSettings().isEnabled },
                     { enabled in
@@ -210,8 +210,8 @@ struct ExperimentsSettingsPage: View {
                 }
                 .accessibilityLabel(String(localized: "While dictating", bundle: InterfaceLanguage.bundle))
             }
-            Text("Controls other apps’ audio when SOOR records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
-                .font(.footnote)
+            Text("Choose what happens to music while recording.")
+                .font(.soorBody(.footnote, size: 13))
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -247,7 +247,7 @@ struct ExperimentsSettingsPage: View {
         let problem = Signature.textProblem(signatureDraft)
         return VStack(alignment: .leading, spacing: 4) {
             TextField(Signature.defaultText, text: $signatureDraft)
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .foregroundStyle(HexTheme.textBase)
                 .autocorrectionDisabled()
                 .submitLabel(.done)
@@ -270,7 +270,7 @@ struct ExperimentsSettingsPage: View {
                 Text(problem == .line
                     ? String(localized: "Use one line", bundle: InterfaceLanguage.bundle)
                     : String(localized: "Use 200 characters or fewer", bundle: InterfaceLanguage.bundle))
-                    .font(.footnote)
+                    .font(.soorBody(.footnote, size: 13))
                     .foregroundStyle(HexTheme.textMuted)
                     .accessibilityIdentifier("signature-text-problem")
             }
@@ -352,7 +352,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "No comma key", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "Leaves the comma off the keys beside space and the 123 page, and keeps the period", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Keep only the period key", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.noCommaKey)
             )
 
@@ -368,7 +368,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Hold space to dictate", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Slide to switch languages", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.holdSpaceDictates)
             )
 
@@ -392,7 +392,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Quick accents", bundle: InterfaceLanguage.bundle),
-                detail: String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another.", bundle: InterfaceLanguage.bundle),
+                detail: String(localized: "Hold for an accent, slide for more", bundle: InterfaceLanguage.bundle),
                 isOn: keyboardBinding(\.quickAccents)
             )
 
@@ -441,7 +441,7 @@ struct ExperimentsSettingsPage: View {
 
                 SettingsToggleRow(
                     title: String(localized: "Join the keyboard when unfolded", bundle: InterfaceLanguage.bundle),
-                    detail: String(localized: "On the iPhone Duo unfolded, keeps the keys on one keyboard instead of splitting them", bundle: InterfaceLanguage.bundle),
+                    detail: String(localized: "Keep one keyboard when unfolded", bundle: InterfaceLanguage.bundle),
                     isOn: keyboardBinding(\.joinsKeyboardWhenUnfolded)
                 )
             }
@@ -492,7 +492,7 @@ struct ExperimentsSettingsPage: View {
 
             if adaptiveTouchOn {
                 Text(adaptiveTouchStatusText)
-                    .font(.footnote)
+                    .font(.soorBody(.footnote, size: 13))
                     .foregroundStyle(HexTheme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
@@ -513,7 +513,7 @@ struct ExperimentsSettingsPage: View {
                     confirmingTouchReset = true
                 } label: {
                     Text("Reset touch learning")
-                        .font(.body)
+                        .font(.soor(.body, size: 17))
                         .foregroundStyle(HexTheme.danger)
                         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                         .padding(.horizontal, 16)

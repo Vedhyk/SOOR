@@ -216,17 +216,16 @@ fn old_names_and_other_words_find_their_rows() {
 fn english_words_find_rows_in_another_interface_language() {
     let _restore = RestoreLanguage;
     let rt = runtime("mac-settings");
-    crate::desktop::i18n::apply(Some("de"));
+    crate::desktop::i18n::apply(Some("km"));
     let all = entries(&rt.state);
-    // "Soor Microphone" keeps its name in German, so it reads as a match;
-    // the German Mikrofon row follows as the first English hit.
+    // Both the Khmer title and its English source lead to the same control.
     let mic: Vec<Link> = rank(&all, "mic").iter().take(2).map(|e| e.link).collect();
     assert!(
         mic.contains(&Link::Setting(Pane::General, "microphone")),
         "{mic:?}"
     );
     assert_eq!(
-        top(&all, "Mikrofon"),
+        top(&all, "មីក្រូហ្វូន"),
         Some(Link::Setting(Pane::General, "microphone"))
     );
     assert_eq!(

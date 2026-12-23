@@ -347,9 +347,6 @@ private struct OnboardingSetupPage: View {
             }
             .frame(maxWidth: .infinity)
             Spacer(minLength: 24)
-            OnboardingPrivacyLine()
-                .padding(.bottom, 16)
-                .onboardingStagger(4)
         }
         .task(id: model.isFailed) {
             guard OnboardingFixture.autoAdvances, !model.isFailed else { return }
@@ -582,12 +579,9 @@ private struct OnboardingPermissionsPage: View {
             .onboardingStagger(3)
 
             Spacer(minLength: 16)
-            OnboardingPrivacyLine()
-                .padding(.bottom, 14)
-                .onboardingStagger(4)
             OnboardingPrimaryButton(title: "Continue", enabled: monitor.keyboardAdded != false, action: continueTapped)
                 .padding(.bottom, 12)
-                .onboardingStagger(5)
+                .onboardingStagger(4)
         }
         .task(id: microphoneDone && keyboardDone) {
             guard OnboardingFixture.autoAdvances, microphoneDone, keyboardDone else { return }
@@ -684,7 +678,7 @@ struct OnboardingModelWait: View {
                         ? (model.keyboardDictates
                             ? "The SOOR keyboard dictates with Apple's speech recognition until it downloads."
                             : model.downloads ? "Dictation won't work until the speech model downloads." : "Dictation won't work until speech recognition is ready.")
-                        : "You can pair Antigravity Relay or download the model later in Settings."
+                        : "You can pair SOOR or download the model later in Settings."
                 )
                 .font(.soor(.subheadline, size: 15))
                 .foregroundStyle(HexTheme.textFaint)

@@ -44,7 +44,7 @@ import ly.anoma.hex.Card
 import ly.anoma.hex.Label
 import ly.anoma.hex.R
 import ly.anoma.hex.Rule
-import ly.anoma.hex.inter
+import ly.anoma.hex.soorBody
 
 /** Send feedback, opened from Home: a kind, a subject, a message, the pictures (Hex's window to start with,
  * removable, up to five with the photo picker), an optional email (none: anonymous) and what is sent, in plain
@@ -192,7 +192,7 @@ private fun Pictures(enabled: Boolean) {
 private fun Field(value: String, hint: String, enabled: Boolean, options: KeyboardOptions, lines: Int = 1, change: (String) -> Unit) {
     val ink = colorResource(R.color.ink)
     BasicTextField(value = value, onValueChange = change, enabled = enabled, singleLine = lines == 1, minLines = lines,
-        keyboardOptions = options, textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp, lineHeight = 21.sp),
+        keyboardOptions = options, textStyle = TextStyle(color = ink, fontFamily = soorBody, fontSize = 16.sp, lineHeight = 26.sp),
         cursorBrush = SolidColor(ink), modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
         decorationBox = { field ->
             Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 15.dp)) {

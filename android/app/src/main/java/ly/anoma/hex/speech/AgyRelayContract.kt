@@ -7,14 +7,14 @@ package ly.anoma.hex.speech
  * Downloadable local models stay available as selectable options and offline fallbacks.
  */
 internal enum class DictationEngine(val id: String, val label: String) {
-    AgyCli("agy-cli", "SOOR Signature (AGY CLI)"),
+    AgyCli("agy-cli", "SOOR Signature"),
     LocalKhmerOnnx("local-khmer-onnx", "Khmer Offline (Sota-ASR 26M)"),
     LocalWhisper("local-whisper", "Whisper Multilingual"),
     LocalParakeet("local-parakeet", "Parakeet Fast English"),
-    CloudflareWhisper("cf-whisper", "SOOR Cloud Whisper");
+    CloudflareWhisper("cf-whisper", "SOOR Cloud");
 
     companion object {
-        val DEFAULT = AgyCli
+        val DEFAULT = CloudflareWhisper
         fun fromId(id: String?): DictationEngine = entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }

@@ -170,7 +170,7 @@ fn search_fold() -> rune_kit::search::Fold {
 fn matches(row: &Row, query: &str, fold: rune_kit::search::Fold) -> bool {
     let note = row.note.as_deref().unwrap_or("");
     query.is_empty()
-        || super::super::find_popover::matches_lab(super::SearchEntry::from(row), query)
+        || super::super::find_popover::matches_lab(super::SearchEntry::from(row), query, fold)
         || fold.contains(note, query)
         // Dev folds the screenshot companions into the Screenshots card, so
         // searching their own names finds that card too.
@@ -602,14 +602,6 @@ mod tests {
 mod search_tests {
     use super::*;
 
-    struct RestoreLanguage;
-
-    impl Drop for RestoreLanguage {
-        fn drop(&mut self) {
-            crate::desktop::i18n::apply(Some("en"));
-        }
-    }
-
     fn row(title: &'static str, about: &'static str, note: Option<&str>) -> Row {
         Row {
             lab: super::super::Lab::Feature(crate::labs::Feature::LiveText),
@@ -632,9 +624,7 @@ mod search_tests {
         assert!(matches(&card, "ss", fold));
         assert!(!matches(&card, "słowniki", fold));
 
-        let _restore = RestoreLanguage;
-        crate::desktop::i18n::apply(Some("tr"));
-        let tr_fold = search_fold();
+        let tr_fold = rune_kit::search::Fold::for_language("tr");
         let tr_dotless = row("Işık", "Parlaklık", None);
         let tr_dotted = row("İstanbul", "Saat dilimi", None);
         assert!(matches(&tr_dotless, "I", tr_fold));

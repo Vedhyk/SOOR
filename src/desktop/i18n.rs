@@ -14,74 +14,208 @@ mod khmer;
 pub(crate) mod numbers;
 mod text_language;
 
-#[cfg(test)] #[allow(dead_code)] mod agent_card;
-#[cfg(test)] #[allow(dead_code)] mod agents;
-#[cfg(test)] #[allow(dead_code)] mod airpods_direct;
-#[cfg(test)] #[allow(dead_code)] mod airpods_stereo;
-#[cfg(test)] #[allow(dead_code)] mod backup_microphone;
-#[cfg(test)] #[allow(dead_code)] mod bluetooth_warm;
-#[cfg(test)] #[allow(dead_code)] mod calls;
-#[cfg(test)] #[allow(dead_code)] mod chinese_output;
-#[cfg(test)] #[allow(dead_code)] mod classic_indicator;
-#[cfg(test)] #[allow(dead_code)] mod cleanup;
-#[cfg(test)] #[allow(dead_code)] mod cleanup_language;
-#[cfg(test)] #[allow(dead_code)] mod clipboard_phrase;
-#[cfg(test)] #[allow(dead_code)] mod cohere_v2;
-#[cfg(test)] #[allow(dead_code)] mod compositor_shortcuts;
-#[cfg(test)] #[allow(dead_code)] mod confirm_cancel;
-#[cfg(test)] #[allow(dead_code)] mod dictation_menu;
-#[cfg(test)] #[allow(dead_code)] mod dictation_mic;
-#[cfg(test)] #[allow(dead_code)] mod failures;
-#[cfg(test)] #[allow(dead_code)] mod hide_unanswered_invites;
-#[cfg(test)] #[allow(dead_code)] mod history;
-#[cfg(test)] #[allow(dead_code)] mod history_actions;
-#[cfg(test)] #[allow(dead_code)] mod horizon_typing;
-#[cfg(test)] #[allow(dead_code)] mod hud_height;
-#[cfg(test)] #[allow(dead_code)] mod labs;
-#[cfg(test)] #[allow(dead_code)] mod last_session;
-#[cfg(test)] #[allow(dead_code)] mod meet_app;
-#[cfg(test)] #[allow(dead_code)] mod meeting_audio_source;
-#[cfg(test)] #[allow(dead_code)] mod meeting_events;
-#[cfg(test)] #[allow(dead_code)] mod meeting_exclude_dictation;
-#[cfg(test)] #[allow(dead_code)] mod meeting_menu_bar_timer;
-#[cfg(test)] #[allow(dead_code)] mod meeting_mute;
-#[cfg(test)] #[allow(dead_code)] mod meeting_radar;
-#[cfg(test)] #[allow(dead_code)] mod meeting_retranscribe;
-#[cfg(test)] #[allow(dead_code)] mod meeting_shortcut;
-#[cfg(test)] #[allow(dead_code)] mod meeting_tags;
-#[cfg(test)] #[allow(dead_code)] mod meetings;
-#[cfg(test)] #[allow(dead_code)] mod menu;
-#[cfg(test)] #[allow(dead_code)] mod middle_mouse;
-#[cfg(test)] #[allow(dead_code)] mod model_switch;
-#[cfg(test)] #[allow(dead_code)] mod onboarding;
-#[cfg(test)] #[allow(dead_code)] mod only_my_languages;
-#[cfg(test)] #[allow(dead_code)] mod paste_dictation_audio;
-#[cfg(test)] #[allow(dead_code)] mod paste_inspector;
-#[cfg(test)] #[allow(dead_code)] mod rise_and_fall;
-#[cfg(test)] #[allow(dead_code)] mod routing;
-#[cfg(test)] #[allow(dead_code)] mod screenshots;
-#[cfg(test)] #[allow(dead_code)] mod settings;
-#[cfg(test)] #[allow(dead_code)] mod settings_rows;
-#[cfg(test)] #[allow(dead_code)] mod settings_search;
-#[cfg(test)] #[allow(dead_code)] mod shortcut_paste;
-#[cfg(test)] #[allow(dead_code)] mod shortcut_picks_mode;
-#[cfg(test)] #[allow(dead_code)] mod signature;
-#[cfg(test)] #[allow(dead_code)] mod sound_alike_vocabulary;
-#[cfg(test)] #[allow(dead_code)] mod sound_server;
-#[cfg(test)] #[allow(dead_code)] mod speaker_diarization;
-#[cfg(test)] #[allow(dead_code)] mod speaker_names;
-#[cfg(test)] #[allow(dead_code)] mod start_in_menu_bar;
-#[cfg(test)] #[allow(dead_code)] mod stills;
-#[cfg(test)] #[allow(dead_code)] mod strings;
-#[cfg(test)] #[allow(dead_code)] mod style;
-#[cfg(test)] #[allow(dead_code)] mod toggle_stop_immediately;
-#[cfg(test)] #[allow(dead_code)] mod transcript_edits;
-#[cfg(test)] #[allow(dead_code)] mod translate_lab;
-#[cfg(test)] #[allow(dead_code)] mod unified_capture;
-#[cfg(test)] #[allow(dead_code)] mod vocabulary_spellings;
+#[cfg(test)]
+#[allow(dead_code)]
+mod agent_card;
+#[cfg(test)]
+#[allow(dead_code)]
+mod agents;
+#[cfg(test)]
+#[allow(dead_code)]
+mod airpods_direct;
+#[cfg(test)]
+#[allow(dead_code)]
+mod airpods_stereo;
+#[cfg(test)]
+#[allow(dead_code)]
+mod backup_microphone;
+#[cfg(test)]
+#[allow(dead_code)]
+mod bluetooth_warm;
+#[cfg(test)]
+#[allow(dead_code)]
+mod calls;
+#[cfg(test)]
+#[allow(dead_code)]
+mod chinese_output;
+#[cfg(test)]
+#[allow(dead_code)]
+mod classic_indicator;
+#[cfg(test)]
+#[allow(dead_code)]
+mod cleanup;
+#[cfg(test)]
+#[allow(dead_code)]
+mod cleanup_language;
+#[cfg(test)]
+#[allow(dead_code)]
+mod clipboard_phrase;
+#[cfg(test)]
+#[allow(dead_code)]
+mod cohere_v2;
+#[cfg(test)]
+#[allow(dead_code)]
+mod compositor_shortcuts;
+#[cfg(test)]
+#[allow(dead_code)]
+mod confirm_cancel;
+#[cfg(test)]
+#[allow(dead_code)]
+mod dictation_menu;
+#[cfg(test)]
+#[allow(dead_code)]
+mod dictation_mic;
+#[cfg(test)]
+#[allow(dead_code)]
+mod failures;
+#[cfg(test)]
+#[allow(dead_code)]
+mod hide_unanswered_invites;
+#[cfg(test)]
+#[allow(dead_code)]
+mod history;
+#[cfg(test)]
+#[allow(dead_code)]
+mod history_actions;
+#[cfg(test)]
+#[allow(dead_code)]
+mod horizon_typing;
+#[cfg(test)]
+#[allow(dead_code)]
+mod hud_height;
+#[cfg(test)]
+#[allow(dead_code)]
+mod labs;
+#[cfg(test)]
+#[allow(dead_code)]
+mod last_session;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meet_app;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_audio_source;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_events;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_exclude_dictation;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_menu_bar_timer;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_mute;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_radar;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_retranscribe;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_shortcut;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meeting_tags;
+#[cfg(test)]
+#[allow(dead_code)]
+mod meetings;
+#[cfg(test)]
+#[allow(dead_code)]
+mod menu;
+#[cfg(test)]
+#[allow(dead_code)]
+mod middle_mouse;
+#[cfg(test)]
+#[allow(dead_code)]
+mod model_switch;
+#[cfg(test)]
+#[allow(dead_code)]
+mod onboarding;
+#[cfg(test)]
+#[allow(dead_code)]
+mod only_my_languages;
+#[cfg(test)]
+#[allow(dead_code)]
+mod paste_dictation_audio;
+#[cfg(test)]
+#[allow(dead_code)]
+mod paste_inspector;
+#[cfg(test)]
+#[allow(dead_code)]
+mod rise_and_fall;
+#[cfg(test)]
+#[allow(dead_code)]
+mod routing;
+#[cfg(test)]
+#[allow(dead_code)]
+mod screenshots;
+#[cfg(test)]
+#[allow(dead_code)]
+mod settings;
+#[cfg(test)]
+#[allow(dead_code)]
+mod settings_rows;
+#[cfg(test)]
+#[allow(dead_code)]
+mod settings_search;
+#[cfg(test)]
+#[allow(dead_code)]
+mod shortcut_paste;
+#[cfg(test)]
+#[allow(dead_code)]
+mod shortcut_picks_mode;
+#[cfg(test)]
+#[allow(dead_code)]
+mod signature;
+#[cfg(test)]
+#[allow(dead_code)]
+mod sound_alike_vocabulary;
+#[cfg(test)]
+#[allow(dead_code)]
+mod sound_server;
+#[cfg(test)]
+#[allow(dead_code)]
+mod speaker_diarization;
+#[cfg(test)]
+#[allow(dead_code)]
+mod speaker_names;
+#[cfg(test)]
+#[allow(dead_code)]
+mod start_in_menu_bar;
+#[cfg(test)]
+#[allow(dead_code)]
+mod stills;
+#[cfg(test)]
+#[allow(dead_code)]
+mod strings;
+#[cfg(test)]
+#[allow(dead_code)]
+mod style;
+#[cfg(test)]
+#[allow(dead_code)]
+mod toggle_stop_immediately;
+#[cfg(test)]
+#[allow(dead_code)]
+mod transcript_edits;
+#[cfg(test)]
+#[allow(dead_code)]
+mod translate_lab;
+#[cfg(test)]
+#[allow(dead_code)]
+mod unified_capture;
+#[cfg(test)]
+#[allow(dead_code)]
+mod vocabulary_spellings;
 mod voice_isolation;
-#[cfg(test)] #[allow(dead_code)] mod voice_remote;
-#[cfg(test)] #[allow(dead_code)] mod window_refresh;
+#[cfg(test)]
+#[allow(dead_code)]
+mod voice_remote;
+#[cfg(test)]
+#[allow(dead_code)]
+mod window_refresh;
 
 #[cfg(test)]
 pub(crate) use clock::set_test_hour_cycle;
@@ -347,18 +481,23 @@ mod tests {
     #[test]
     fn system_language_tags_choose_their_interface_column() {
         use super::{ENGLISH, KHMER, LANGUAGE_CHOICES, column_for_code, column_for_language_tag};
-        assert_eq!(LANGUAGE_CHOICES, &[
-            (None, "System"),
-            (Some("km"), "ខ្មែរ"),
-            (Some("en"), "English"),
-        ]);
+        assert_eq!(
+            LANGUAGE_CHOICES,
+            &[
+                (None, "System"),
+                (Some("km"), "ខ្មែរ"),
+                (Some("en"), "English"),
+            ]
+        );
         assert_eq!(column_for_language_tag("km-KH"), KHMER);
         assert_eq!(column_for_language_tag("km_KH.UTF-8"), KHMER);
         assert_eq!(column_for_code("km"), KHMER);
         assert_eq!(column_for_language_tag("en-US"), ENGLISH);
         assert_eq!(column_for_language_tag(""), ENGLISH);
         // Legacy saved language codes fall back cleanly to English.
-        for code in ["pl", "zh", "zh-Hant", "ja", "de", "es", "uk", "pt", "fr", "ru", "hu", "tr"] {
+        for code in [
+            "pl", "zh", "zh-Hant", "ja", "de", "es", "uk", "pt", "fr", "ru", "hu", "tr",
+        ] {
             assert_eq!(column_for_code(code), ENGLISH, "{code}");
             assert_eq!(column_for_language_tag(code), ENGLISH, "{code}");
         }
@@ -449,7 +588,10 @@ mod tests {
     ) {
         assert!(!english.is_empty(), "empty English source string");
         let khmer = super::khmer::tr(english);
-        assert!(!khmer.is_empty(), "Khmer has empty translation for {english:?}");
+        assert!(
+            !khmer.is_empty(),
+            "Khmer has empty translation for {english:?}"
+        );
     }
 
     #[test]

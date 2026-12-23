@@ -241,14 +241,6 @@ struct DictationSettingsPage: View {
                     // The model is 30 MB, so it says where its download stands and lets a
                     // cellular-only iPhone get it; English cleanup itself runs in the app.
                     CleanupV3ModelStatus(download: CleanupV3Download.shared)
-
-                    Text("English cleanup runs in the SOOR app; in the keyboard, the smaller rules run.")
-                        .font(.footnote)
-                        .foregroundStyle(HexTheme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 12)
-                        .accessibilityIdentifier("cleanup-tagger-detail")
                 }
 
                 SettingsDivider()
@@ -349,8 +341,8 @@ struct DictationSettingsPage: View {
                         // A privacy point too: the microphone stays open for the time picked.
                         // Under the row, full width: beside the four segments it wrapped to three
                         // lines.
-                        Text("A duration warms the mic when you open SOOR, so keyboard dictation starts at once and your music keeps playing. Shows iOS’s orange mic indicator while active.")
-                            .font(.footnote)
+                        Text("The mic stays on for the time you choose.")
+                            .font(.soorBody(.footnote, size: 13))
                             .foregroundStyle(HexTheme.textMuted)
                             .fixedSize(horizontal: false, vertical: true)
                     }

@@ -1,0 +1,12 @@
+{
+  "label": "Edge-TTS baseline (speech.platform.bing.com + glider blacklist)",
+  "samples": 7,
+  "passed": 3,
+  "failed": 4,
+  "duration_seconds": 58.93,
+  "retries": null,
+  "throughput_kbps": null,
+  "resolution_height": null,
+  "silent_fallback_count": 0,
+  "notes": "4/7 cues hit close 1006 / connection reset by peer; glider blacklisted 60s. Retries count omitted because not logged numerically in baseline summary."
+}

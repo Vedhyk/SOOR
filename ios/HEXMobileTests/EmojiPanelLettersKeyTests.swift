@@ -167,14 +167,20 @@ final class EmojiPanelLettersKeyTests: XCTestCase {
         )
         XCTAssertEqual(letters.title, "한글")
 
-        let zhHans = Locale(identifier: "zh-Hans")
-        func zh(_ key: String.LocalizationValue) -> String {
-            String(localized: LocalizedStringResource(key, locale: zhHans, bundle: .main))
+        // Keyboard layout and interface language are independent.
+        XCTAssertEqual(Set(Bundle.main.localizations).subtracting(["Base"]), ["km", "en"])
+        for (key, english, khmer) in [
+            ("Letters", "Letters", "អក្សរ"),
+            ("Frequently used", "Frequently used", "ប្រើញឹកញាប់"),
+            ("Smileys and people", "Smileys and people", "មុខញញឹម និងមនុស្ស"),
+            ("Next keyboard", "Next keyboard", "ក្ដារចុចបន្ទាប់"),
+        ] {
+            for (language, expected) in [("en", english), ("km", khmer)] {
+                let url = try XCTUnwrap(Bundle.main.url(forResource: language, withExtension: "lproj"))
+                let bundle = try XCTUnwrap(Bundle(url: url))
+                XCTAssertEqual(bundle.localizedString(forKey: key, value: "missing", table: nil), expected)
+            }
         }
-        XCTAssertEqual(zh("Letters"), "字母")
-        XCTAssertEqual(zh("Frequently used"), "经常使用")
-        XCTAssertEqual(zh("Smileys and people"), "笑脸与人物")
-        XCTAssertEqual(zh("Next keyboard"), "下一个键盘")
 
         // Switching language while the panel is open updates lettersKey on layout.
         view.engine.language = .english

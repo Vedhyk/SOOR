@@ -38,7 +38,10 @@ pub(super) const DISPLAY: TextStyle = TextStyle::new(18.0, 600.0).lh(24.0);
 /// A document's title where it leads its own column at full width: a
 /// meeting's name over its summary and transcript. Above [`DISPLAY`], and
 /// tracked in a touch as large type wants.
-pub(super) const HEADLINE: TextStyle = TextStyle::new(22.0, 600.0).lh(28.0).tracking(-0.3);
+pub(super) const HEADLINE: TextStyle = TextStyle {
+    family: rune::Family::Named("Kantumruy Pro"),
+    ..TextStyle::new(22.0, 600.0).lh(28.0).tracking(-0.3)
+};
 pub(super) const SELECT_WIDTH: f32 = 220.0;
 /// A select whose rows carry a description: wide enough for a full choice
 /// name beside the hint under it, which takes whatever is left.

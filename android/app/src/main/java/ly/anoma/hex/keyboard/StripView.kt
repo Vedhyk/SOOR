@@ -243,7 +243,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         if (compact) menuKey.visibility = GONE
         addView(idleRow, LayoutParams(-1, -1))
 
-        well.background = shape(color(R.color.sheet), pill / 2f)
+        well.background = shape(color(R.color.launcher_background), pill / 2f)
         well.clipToOutline = true
         well.addView(scope, LayoutParams(-1, -1).apply { marginStart = dp(10); marginEnd = dp(10) })
         // TalkBack says "Recording" as the bar appears and "Transcribing" when it changes (a live region:
@@ -265,11 +265,11 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
             isFocusable = true
             hexFace.isDuplicateParentStateEnabled = true
             addView(hexFace, LayoutParams(pill, pill, Gravity.CENTER))
-            mark.setImageResource(R.drawable.hex_mark); mark.imageTintList = ColorStateList.valueOf(ink)
+            mark.setImageResource(R.drawable.hex_mark); mark.imageTintList = ColorStateList.valueOf(color(R.color.launcher_background))
             addView(mark, LayoutParams(px(KeyboardMetrics.MARK), px(KeyboardMetrics.MARK), Gravity.CENTER))
-            check.setImageResource(R.drawable.ic_check); check.imageTintList = ColorStateList.valueOf(ink)
+            check.setImageResource(R.drawable.ic_check); check.imageTintList = ColorStateList.valueOf(color(R.color.launcher_background))
             addView(check, LayoutParams(dp(19), dp(19), Gravity.CENTER))
-            spinner.indeterminateTintList = ColorStateList.valueOf(ink)
+            spinner.indeterminateTintList = ColorStateList.valueOf(color(R.color.launcher_background))
             spinner.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             addView(spinner, LayoutParams(dp(18), dp(18), Gravity.CENTER))
             setOnClickListener { ime.toggleSpeech() }
@@ -545,7 +545,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         well.visibility = if (idle) GONE else VISIBLE
         cancelKey.visibility = if (idle) GONE else VISIBLE
         mark.visibility = if (idle) VISIBLE else GONE
-        hexFace.background = if (idle) pressable(android.graphics.Color.TRANSPARENT) else pressable(key)
+        hexFace.background = pressable(color(R.color.angkor_gold))
         well.clipBounds = null
         if (idle || !ValueAnimator.areAnimatorsEnabled()) return
         cancelKey.alpha = 0f

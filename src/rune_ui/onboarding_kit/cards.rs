@@ -1152,7 +1152,7 @@ fn field(
         .py(FIELD_PY)
         .gap(10.0)
         .radius(k.radius.lg)
-        .fill(if k.dark { k.c.bg_deep } else { k.c.layer_01 })
+        .fill(if k.dark { k.c.bg_base } else { k.c.layer_01 })
         .border(
             p.hair,
             if focus {

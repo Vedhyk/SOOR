@@ -37,7 +37,7 @@ import ly.anoma.hex.Label
 import ly.anoma.hex.R
 import ly.anoma.hex.Rule
 import ly.anoma.hex.Toggle
-import ly.anoma.hex.inter
+import ly.anoma.hex.soorBody
 import ly.anoma.hex.speech.DictationFixStore
 import ly.anoma.hex.speech.SpeechPreferences
 import ly.anoma.hex.speech.WordReplacements
@@ -91,7 +91,7 @@ internal fun WordReplacementsPage(speech: SpeechPreferences, store: WordsStore, 
     val ink = colorResource(R.color.ink)
     BasicTextField(value = value, onValueChange = change, singleLine = singleLine, maxLines = if (singleLine) 1 else 4,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp), cursorBrush = SolidColor(ink),
+        textStyle = TextStyle(color = ink, fontFamily = soorBody, fontSize = 16.sp, lineHeight = 26.sp), cursorBrush = SolidColor(ink),
         decorationBox = { field -> Box { if (value.isEmpty()) Label(hint, muted = true); field() } })
 }
 

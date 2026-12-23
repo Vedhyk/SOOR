@@ -14,12 +14,6 @@
             "state" : "translated",
             "value" : "បោះបង់"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消"
-          }
         }
       }
     },
@@ -35,12 +29,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "បោះបង់ការសរសេរតាមសំឡេង"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消听写"
           }
         }
       }
@@ -58,12 +46,6 @@
             "state" : "translated",
             "value" : "បានចម្លង"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已拷贝"
-          }
         }
       }
     },
@@ -79,12 +61,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "និយាយ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "听写"
           }
         }
       }
@@ -102,12 +78,6 @@
             "state" : "translated",
             "value" : "សរសេរតាមសំឡេងជាមួយ SOOR"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用 SOOR 听写"
-          }
         }
       }
     },
@@ -123,12 +93,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "បោះចោលសំឡេងថត។"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "丢弃录音。"
           }
         }
       }
@@ -146,12 +110,6 @@
             "state" : "translated",
             "value" : "រួចរាល់"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成"
-          }
         }
       }
     },
@@ -167,12 +125,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "បញ្ចប់ការសរសេរតាមសំឡេង"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成听写"
           }
         }
       }
@@ -207,12 +159,6 @@
             "state" : "translated",
             "value" : "ចាប់ផ្ដើម ឬបញ្ចប់ការសរសេរតាមសំឡេងលើឧបករណ៍ រួចចម្លងអត្ថបទ។"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始或结束设备端听写，并拷贝文字。"
-          }
         }
       }
     },
@@ -228,12 +174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ឈប់ថត បម្លែងជាអត្ថបទលើឧបករណ៍ ហើយចម្លង។"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止录音，在设备端转录并拷贝文字。"
           }
         }
       }

@@ -19,16 +19,13 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     if !ui.records_shortcuts() {
         content = content.child(s::desktop_commands(ui, p));
     }
-    content = content
-        .child(basics(ui, p, layer))
-        .child(section(p, "license", tr("License"), license::rows(ui, p)))
-        .child(section(
-            p,
-            "bilingual",
-            tr("Speech engine"),
-            bilingual::rows(ui, p),
-        ));
-    if std::env::var_os("SOOR_SHOW_AGENT_TOOLS").is_some() {
+    content = content.child(basics(ui, p, layer)).child(section(
+        p,
+        "bilingual",
+        tr("Speech engine"),
+        bilingual::rows(ui, p),
+    ));
+    if ui.agent_card.visible() {
         content = content.child(crate::rune_ui::agent_card::section(ui, p));
     }
     for (key, title, rows) in [
@@ -40,7 +37,9 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
             content = content.child(section(p, key, title, rows));
         }
     }
-    content = content.child(history_section(ui, p, layer));
+    content = content
+        .child(section(p, "license", tr("License"), license::rows(ui, p)))
+        .child(history_section(ui, p, layer));
     let application = application(ui, p, layer);
     if !application.is_empty() {
         content = content.child(section(p, "application", tr("Application"), application));
@@ -50,7 +49,7 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
 
 /// Architectural Khmer-first status hero anchoring the top of General:
 /// Angkor Wat brass medallion, live pulsing status dot, active speech engine,
-/// and a calm 3-bar brass heartbeat wave.
+/// and a waveform echoing the five towers.
 fn signature_hero(ui: &Ui, p: Paint, needs_permissions: bool) -> El {
     let status_title = if needs_permissions {
         tr("SOOR · Action needed")
@@ -58,13 +57,13 @@ fn signature_hero(ui: &Ui, p: Paint, needs_permissions: bool) -> El {
         tr("SOOR · Ready")
     };
     let subtitle = if ui.settings.labs.antigravity_dictation {
-        tr("Active engine: SOOR Signature · Selection Pill on")
+        tr("Speech engine · SOOR Signature")
     } else if ui.settings.cloud_mode {
-        tr("Active engine: Cloud Scribe · Selection Pill on")
+        tr("Speech engine · Cloud Scribe")
     } else if ui.settings.smart_cleanup.hybrid_offline {
-        tr("Active engine: Hybrid Offline · Selection Pill on")
+        tr("Speech engine · Hybrid Offline")
     } else {
-        tr("Active engine: Local Khmer · Selection Pill on")
+        tr("Speech engine · Local Khmer")
     };
     let dot_color = if needs_permissions {
         p.k.c.danger.fg
@@ -94,31 +93,11 @@ fn signature_hero(ui: &Ui, p: Paint, needs_permissions: bool) -> El {
                 .child(controls::pulsing_dot(dot_color)),
         )
         .child(text(subtitle).font(p.description()).color(p.muted()).wrap());
-    let wave = row()
-        .key("hero-wave")
-        .gap(3.0)
-        .center_y()
-        .child(
-            el().w(3.0)
-                .h(8.0)
-                .radius(1.5)
-                .fill(p.accent())
-                .looping(rune::LoopSpec::opacity(1.8, 0.0, 0.9, 0.25)),
-        )
-        .child(
-            el().w(3.0)
-                .h(14.0)
-                .radius(1.5)
-                .fill(p.accent())
-                .looping(rune::LoopSpec::opacity(1.8, 0.3, 1.0, 0.35)),
-        )
-        .child(
-            el().w(3.0)
-                .h(10.0)
-                .radius(1.5)
-                .fill(p.accent())
-                .looping(rune::LoopSpec::opacity(1.8, 0.6, 0.9, 0.25)),
-        );
+    let wave = row().key("hero-wave").gap(3.0).center_y().children(
+        [8.0, 14.0, 20.0, 14.0, 8.0]
+            .into_iter()
+            .map(|height| el().w(3.0).h(height).radius(1.5).fill(p.accent())),
+    );
     row()
         .key("soor-signature-hero")
         .px(controls::METRICS.row_px)

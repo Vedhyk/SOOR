@@ -1,8 +1,9 @@
 <resources>
-    <style name="HexApp" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="HexAppBase" parent="android:style/Theme.Material.Light.NoActionBar" />
+    <style name="HexApp" parent="HexAppBase">
         <item name="android:fontFamily">@font/inter_variable</item>
         <item name="android:windowBackground">@color/page</item>
-        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorAccent">@color/gold_text</item>
         <item name="android:windowLightStatusBar">@bool/light_bars</item>
         <item name="android:windowLightNavigationBar">@bool/light_bars</item>
         <item name="android:statusBarColor">@color/page</item>

@@ -23,7 +23,10 @@ pub(super) fn described_copy(p: Paint, copy: impl Into<String>, color: rune::Col
 
 /// A pane's title, after the Figma view header. Custom: the theme has no
 /// 15 pt style.
-pub(in crate::rune_ui) const VIEW_TITLE: TextStyle = TextStyle::new(15.0, 610.0).lh(20.0);
+pub(in crate::rune_ui) const VIEW_TITLE: TextStyle = TextStyle {
+    family: rune::Family::Named("Kantumruy Pro"),
+    ..TextStyle::new(15.0, 610.0).lh(20.0)
+};
 
 /// A section heading's type: the Figma `SectionHeader`, 13 pt at 530, under
 /// the lab; the theme's section title otherwise.

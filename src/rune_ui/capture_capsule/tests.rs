@@ -23,7 +23,7 @@ fn guess() -> Route {
     Route::Guess {
         suggested: vec![
             Dest::new("SEER", "same page"),
-            Dest::new("HEX", "last sent"),
+            Dest::new("SOOR", "last sent"),
         ],
         recent: vec![
             Dest::new("HOME", "yesterday"),
@@ -54,7 +54,7 @@ fn guess_five() -> Route {
     Route::Guess {
         suggested: [
             ("SEER", "you were just in it"),
-            ("HEX", "same page"),
+            ("SOOR", "same page"),
             ("HOME", "mentioned"),
             ("OPENCODE IOS", "2m ago"),
             ("RUNE", "an hour ago"),
@@ -70,7 +70,7 @@ fn no_answer() -> Route {
     Route::NoAnswer {
         recent: vec![
             Dest::new("HOME", "yesterday"),
-            Dest::new("HEX", "2 days ago"),
+            Dest::new("SOOR", "2 days ago"),
         ],
     }
 }
@@ -234,7 +234,7 @@ fn stills() -> Vec<(&'static str, Pres)> {
             flow.pres(0.2 + undo_s() + 1.0)
         }),
         ("guess", after(&routed(guess()))),
-        // Shift down with the pointer on HEX: that row is where it goes.
+        // Shift down with the pointer on SOOR: that row is where it goes.
         ("shift", {
             let mut beats = routed(rule());
             beats.push(In(Input::Undo));
@@ -255,7 +255,7 @@ fn stills() -> Vec<(&'static str, Pres)> {
             after(&routed(Route::Guess {
                 suggested: [
                     "OPENCODE IOS RELEASE",
-                    "SCRAWL IN HEX BUILDER",
+                    "SCRAWL IN SOOR BUILDER",
                     "CAPTURE CAPSULE",
                     "HOME",
                 ]
@@ -290,7 +290,7 @@ fn stills() -> Vec<(&'static str, Pres)> {
         ("list-no-answer", after(&open(no_answer()))),
         ("list-typed", {
             let mut beats = open(guess());
-            beats.push(In(Input::Type("he".into())));
+            beats.push(In(Input::Type("so".into())));
             after(&beats)
         }),
         ("sent", {
@@ -1323,7 +1323,7 @@ fn the_search_field_draws_a_caret_advances_with_edits_and_shows_ibeam_cursor() {
             }),
             In(Input::Routed(guess())),
             In(Input::OpenList),
-            In(Input::Type("he".into())),
+            In(Input::Type("so".into())),
             In(Input::Edit(EditKey::Left {
                 step: TextStep::Char,
                 shift: false,
@@ -1341,14 +1341,14 @@ fn the_search_field_draws_a_caret_advances_with_edits_and_shows_ibeam_cursor() {
         let x2 = search_caret_x(&rt_typed).expect("typed search field draws a visible caret");
         assert!(
             x2 > x0 + 8.0,
-            "typing 'he' advances the caret ({x0} -> {x2}, dark={dark})"
+            "typing 'so' advances the caret ({x0} -> {x2}, dark={dark})"
         );
 
         let rt_moved = runtime(moved_pres.clone(), dark);
         let x1 = search_caret_x(&rt_moved).expect("caret stays visible after Left arrow");
         assert!(
             x1 > x0 + 2.0 && x1 < x2 - 2.0,
-            "Left arrow moves caret between 'h' and 'e' ({x0} < {x1} < {x2}, dark={dark})"
+            "Left arrow moves caret between 's' and 'o' ({x0} < {x1} < {x2}, dark={dark})"
         );
 
         let field = rt_empty

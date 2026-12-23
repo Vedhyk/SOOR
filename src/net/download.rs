@@ -684,7 +684,8 @@ mod tests {
     use std::net::TcpListener;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("soor-net-download-{name}-{}", unique_suffix()));
+        let dir =
+            std::env::temp_dir().join(format!("soor-net-download-{name}-{}", unique_suffix()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -756,7 +757,10 @@ mod tests {
 
     #[test]
     fn parse_content_range_validates_bounds() {
-        assert_eq!(parse_content_range("bytes 0-0/100"), Some((0, 0, Some(100))));
+        assert_eq!(
+            parse_content_range("bytes 0-0/100"),
+            Some((0, 0, Some(100)))
+        );
         assert_eq!(parse_content_range("bytes 10-19/*"), Some((10, 19, None)));
         assert_eq!(parse_content_range("bytes 20-10/100"), None);
         assert_eq!(parse_content_range("bytes 0-100/100"), None);
@@ -846,7 +850,8 @@ mod tests {
         let prefix = 128usize;
         std::fs::write(&partial, &payload[..prefix]).unwrap();
 
-        let (url, _server) = spawn_mock_range_server(payload.clone(), Some(r#""v1-strong""#.into()), false);
+        let (url, _server) =
+            spawn_mock_range_server(payload.clone(), Some(r#""v1-strong""#.into()), false);
         let dl = Download {
             url: &url,
             user_agent: "soor-test",

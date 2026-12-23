@@ -10,9 +10,9 @@ class AgyRelayClientTest {
 
     @Test
     fun defaultEngineIsAgyCli() {
-        assertEquals(DictationEngine.AgyCli, DictationEngine.DEFAULT)
-        assertEquals(DictationEngine.AgyCli, DictationEngine.fromId(null))
-        assertEquals(DictationEngine.AgyCli, DictationEngine.fromId("unknown"))
+        assertEquals(DictationEngine.CloudflareWhisper, DictationEngine.DEFAULT)
+        assertEquals(DictationEngine.CloudflareWhisper, DictationEngine.fromId(null))
+        assertEquals(DictationEngine.CloudflareWhisper, DictationEngine.fromId("unknown"))
         assertEquals(DictationEngine.LocalWhisper, DictationEngine.fromId("local-whisper"))
     }
 

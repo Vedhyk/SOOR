@@ -11,6 +11,7 @@
  *   node scripts/soor-agy-mic-bridge.mjs --selftest
  */
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import readline from "node:readline";
@@ -54,6 +55,15 @@ function parseArgs(argv) {
     else if (arg === "--headless-agy") opts.headlessAgy = true;
     else if (arg === "--port" && argv[i + 1]) opts.port = Number(argv[++i]);
     else if (arg === "--relay" && argv[i + 1]) opts.relay = argv[++i];
+    else if (arg === "--relay-file" && argv[i + 1]) {
+      // Keep pairing credentials out of process arguments and child environments.
+      const value = readFileSync(argv[++i], "utf8").trim();
+      if (!URL.canParse(value) || !value.startsWith("wss://") ||
+          new URL(value).searchParams.get("role") !== "desktop") {
+        throw new Error("Expected a desktop WSS pairing URL in the relay file");
+      }
+      opts.relay = value;
+    }
     else if (arg === "--soor-draft" && argv[i + 1]) opts.soorDraft = argv[++i];
     else if (arg === "--agy-bin" && argv[i + 1]) opts.agyBin = argv[++i];
     else if (arg === "--python" && argv[i + 1]) opts.pythonBin = argv[++i];
@@ -331,7 +341,11 @@ async function runBridge({ host, port, relay, soorDraft, headlessAgy, agyBin, py
       } else if (line.startsWith("\"")) {
         try {
           const text = JSON.parse(line);
-          if (typeof text === "string") sendRelay({ type: "final", text, engine: "agy-cli" });
+          if (typeof text === "string") {
+            // Match desktop punctuation spacing without changing Khmer word breaks.
+            const final = text.replace(/([\u1780-\u17d3]) +([។៕ៗ])/gu, "$1$2");
+            sendRelay({ type: "final", text: final, engine: "agy-cli" });
+          }
         } catch {
           // Ignore malformed final line.
         }

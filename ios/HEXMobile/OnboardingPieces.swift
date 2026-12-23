@@ -201,26 +201,6 @@ struct OnboardingFailure: View {
     }
 }
 
-/// The lock line under Setting up Hex and the permissions.
-struct OnboardingPrivacyLine: View {
-    var body: some View {
-        Label("Speech stays on this iPhone unless you enable desktop dictation.", systemImage: "lock")
-            .font(.soor(.subheadline, size: 15))
-            .foregroundStyle(HexTheme.textMuted)
-            .multilineTextAlignment(.center)
-            .labelStyle(OnboardingInlineLabelStyle())
-    }
-}
-
-private struct OnboardingInlineLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            configuration.icon.font(.soor(.caption, size: 12).weight(.medium))
-            configuration.title
-        }
-    }
-}
-
 /// A permission row: icon, title, a one-line detail that stays (so both rows keep one height),
 /// and on the right either its action pill or, once done, only a check.
 struct OnboardingPermissionRow: View {

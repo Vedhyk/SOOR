@@ -386,55 +386,62 @@ pub(super) fn sidebar(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         SIDEBAR_PAD
     };
     let edge = tune!(p, sidebar_pad, edge);
-    title_bar(col())
-        .key("sidebar")
-        .role("navigation")
-        .w(tune!(p, sidebar_w, width))
-        .h_full()
-        .pt(SIDEBAR_TOP)
-        .pb(edge)
-        .px(edge)
-        .child(
-            col()
-                .key("soor-brand-wrap")
-                .gap(6.0)
-                .mb(10.0)
-                .child(
-                    row()
-                        .key("soor-brand")
-                        .role("button")
-                        .label(tr("About SOOR"))
-                        .help(tr("About SOOR"))
-                        .radius(p.k.radius.md)
-                        .focusable(true)
-                        .focus_ring(2.0, -2.0, p.k.c.border_focus)
-                        .hover(p.k.c.hover)
-                        .on_press(|ui: &mut Ui| ui.open_modal(Modal::About))
-                        .center_y()
-                        .gap(8.0)
-                        .px(8.0)
-                        .child(rune::icon(&controls::soor::ANGKOR_MARK, 18.0).color(p.accent()))
-                        .child(
-                            text("សូរ")
-                                .key("khmer")
-                                .font(rune::TextStyle {
-                                    family: rune::Family::Named("Suwannaphum"),
-                                    ..rune::TextStyle::new(22.0, 400.0).lh(34.0)
-                                })
-                                .color(p.k.c.text_accent),
-                        )
-                        .child(text("SOOR").key("name").font(p.display()).color(p.accent())),
-                )
-                .child(
-                    row()
-                        .key("soor-brand-hairline")
-                        .mx(8.0)
-                        .h(p.hair)
-                        .fill(p.k.c.border_muted),
-                ),
+    // In short windows share the search row with About while an update
+    // waits for the meeting. Keep the navigation targets at full height.
+    let compact = ui.restart_hold.is_some() && cx.window_size().1 < MIN_WINDOW_SIZE.1 + 64.0;
+    let brand = row()
+        .key("soor-brand")
+        .role("button")
+        .label(tr("About SOOR"))
+        .help(tr("About SOOR"))
+        .radius(p.k.radius.md)
+        .focusable(true)
+        .focus_ring(2.0, -2.0, p.k.c.border_focus)
+        .hover(p.k.c.hover)
+        .on_press(|ui: &mut Ui| ui.open_modal(Modal::About))
+        .center_y()
+        .gap(8.0)
+        .px(8.0)
+        .child(rune::icon(&controls::soor::ANGKOR_MARK, 18.0).color(p.accent()));
+    let search = find_popover::trigger(ui, p);
+    let (wordmark, search) = if compact {
+        (
+            None,
+            row()
+                .center_y()
+                .gap(4.0)
+                .mb(4.0)
+                .child(brand.h(METRICS.nav_h))
+                .child(search.grow(1.0).shrink().min_w(0.0)),
         )
-        .child(
-            find_popover::trigger(ui, p).mb(if find_popover::sidebar::active(ui) {
+    } else {
+        let wordmark = col()
+            .mb(10.0)
+            .key("soor-brand-wrap")
+            .gap(6.0)
+            .child(
+                brand
+                    .child(
+                        text("សូរ")
+                            .key("khmer")
+                            .font(rune::TextStyle {
+                                family: rune::Family::Named("Suwannaphum"),
+                                ..rune::TextStyle::new(22.0, 400.0).lh(34.0)
+                            })
+                            .color(p.k.c.text_accent),
+                    )
+                    .child(text("SOOR").key("name").font(p.display()).color(p.accent())),
+            )
+            .child(
+                row()
+                    .key("soor-brand-hairline")
+                    .mx(8.0)
+                    .h(p.hair)
+                    .fill(p.k.c.border_muted),
+            );
+        (
+            Some(wordmark),
+            search.mb(if find_popover::sidebar::active(ui) {
                 find_popover::sidebar::RESULTS_GAP
             } else if p.rows_v2 {
                 tune!(p, search_gap, sidebar_v2::SEARCH_GAP)
@@ -442,6 +449,21 @@ pub(super) fn sidebar(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
                 tune!(p, search_gap, SIDEBAR_PAD)
             }),
         )
+    };
+    title_bar(col())
+        .key("sidebar")
+        .role("navigation")
+        .w(tune!(p, sidebar_w, width))
+        .h_full()
+        .pt(if compact {
+            SIDEBAR_TOP - SIDEBAR_PAD
+        } else {
+            SIDEBAR_TOP
+        })
+        .pb(edge)
+        .px(edge)
+        .children(wordmark)
+        .child(search)
         .child(if find_popover::sidebar::active(ui) {
             find_popover::sidebar::results(ui, p)
         } else {

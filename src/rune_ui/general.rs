@@ -2,8 +2,7 @@
 //! then the microphone and playback controls together in Audio.
 
 use crate::rune_ui::lists::row_button;
-use std::path::Path;
-use std::time::Duration;
+use std::{path::Path, time::Duration};
 
 use rune::{Color, El, Tx, col, el, row, text};
 use rune_kit::{Placement, Select, SelectAppearance};
@@ -50,15 +49,11 @@ pub(super) use self::page::{pane, shows_keep_audio};
 pub(super) use self::page_v2::{rows_v2, search_copy, search_group, v2_copy};
 pub(super) use self::shortcuts::shortcut_rows;
 
-// ---------------------------------------------------------------------------
-// The basics
-
 fn basics(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     card(p, "basics", basics_rows(ui, p, layer))
 }
 
-/// The basics card's rows, which Labs › New settings window spreads over its
-/// groups.
+/// The new settings window distributes these rows across groups.
 fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     use super::platform_settings::{SIDES, picked_side, side_binding};
     let model = transcription_models::definition(ui.settings.transcription.model);
@@ -244,9 +239,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     rows
 }
 
-/// The selected speech model's download, while it is not installed, so
-/// SOOR can't listen yet. Fixtures that name no installed models say nothing,
-/// so their rows never depend on this machine's models.
+/// Download progress for the selected model. Fixtures ignore models installed on the host.
 pub(super) fn missing_model(ui: &Ui) -> Option<crate::desktop::onboarding::ModelProgress> {
     if !ui.live() && ui.picker.installed.is_none() {
         return None;
@@ -850,7 +843,7 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     rows.push(pick_row(
         ui,
         p,
-        "indicator",
+        "recording-indicator",
         &PANEL,
         tr("Recording indicator"),
         vec![tr("Top"), tr("Bottom"), tr("Off")],
@@ -1172,9 +1165,6 @@ pub(super) fn side_row(
     )
 }
 
-// ---------------------------------------------------------------------------
-// Shared pieces
-
 /// The optional details at the foot of a pane start closed.
 pub(super) fn advanced_open(ui: &Ui, pane: Pane) -> bool {
     ui.advanced.contains(&pane)
@@ -1456,12 +1446,21 @@ pub(super) fn keys_button(ui: &Ui, p: Paint, target: ShortcutTarget) -> El {
                     let caps = s::shortcut_caps(binding, false);
                     page_v2::shortcut_keys(p, &caps)
                 }
-                None => row().key("off").h(if p.rows_v2 { KeySize::Small.height() + 2.0 * crate::rune_ui::controls::TRAY_PADDING } else { 24.0 }).px(OFF_PX).center().child(
-                    text(tr("Off"))
-                        .key("label")
-                        .font(value_font(p))
-                        .color(p.faint()),
-                ),
+                None => row()
+                    .key("off")
+                    .h(if p.rows_v2 {
+                        KeySize::Small.height() + 2.0 * crate::rune_ui::controls::TRAY_PADDING
+                    } else {
+                        24.0
+                    })
+                    .px(OFF_PX)
+                    .center()
+                    .child(
+                        text(tr("Off"))
+                            .key("label")
+                            .font(value_font(p))
+                            .color(p.faint()),
+                    ),
             };
             row()
                 .key("face")

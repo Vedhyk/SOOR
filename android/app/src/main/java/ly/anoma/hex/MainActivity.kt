@@ -69,6 +69,11 @@ class MainActivity : ComponentActivity() {
         /** The keyboard's "Speed test done" line opens Labs › Diagnostics. */
         const val PAGE_DIAGNOSTICS = "diagnostics"
     }
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(soOrInterfaceContext(newBase))
+        newBase.appearanceOverride()?.let { applyOverrideConfiguration(it) }
+    }
+
     private val prefs by lazy { getSharedPreferences("setup", MODE_PRIVATE) }
     private val imm by lazy { getSystemService(InputMethodManager::class.java) }
     private var setup by mutableStateOf(Setup())
@@ -76,6 +81,7 @@ class MainActivity : ComponentActivity() {
     private val speech by lazy { SpeechPreferences(this) }
     private val typing by lazy { TypingPreferences(this) }
     private var phase by mutableStateOf(SpeechPhase.Idle)
+    private var homeLevel by mutableStateOf(0f)
     private var transcript by mutableStateOf("")
     private var notice by mutableStateOf<String?>(null)
     /** Enable was tapped: back from Android's keyboard list with Hex on, the keyboard picker opens by itself. Kept in
@@ -91,11 +97,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        initializeInterfaceLanguage()
         enableEdgeToEdge()
         capture = MicCapture(applicationContext, LocalSpeech(applicationContext), DictationPlace.Home,
             // Home's Dictate bar too: onStop cancels, so the screen mustn't sleep mid-dictation.
-            update = { next, reason -> phase = next; notice = speechNote(reason); window.keepAwake(next) },
-            meter = {}, insert = { text, _, _, _ -> transcript = text })
+            update = { next, reason -> phase = next; if (next != SpeechPhase.Listening) homeLevel = 0f; notice = speechNote(reason); window.keepAwake(next) },
+            meter = { homeLevel = it }, insert = { text, _, _, _ -> transcript = text })
         // Setup is page 1 and its try page 2 (page 0, the welcome before them, is now part of page 1); Home is 3.
         page = prefs.getInt("page", 1).coerceIn(1, 3)
         // The keyboard's Settings tool opens Hex on its Keyboard page for the launch that carried the extra.
@@ -125,7 +132,7 @@ class MainActivity : ComponentActivity() {
                 if (page == 3) HexSettings(setup, speech, typing, model, ::modelRowAction,
                     phase, transcript, notice, ::dictate, { capture.cancel(sound = true) }, { transcript = "" }, { go(it) },
                     { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
-                    startPage = startPage)
+                    startPage = startPage, level = { homeLevel })
                 else SetupScreen(page, setup, ::go, ::askForMic,
                     enable = { enabling = true; startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                     choose = { imm.showInputMethodPicker() }, model = model, download = ::downloadModel, rowAction = ::modelRowAction,
@@ -199,7 +206,8 @@ internal fun HexTheme(content: @Composable () -> Unit) {
     val ink = colorResource(R.color.ink)
     val page = colorResource(R.color.page)
     val scheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
-    MaterialTheme(typography = hexTypography, colorScheme = scheme.copy(primary = ink, onPrimary = page, surface = page,
+    MaterialTheme(typography = hexTypography, colorScheme = scheme.copy(primary = colorResource(R.color.angkor_gold),
+        onPrimary = androidx.compose.ui.graphics.Color(0xFF10141C), surface = page,
         background = page, onSurface = ink, onBackground = ink, onSurfaceVariant = colorResource(R.color.quiet),
         surfaceVariant = colorResource(R.color.sheet), outline = colorResource(R.color.rule)), content = content)
 }
@@ -218,10 +226,12 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                     if (page == 2) IconButton(onClick = { go(1) }) {
                         Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back), Modifier.size(22.dp))
                     } else {
-                        Icon(painterResource(R.drawable.hex_mark), null, Modifier.size(24.dp))
+                        Icon(painterResource(R.drawable.hex_mark), null, Modifier.size(24.dp), tint = colorResource(R.color.gold_text))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     }
+                    Spacer(Modifier.weight(1f))
+                    InterfaceLanguageToggle()
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     if (page == 2) Practice(text, { text = it }, setup, choose, model)
@@ -233,7 +243,7 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                             if (setup.ready && !wasReady) { delay(800); go(2) }
                             wasReady = setup.ready
                         }
-                        Spacer(Modifier.height(20.dp))
+                        Spacer(Modifier.height(12.dp))
                         OnDevice()
                         Spacer(Modifier.height(14.dp))
                         Heading(stringResource(R.string.setup_welcome_title))
@@ -253,6 +263,8 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                             HorizontalDivider(color = colors.outline)
                             SetupRow(stringResource(R.string.setup_language), languageNote(language), false)
                         }
+                        Spacer(Modifier.height(14.dp))
+                        Card { MobileVoiceEntry() }
                         // Said before Android's own warning, which every keyboard gets, so it isn't a surprise.
                         if (setup.next == Next.Keyboard) Detail(stringResource(R.string.setup_keyboard_warning))
                         Spacer(Modifier.height(16.dp))
@@ -276,8 +288,8 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                                 Next.Try -> go(2)
                             }
                         }
-                    }, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                        Text(stringResource(if (page == 2) R.string.setup_done else next.label), style = MaterialTheme.typography.titleMedium)
+                    }, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(if (page == 2) R.string.setup_done else next.label), style = MaterialTheme.typography.titleMedium, lineHeight = 27.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -335,12 +347,12 @@ private fun Practice(text: String, change: (String) -> Unit, setup: Setup, choos
     if (note != null) Detail(note)
 }
 
-@Composable private fun Heading(text: String) = Text(text, fontSize = 34.sp, lineHeight = 39.sp,
-    letterSpacing = (-1).sp, fontWeight = FontWeight.SemiBold)
+@Composable private fun Heading(text: String) = Text(text, fontSize = 30.sp, lineHeight = 45.sp,
+    letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
 
 @Composable private fun Detail(text: String) {
     Spacer(Modifier.height(10.dp))
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, lineHeight = 26.sp, letterSpacing = 0.sp)
 }
 
 @Composable
@@ -348,21 +360,22 @@ private fun SetupRow(title: String, note: String, ready: Boolean) {
     Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium)
-            Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text(title, fontWeight = FontWeight.Medium, lineHeight = 26.sp, letterSpacing = 0.sp)
+            Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, lineHeight = 21.sp, fontSize = 13.sp, letterSpacing = 0.sp)
         }
-        if (ready) Text(stringResource(R.string.setup_ready), color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (ready) Text(stringResource(R.string.setup_ready), color = colorResource(R.color.gold_text),
             style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
-/** "100% on device", as the welcome page had it. */
 @Composable private fun OnDevice() {
-    Row(Modifier.height(28.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(50))
-        .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_lock), null, Modifier.size(13.dp))
+    val gold = colorResource(R.color.gold_text)
+    Row(Modifier.background(colorResource(R.color.angkor_gold).copy(alpha = .14f), RoundedCornerShape(50))
+        .padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_lock), null, Modifier.size(13.dp), tint = gold)
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.setup_on_device), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.local_dictation_default), color = gold, fontSize = 13.sp,
+            lineHeight = 22.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -404,9 +417,9 @@ internal fun modelAction(state: ModelStore.State) = when (state) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 54.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.model_title), fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.model_title), fontWeight = FontWeight.Medium, lineHeight = 26.sp, letterSpacing = 0.sp)
                 Text(if (state == ModelStore.State.Available) stringResource(R.string.setup_model_size) else modelStatus(state),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, lineHeight = 21.sp, fontSize = 13.sp, letterSpacing = 0.sp)
             }
             // Setup's first tap starts the download; the row keeps Try again and, waiting for Wi-Fi, Use mobile data.
             if (state != ModelStore.State.Available) modelAction(state)?.let { TextButton(onClick = download) { Text(stringResource(it)) } }

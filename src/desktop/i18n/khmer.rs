@@ -1,6 +1,88 @@
 //! Khmer interface copy. Untranslated advanced controls keep their English labels.
 pub(super) fn tr(source: &str) -> &str {
     match source {
+        "Area" => "តំបន់",
+        "Window" => "បង្អួច",
+        "Screen" => "អេក្រង់",
+        "Screen Recording" => "ការថតអេក្រង់",
+        "SOOR needs {}" => "SOOR ត្រូវការសិទ្ធិ{}",
+        "{} allowed" => "បានអនុញ្ញាត{}",
+        "{} is on" => "បានបើក{}",
+        "turn SOOR on in System Settings" => "បើក SOOR ក្នុងការកំណត់ប្រព័ន្ធ",
+        "restart SOOR to start annotating" => "បើក SOOR ឡើងវិញដើម្បីគូសចំណាំ",
+        "to hear you" => "ដើម្បីស្ដាប់អ្នក",
+        "to follow your clicks" => "ដើម្បីតាមការចុច",
+        "All rules…" => "ច្បាប់ទាំងអស់…",
+        "All sessions" => "វគ្គទាំងអស់",
+        "Always send" => "ផ្ញើជានិច្ច",
+        "Always…" => "ជានិច្ច…",
+        "Annotation copied" => "បានចម្លងចំណាំ",
+        "Any window of this app" => "គ្រប់បង្អួចនៃកម្មវិធីនេះ",
+        "Auto-send rules" => "ច្បាប់ផ្ញើស្វ័យប្រវត្តិ",
+        "Cancel send" => "បោះបង់ការផ្ញើ",
+        "Choose another session" => "ជ្រើសវគ្គផ្សេង",
+        "Computer audio" => "សំឡេងកុំព្យូទ័រ",
+        "Couldn't copy" => "ចម្លងមិនបាន",
+        "Couldn't save" => "រក្សាទុកមិនបាន",
+        "Couldn't start" => "ចាប់ផ្ដើមមិនបាន",
+        "Discard" => "លុបចោល",
+        "Draw" => "គូរ",
+        "Frame rate" => "ចំនួនរូបក្នុងមួយវិនាទី",
+        "Inspect" => "ពិនិត្យ",
+        "Keep recording" => "បន្តថត",
+        "Kept" => "បានរក្សាទុក",
+        "Looking for sessions…" => "កំពុងរកវគ្គ…",
+        "No microphone" => "គ្មានមីក្រូហ្វូន",
+        "No sessions match" => "រកមិនឃើញវគ្គ",
+        "Open the annotation" => "បើកចំណាំ",
+        "Options" => "ជម្រើស",
+        "Paste into the current field" => "បិទភ្ជាប់ត្រង់នេះ",
+        "Processing…" => "កំពុងដំណើរការ…",
+        "Quality" => "គុណភាព",
+        "Queued" => "រង់ចាំផ្ញើ",
+        "Recent" => "ថ្មីៗ",
+        "Record computer audio" => "ថតសំឡេងកុំព្យូទ័រ",
+        "Record screen" => "ថតអេក្រង់",
+        "Record" => "ថត",
+        "Remember" => "ចងចាំ",
+        "Rule saved" => "បានរក្សាទុកច្បាប់",
+        "Same as dictation" => "ដូចការសរសេរតាមសំឡេង",
+        "Save rule" => "រក្សាទុកច្បាប់",
+        "Search sessions…" => "ស្វែងរកវគ្គ…",
+        "Send to" => "ផ្ញើទៅ",
+        "Send to…" => "ផ្ញើទៅ…",
+        "Send" => "ផ្ញើ",
+        "Sending…" => "កំពុងផ្ញើ…",
+        "Sent" => "បានផ្ញើ",
+        "Source" => "ប្រភព",
+        "Suggested" => "បានណែនាំ",
+        "Taken back" => "បានដកវិញ",
+        "Terminal folder, and folders in it" => "ថត Terminal និងថតរង",
+        "The project's newest session" => "វគ្គថ្មីបំផុតនៃគម្រោង",
+        "The whole site" => "គេហទំព័រទាំងមូល",
+        "This page and pages under it" => "ទំព័រនេះ និងទំព័ររង",
+        "This session, always" => "វគ្គនេះជានិច្ច",
+        "Undo" => "មិនធ្វើវិញ",
+        "When I annotate" => "ពេលខ្ញុំគូសចំណាំ",
+        "already sent" => "បានផ្ញើរួច",
+        "always" => "ជានិច្ច",
+        "no speech" => "គ្មានសំឡេងនិយាយ",
+        "no suggestions" => "គ្មានសំណើ",
+        "queued" => "រង់ចាំផ្ញើ",
+        "session" => "វគ្គ",
+        "taken back" => "បានដកវិញ",
+        "to" => "ទៅ",
+        "to…" => "ទៅ…",
+        "Already sent to {}" => "បានផ្ញើទៅ {} រួច",
+        "Couldn't send to {}" => "ផ្ញើទៅ {} មិនបាន",
+        "Queued for {}" => "រង់ចាំផ្ញើទៅ {}",
+        "Search {}" => "ស្វែងរក {}",
+        "Send to {}" => "ផ្ញើទៅ {}",
+        "Sending to {}" => "កំពុងផ្ញើទៅ {}",
+        "Sent to {}" => "បានផ្ញើទៅ {}",
+        "Recording meeting…" => "កំពុងថតប្រជុំ",
+        "Restart after meeting" => "ចាប់ផ្ដើមឡើងវិញក្រោយប្រជុំ",
+        "Saving recording…" => "កំពុងរក្សាទុកសំឡេង…",
         "Use a local endpoint for named Khmer formats." => "សូមប្រើសេវាក្នុងឧបករណ៍សម្រាប់ទម្រង់ខ្មែរដែលមានឈ្មោះ។",
         "Choose a unique pinned skill name." => "សូមជ្រើសរើសឈ្មោះជំនាញដែលបានខ្ទាស់ និងមិនស្ទួន។",
         "Khmer speech formatting" => "ទម្រង់អត្ថបទពីសំឡេងខ្មែរ",
@@ -210,13 +292,9 @@ pub(super) fn tr(source: &str) -> &str {
         "Recommended" => "ណែនាំ",
         "Speech engine" => "ម៉ាស៊ីនសម្គាល់សំឡេង",
         "Cloud bilingual speech" => "សម្គាល់សំឡេងពីរភាសាតាមអ៊ីនធឺណិត",
-        "Send Khmer shortcut audio to ElevenLabs Scribe. If unavailable, use the local model." => {
-            "ផ្ញើសំឡេងពីផ្លូវកាត់ភាសាខ្មែរទៅ ElevenLabs Scribe។ បើសេវាមិនដំណើរការ សូរនឹងប្រើម៉ូដែលក្នុងម៉ាស៊ីន។"
-        }
+        "Send Khmer dictation to ElevenLabs" => "ផ្ញើសំឡេងខ្មែរទៅ ElevenLabs",
         "Smart Bilingual Cleanup" => "កែសម្រួលអត្ថបទពីរភាសាដោយស្វ័យប្រវត្តិ",
-        "Polish Khmer and English after spacing. English shortcut dictation stays local." => {
-            "កែសម្រួលអត្ថបទខ្មែរ និងអង់គ្លេសក្រោយដកឃ្លា។ ផ្លូវកាត់ភាសាអង់គ្លេសនៅតែដំណើរការក្នុងម៉ាស៊ីន។"
-        }
+        "Tidy up Khmer and English text" => "កែសម្រួលអត្ថបទខ្មែរ និងអង់គ្លេស",
         "Cloud API" => "API តាមអ៊ីនធឺណិត",
         "Send transcript text to your HTTPS provider." => "ផ្ញើអត្ថបទទៅសេវា HTTPS ដែលអ្នកបានជ្រើសរើស។",
         "Local OpenAI-compatible server on this device." => "ម៉ាស៊ីនមេក្នុងឧបករណ៍នេះដែលគាំទ្រ OpenAI API។",
@@ -233,6 +311,15 @@ pub(super) fn tr(source: &str) -> &str {
         "Could not save key." => "មិនអាចរក្សាទុកសោបានទេ។",
         "Could not remove key." => "មិនអាចដកសោចេញបានទេ។",
         "Check the value and try again." => "សូមពិនិត្យតម្លៃ រួចព្យាយាមម្ដងទៀត។",
+        "Microphone key alone" => "ប្រើតែគ្រាប់ចុចមីក្រូហ្វូន",
+        "SOOR Microphone" => "មីក្រូហ្វូន SOOR",
+        "Keep mic open after dictating" => "រក្សាមីក្រូហ្វូនឱ្យបើកក្រោយនិយាយ",
+        "Mute the microphone while recording" => "បិទសំឡេងមីក្រូហ្វូនពេលថត",
+        "Keep Bluetooth microphone warm" => "រក្សាមីក្រូហ្វូន Bluetooth ឱ្យរួចរាល់",
+        "Pick the microphone from the CLI" => "ជ្រើសមីក្រូហ្វូនតាមពាក្យបញ្ជា",
+        "Backup microphone" => "មីក្រូហ្វូនបម្រុង",
+        "AirPods direct microphone" => "មីក្រូហ្វូន AirPods ផ្ទាល់",
+        "Use another microphone instead of Bluetooth" => "ប្រើមីក្រូហ្វូនផ្សេងជំនួស Bluetooth",
         "Microphone" => "មីក្រូហ្វូន",
         "System default" => "តាមការកំណត់ប្រព័ន្ធ",
         "Sound effects" | "Dictation sounds" => "សំឡេងជូនដំណឹង",
@@ -420,33 +507,16 @@ pub(super) fn tr(source: &str) -> &str {
             "សូរ មិនអាចស្គាល់ផ្លូវកាត់ ឬបិទភ្ជាប់អត្ថបទទៅកម្មវិធីផ្សេងបានទេ។"
         }
         "Google account" => "គណនី Google",
-        "Signed in with Google. Password recovery is handled by Google." => {
-            "បានភ្ជាប់ជាមួយគណនី Google រួចហើយ។"
-        }
         "Sign out" => "ចាកចេញ",
         "Sign in with Google" => "ចូលជាមួយ Google",
         "SOOR · Ready" => "សូរ · ត្រៀមខ្លួនរួចរាល់",
         "SOOR · Action needed" => "សូរ · ត្រូវការការអនុញ្ញាត",
-        "Active engine: SOOR Signature · Selection Pill on" => {
-            "ម៉ាស៊ីនសកម្ម៖ SOOR Signature · ជំនួយការ Selection Pill បើក"
-        }
-        "Active engine: Cloud Scribe · Selection Pill on" => {
-            "ម៉ាស៊ីនសកម្ម៖ Cloud Scribe · ជំនួយការ Selection Pill បើក"
-        }
-        "Active engine: Local Khmer · Selection Pill on" => {
-            "ម៉ាស៊ីនសកម្ម៖ SOOR ASR v2 (លើម៉ាស៊ីន) · ជំនួយការ Selection Pill បើក"
-        }
-        "Active engine: Hybrid Offline · Selection Pill on" => {
-            "ម៉ាស៊ីនសកម្ម៖ SOOR Offline Hybrid · ជំនួយការ Selection Pill បើក"
-        }
+        "Speech engine · SOOR Signature" => "ម៉ាស៊ីនបម្លែងសំឡេង · SOOR Signature",
+        "Speech engine · Cloud Scribe" => "ម៉ាស៊ីនបម្លែងសំឡេង · Cloud Scribe",
+        "Speech engine · Local Khmer" => "ម៉ាស៊ីនបម្លែងសំឡេង · Local Khmer",
+        "Speech engine · Hybrid Offline" => "ម៉ាស៊ីនបម្លែងសំឡេង · Hybrid Offline",
         "Khmer speech engine" => "ម៉ាស៊ីនសំឡេងខ្មែរ",
         "Offline" => "លើម៉ាស៊ីន",
-        "Live streaming Khmer and English with automatic cleanup (default)." => {
-            "បកប្រែសំឡេងខ្មែរ-អង់គ្លេសផ្ទាល់ និងកែពាក្យស្វ័យប្រវត្តិ (លំនាំដើម)។"
-        }
-        "100% on-device SOOR ASR v2 for Khmer and English. Free and unlimited." => {
-            "ប្រើ SOOR ASR v2 លើម៉ាស៊ីន 100% សម្រាប់ខ្មែរ-អង់គ្លេស (ឥតគិតថ្លៃ និងគ្មានដែនកំណត់)។"
-        }
         "Built for Khmer and English on this device" => "បង្កើតសម្រាប់ភាសាខ្មែរ និងអង់គ្លេសលើម៉ាស៊ីនផ្ទាល់",
         "Practice dictation" => "ហាត់សាកល្បងនិយាយ",
         "SOOR is recording from another sound card, not this microphone. Install pipewire-alsa, then restart SOOR." => {

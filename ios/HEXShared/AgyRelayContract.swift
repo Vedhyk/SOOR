@@ -5,18 +5,20 @@ import Foundation
 /// via the Cloudflare Worker + Durable Object WebSocket relay (`site/agy-relay-worker.ts`).
 /// Downloadable local models stay selectable and act as offline fallbacks.
 enum AgyRelayEngine: String, CaseIterable, Codable, Identifiable {
+    case geminiSmart = "gemini-smart"
     case agyCli = "agy-cli"
     case localKhmerOnnx = "local-khmer-onnx"
     case localWhisper = "local-whisper"
     case localParakeet = "local-parakeet"
     case cloudflareWhisper = "cf-whisper"
 
-    static let `default`: AgyRelayEngine = .agyCli
+    static let `default`: AgyRelayEngine = .cloudflareWhisper
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
+        case .geminiSmart: "Gemini SMART (Labs)"
         case .agyCli: "SOOR Signature (AGY CLI)"
         case .localKhmerOnnx: "Khmer Offline (Sota-ASR 26M)"
         case .localWhisper: "Whisper Multilingual"

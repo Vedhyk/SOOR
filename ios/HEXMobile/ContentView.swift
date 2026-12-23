@@ -396,6 +396,8 @@ struct ContentView: View {
     private var homeLinksColumn: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsCard {
+                MobileVoiceEntry()
+                SettingsDivider(leading: 50)
                 AppearanceRow()
                 SettingsDivider()
                 ForEach(Array(SettingsPage.allCases.enumerated()), id: \.element) { index, page in
@@ -529,12 +531,12 @@ struct ContentView: View {
         return HStack(alignment: .center, spacing: 9) {
             HexMarkView(
                 size: headerMarkSize,
-                color: showRecordingPill ? HexTheme.warmPearl : HexTheme.textBase
+                color: showRecordingPill ? HexTheme.warmPearl : HexTheme.accent
             )
 
             Text("SOOR")
-                .font(.title3.weight(.semibold))
-                .tracking(-0.2)
+                .font(.custom("KantumruyPro-Regular", size: 20, relativeTo: .title3).weight(.bold))
+                .tracking(0.6)
                 .foregroundStyle(HexTheme.textBase)
 
             InterfaceLanguageSwitch()
@@ -644,7 +646,7 @@ struct ContentView: View {
                     }
                 } label: {
                     Text("Done")
-                        .font(.body.weight(.semibold))
+                        .font(.soor(.body, size: 17).weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .foregroundStyle(HexTheme.textBase)
@@ -666,7 +668,7 @@ struct ContentView: View {
 
             HStack(spacing: 12) {
                 Text(dictation.modelPreparation.detail)
-                    .font(.subheadline.weight(.medium))
+                    .font(.soor(.subheadline, size: 15).weight(.medium))
                     .foregroundStyle(HexTheme.textMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
@@ -678,7 +680,7 @@ struct ContentView: View {
             .hexControlReveal(showPreparing, reduceMotion: reduceMotion, scale: 0.96, blur: 2.0)
 
             Text("Allow microphone access…")
-                .font(.subheadline.weight(.medium))
+                .font(.soor(.subheadline, size: 15).weight(.medium))
                 .foregroundStyle(HexTheme.textMuted)
                 .hexControlReveal(showPermission, reduceMotion: reduceMotion, scale: 0.96, blur: 2.0)
 
@@ -694,7 +696,7 @@ struct ContentView: View {
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(HexTheme.textMuted)
                         Text(primaryActionLabel)
-                            .font(.body.weight(.medium))
+                            .font(.soor(.body, size: 17).weight(.medium))
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                             .foregroundStyle(HexTheme.textBase)
@@ -724,7 +726,7 @@ struct ContentView: View {
     private var transcriptCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(dictation.transcript)
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .lineSpacing(3)
                 .foregroundStyle(HexTheme.textBase)
                 .textSelection(.enabled)
@@ -740,7 +742,7 @@ struct ContentView: View {
                           : String(localized: "Copy", bundle: InterfaceLanguage.bundle),
                           systemImage: dictation.copied ? "checkmark" : "doc.on.doc")
                 }
-                .font(.subheadline.weight(.medium))
+                .font(.soor(.subheadline, size: 15).weight(.medium))
                 .foregroundStyle(dictation.copied ? HexTheme.success : HexTheme.accent)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
@@ -752,7 +754,7 @@ struct ContentView: View {
                         dictation.clearTranscript()
                     }
                 }
-                .font(.subheadline.weight(.medium))
+                .font(.soor(.subheadline, size: 15).weight(.medium))
                 .foregroundStyle(HexTheme.textMuted)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
@@ -804,7 +806,7 @@ struct ContentView: View {
                         )
 
                         Text("SOOR")
-                            .font(.title3.weight(.semibold))
+                            .font(.soor(.title3, size: 20).weight(.semibold))
                             .tracking(-0.2)
                             .foregroundStyle(HexTheme.textBase)
 
@@ -813,7 +815,7 @@ struct ContentView: View {
                         Button("Settings") {
                             openedFromKeyboard = false
                         }
-                        .font(.subheadline.weight(.medium))
+                        .font(.soor(.subheadline, size: 15).weight(.medium))
                         .foregroundStyle(HexTheme.textMuted)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
@@ -838,7 +840,7 @@ struct ContentView: View {
                             .hexTrayReveal(showRecordingControls, reduceMotion: reduceMotion, offsetY: 2)
 
                             Text(status ?? " ")
-                                .font(.body.weight(.medium))
+                                .font(.soor(.body, size: 17).weight(.medium))
                                 .foregroundStyle(HexTheme.textMuted)
                                 .multilineTextAlignment(.center)
                                 .lineLimit(2)
@@ -891,7 +893,7 @@ struct ContentView: View {
                                         }
                                     } label: {
                                         Text("Done")
-                                            .font(.body.weight(.semibold))
+                                            .font(.soor(.body, size: 17).weight(.semibold))
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.85)
                                             .foregroundStyle(HexTheme.textBase)
@@ -927,7 +929,7 @@ struct ContentView: View {
                                         dictation.prepareModel()
                                     }
                                 }
-                                .font(.body.weight(.semibold))
+                                .font(.soor(.body, size: 17).weight(.semibold))
                                 .foregroundStyle(HexTheme.textBase)
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 6)
@@ -954,7 +956,7 @@ struct ContentView: View {
                 if hasHomeIndicator {
                     VStack(spacing: 3) {
                         Text("Swipe bar to return")
-                            .font(.caption.weight(.medium))
+                            .font(.soor(.caption, size: 12).weight(.medium))
                             .tracking(0.1)
                             .foregroundStyle(HexTheme.textFaint)
                             .opacity(showHomeSwipeCue ? 1 : 0)
@@ -981,14 +983,14 @@ struct ContentView: View {
                 .font(.body)
                 .foregroundStyle(HexTheme.danger)
             Text(message)
-                .font(.subheadline)
+                .font(.soor(.subheadline, size: 15))
                 .foregroundStyle(HexTheme.textBase)
             Spacer(minLength: 0)
             if let offer {
                 Button("Use \(SpeechModelUnavailable.interfaceName(offer))") {
                     dictation.useOfferedLanguage()
                 }
-                .font(.subheadline.weight(.medium))
+                .font(.soor(.subheadline, size: 15).weight(.medium))
                 .foregroundStyle(HexTheme.textBase)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
@@ -1011,7 +1013,7 @@ struct ContentView: View {
                 .font(.body)
                 .foregroundStyle(HexTheme.textMuted)
             Text(message)
-                .font(.subheadline)
+                .font(.soor(.subheadline, size: 15))
                 .foregroundStyle(HexTheme.textBase)
             Spacer(minLength: 0)
         }

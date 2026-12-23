@@ -66,7 +66,7 @@ struct SettingsPageScaffold<Content: View>: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if wideWindow {
                         Text(verbatim: localizedTitle)
-                            .font(.headline)
+                            .font(.soor(.headline, size: 17).weight(.semibold))
                             .foregroundStyle(HexTheme.textBase)
                     }
                     content
@@ -114,7 +114,7 @@ struct SettingsSectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(.subheadline.weight(.medium))
+            .font(.soor(.subheadline, size: 15).weight(.medium))
             .foregroundStyle(HexTheme.textMuted)
             .padding(.leading, 16)
             .padding(.top, 12)
@@ -140,12 +140,12 @@ struct SettingsRowLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.body)
+                .font(.soor(.body, size: 17).weight(.medium))
                 .foregroundStyle(HexTheme.textBase)
                 .settingsRowTitle()
             if let detail {
                 Text(detail)
-                    .font(.footnote)
+                    .font(.soorBody(.footnote, size: 13))
                     .foregroundStyle(HexTheme.textMuted)
                     .settingsRowDetail()
             }
@@ -184,11 +184,11 @@ struct SettingsLinkLabel: View {
             if let icon {
                 Image(systemName: icon)
                     .font(.body)
-                    .foregroundStyle(HexTheme.textMuted)
+                    .foregroundStyle(HexTheme.accent)
                     .frame(width: iconWidth)
             }
             Text(title)
-                .font(.body)
+                .font(.soor(.body, size: 17).weight(.medium))
                 .foregroundStyle(HexTheme.textBase)
             Spacer(minLength: 8)
             Image(systemName: trailingIcon)
@@ -210,7 +210,7 @@ struct SettingsMenuValue: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(value)
-                .font(.body)
+                .font(.soor(.body, size: 17))
                 .foregroundStyle(HexTheme.textMuted)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             Image(systemName: "chevron.up.chevron.down")
@@ -371,7 +371,7 @@ struct SettingsSegments<Item: Hashable>: View {
                 onSelect(item)
             } label: {
                 Text(item[keyPath: label])
-                    .font(.subheadline.weight(.medium))
+                    .font(.soor(.subheadline, size: 15).weight(.medium))
                     .lineLimit(wraps ? 2 : 1)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: !wraps, vertical: wraps)

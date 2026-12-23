@@ -79,11 +79,17 @@ internal fun Context.speechNote(note: String?) = when (note) {
     MIC_MUTED_NOTE -> getString(R.string.keyboard_note_mic_muted)
     "Speech model unavailable" -> getString(R.string.keyboard_note_model)
     "Stopped at 1 minute" -> getString(R.string.keyboard_note_minute)
+    "SMART limit reached. Try later." -> getString(R.string.soor_smart_limit)
+    "Check the SMART invite in Labs." -> getString(R.string.soor_smart_check)
+    "SMART unavailable. Try again." -> getString(R.string.soor_smart_unavailable)
     LOW_MEMORY_NOTE -> getString(R.string.keyboard_note_low_memory)
     else -> note
 }
 
 class HexKeyboard : InputMethodService() {
+    override fun attachBaseContext(newBase: Context) =
+        super.attachBaseContext(ly.anoma.hex.soOrInterfaceContext(newBase))
+
     private var view: KeyboardView? = null
     /** Labs › Keyboard › Voice-only mode's bar, in place of the keyboard while the voice subtype is current. */
     private var bar: VoiceBarView? = null

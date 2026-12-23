@@ -24,6 +24,7 @@ struct SoorLoginView: View {
     @State private var statusMessage: String?
     @State private var errorMessage: String?
     @State private var showConnection = false
+    @State private var showPairing = false
     @State private var showQRScanner = false
     @AppStorage("soor.agyRelay.appEnabled", store: KeyboardBridge.sharedDefaults)
     private var appEnabled = false
@@ -52,32 +53,58 @@ struct SoorLoginView: View {
                         .frame(width: 72, height: 72)
 
                     VStack(spacing: 8) {
-                        Text("Sign in to SOOR")
+                        Text("You can use SOOR without a computer.")
                             .font(.soor(.title2, size: 22).weight(.semibold))
                             .foregroundStyle(HexTheme.accent)
-                        Text("Scan the QR code or paste the link from SOOR on your computer. Google sign-in is optional.")
+                            .multilineTextAlignment(.center)
+                        Text("Desktop pairing is optional")
                             .font(.soor(.subheadline, size: 15))
                             .foregroundStyle(HexTheme.textMuted)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 12)
                     }
 
-                    if previewAccount { pairingPrimaryActions } else if settings.isSignedIn {
-                        signedInCard
-                    } else if bridge.isPaired {
-                        pairedCard
-                    } else {
-                        pairingPrimaryActions
-                    }
-
-                    if let proceed {
+                    if let proceed, (previewAccount || (!settings.isSignedIn && !bridge.isPaired)) {
                         Button(action: proceed) {
-                            if !previewAccount && bridge.isPaired { Text("Continue") }
-                            else { Text("Continue on this device") }
+                            Text("Use this iPhone")
+                                .font(.soor(.body, size: 17).weight(.semibold))
+                                .foregroundStyle(HexTheme.obsidianInk)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(HexTheme.angkorGold, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                         .disabled(isSigningIn)
-                        .foregroundStyle(HexTheme.accent)
-                        .frame(minHeight: 44)
+
+                        DisclosureGroup("Connect a computer", isExpanded: $showPairing) {
+                            pairingPrimaryActions
+                                .padding(.top, 10)
+                        }
+                        .font(.soor(.subheadline, size: 15).weight(.medium))
+                        .foregroundStyle(HexTheme.textBase)
+                        .tint(HexTheme.textMuted)
+                        .padding(14)
+                        .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: HexTheme.cardRadius)
+                                .stroke(HexTheme.borderStrong.opacity(0.6), lineWidth: 1)
+                        )
+                    } else {
+                        if settings.isSignedIn {
+                            signedInCard
+                        } else if bridge.isPaired {
+                            pairedCard
+                        } else {
+                            pairingPrimaryActions
+                        }
+
+                        if let proceed {
+                            Button(action: proceed) {
+                                Text("Continue")
+                            }
+                            .disabled(isSigningIn)
+                            .foregroundStyle(HexTheme.accent)
+                            .frame(minHeight: 44)
+                        }
                     }
 
                     if let statusMessage {
@@ -367,7 +394,7 @@ struct SoorLoginView: View {
                 .tint(HexTheme.angkorGold)
                 .disabled(!bridge.isPaired || bridge.selectedEngine != .agyCli)
 
-            Text("Enabled recordings travel through the SOOR relay after you stop. Keyboard dictation also requires Full Access. Leave both off for on-device speech.")
+            Text("Sends audio to your computer via SOOR. Keyboard needs Full Access.")
                 .font(.soor(.footnote, size: 12))
                 .foregroundStyle(HexTheme.textMuted)
         }
@@ -401,7 +428,7 @@ struct SoorLoginView: View {
         return HStack(spacing: 5) {
             Circle().fill(color).frame(width: 6, height: 6)
             Text(label)
-                .font(.caption.weight(.semibold))
+                .font(.soor(.caption, size: 12).weight(.semibold))
                 .foregroundStyle(color)
         }
         .padding(.horizontal, 10)

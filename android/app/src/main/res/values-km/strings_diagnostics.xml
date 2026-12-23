@@ -1,0 +1,41 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="labs_troubleshooting">ដោះស្រាយបញ្ហា</string>
+    <string name="diagnostics">ពិនិត្យបញ្ហា</string>
+    <string name="diagnostics_detail">របាយការណ៍អំពីដំណើរការ SOOR លើទូរស័ព្ទនេះ</string>
+    <string name="diagnostics_contents">របាយការណ៍នេះមានម៉ូដែលទូរស័ព្ទ កំណែ Android អង្គចងចាំ អង្គគណនា សមត្ថភាពញ័រ កំណែ និងការកំណត់ SOOR រយៈពេលសាកល្បង និងរយៈពេលសរសេរតាមសំឡេងចុងក្រោយ។ គ្មានពាក្យដែលអ្នកវាយ ឬនិយាយទេ ហើយរបាយការណ៍នេះមិនត្រូវបានផ្ញើចេញទេ។</string>
+    <string name="diagnostics_check">ពិនិត្យទូរស័ព្ទនេះ</string>
+    <string name="diagnostics_none">ចុច «ពិនិត្យទូរស័ព្ទនេះ» ឬជ្រើសតេស្តមួយដើម្បីបង្កើតរបាយការណ៍។</string>
+    <string name="diagnostics_copy">ចម្លងរបាយការណ៍</string>
+    <string name="diagnostics_speed">សាកល្បងល្បឿន</string>
+    <string name="diagnostics_speed_detail">SOOR សាកបម្លែងសំឡេងអង់គ្លេស ១១ វិនាទីដែលមានស្រាប់ ២ ដងតាមវិធីនីមួយៗ។ វាអាចចំណាយពេលពីរបីនាទី។</string>
+    <string name="diagnostics_run_app">សាកក្នុងកម្មវិធី</string>
+    <string name="diagnostics_run_keyboard">សាកក្នុងក្ដារចុច</string>
+    <string name="diagnostics_run_keyboard_detail">បន្ទាប់មកបើកប្រអប់អត្ថបទក្នុងកម្មវិធីផ្សេង</string>
+    <string name="diagnostics_waiting">បើកប្រអប់អត្ថបទក្នុងកម្មវិធីផ្សេងដើម្បីចាប់ផ្ដើម</string>
+    <string name="diagnostics_running">កំពុងសាកល្បង %1$d ក្នុងចំណោម %2$d</string>
+    <string name="diagnostics_done">រួចរាល់។ មើលរយៈពេលក្នុងរបាយការណ៍។</string>
+    <string name="diagnostics_failed">មិនអាចផ្ទុកម៉ូដែលសំឡេងបានទេ</string>
+    <string name="diagnostics_haptics">ការញ័រ</string>
+    <string name="diagnostics_haptics_detail">វាយអក្សរពីរបីតួក្នុងកម្មវិធីផ្សេងដូចជា Messages រួចត្រឡប់មកទីនេះ។</string>
+    <string name="diagnostics_tick">សាកការញ័រពេលចុច</string>
+    <string name="diagnostics_tick_detail">ការញ័រពេលចុចគ្រាប់ចុចតាមការកំណត់ SOOR</string>
+    <string name="diagnostics_android_tap">សាកការញ័រតាមក្ដារចុច Android</string>
+    <string name="diagnostics_android_tap_detail">ការញ័រតាមការកំណត់ក្ដារចុចរបស់ Android</string>
+    <string name="diagnostics_tap_press">ចុចគ្រាប់ចុច</string>
+    <string name="diagnostics_tap_release">លែងគ្រាប់ចុចដែលចុចជាប់</string>
+    <string name="diagnostics_tap_start">ចាប់ផ្ដើមសរសេរតាមសំឡេង</string>
+    <string name="diagnostics_tap_end">បញ្ចប់ការសរសេរតាមសំឡេង</string>
+    <string name="diagnostics_tap_word">លុបពាក្យដោយចុចលុបជាប់</string>
+    <string name="diagnostics_tap_heavy_click">ចុចខ្លាំង</string>
+    <string name="diagnostics_tap_click">ចុច</string>
+    <string name="diagnostics_tap_tick">ញ័រតិចៗ</string>
+    <string name="diagnostics_tap_predefined" formatted="false">%1$s៖ %2$s របស់ Android</string>
+    <string name="diagnostics_tap_pulse" formatted="false">%1$s៖ ញ័រ %2$d ms %3$s ព្រោះទូរស័ព្ទនេះមិនគាំទ្រ %4$s របស់ Android</string>
+    <string name="diagnostics_tap_default_strength">តាមកម្លាំងលំនាំដើមរបស់ទូរស័ព្ទ</string>
+    <string name="diagnostics_tap_strength" formatted="false">ក្នុងកម្លាំង %1$d%%</string>
+    <string name="diagnostics_pulse">ញ័រខ្លាំងជាងមុន</string>
+    <string name="diagnostics_pulse_detail">ញ័រយូរពេញកម្លាំង ទោះកំណត់បែបណាក៏ដោយ</string>
+    <string name="diagnostics_strip_running">កំពុងសាកល្បងល្បឿន SOOR…</string>
+    <string name="diagnostics_strip_done">សាកល្បងរួចរាល់។ ចុចដើម្បីមើល</string>
+    <string name="diagnostics_dismiss">បិទ</string>
+</resources>

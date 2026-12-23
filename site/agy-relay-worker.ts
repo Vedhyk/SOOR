@@ -36,16 +36,85 @@ interface Env {
   GEMINI_MODEL?: string;
   TRANSCRIBE_INVITE_CODES?: string;
   TRANSCRIBE_RATE_MAX?: string;
+  REQUIRE_AUTH_FOR_TRANSCRIBE?: string;
 }
+
+export const SOOR_CONTRACT_VERSION = "1";
 
 const PAIR_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
+  "X-SOOR-Contract": SOOR_CONTRACT_VERSION,
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Invite-Code",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Invite-Code, X-SOOR-Account, X-SOOR-Contract",
+  "Access-Control-Expose-Headers": "X-SOOR-Contract, Retry-After",
 };
+
+interface PreflightCheck {
+  name: string;
+  status: "ok" | "warn" | "error";
+  message: string;
+}
+
+function isAuthRequiredForTranscribe(env: Env): boolean {
+  const raw = env.REQUIRE_AUTH_FOR_TRANSCRIBE?.trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes";
+}
+
+function buildPreflightChecks(env: Env): { ok: boolean; checks: PreflightCheck[] } {
+  const hasGemini = Boolean(env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim().length > 0);
+  const hasWorkersAI = Boolean(env.AI);
+  const allowedClients = parseAllowedClientIds(env.GOOGLE_CLIENT_IDS);
+  const authRequired = isAuthRequiredForTranscribe(env);
+  const hasRelaySecret = Boolean(env.AGY_RELAY_SECRET && env.AGY_RELAY_SECRET.length >= 16);
+  const hasInviteCodes = Boolean(env.TRANSCRIBE_INVITE_CODES && env.TRANSCRIBE_INVITE_CODES.trim().length > 0);
+  const rateMax = env.TRANSCRIBE_RATE_MAX ? Number(env.TRANSCRIBE_RATE_MAX) : DEFAULT_TRANSCRIBE_RATE_MAX;
+
+  const checks: PreflightCheck[] = [
+    {
+      name: "transcription_gemini",
+      status: hasGemini ? "ok" : hasWorkersAI ? "warn" : "error",
+      message: hasGemini
+        ? `configured (${env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL})`
+        : "GEMINI_API_KEY not configured",
+    },
+    {
+      name: "transcription_workers_ai",
+      status: hasWorkersAI ? "ok" : "warn",
+      message: hasWorkersAI ? "binding available (English fallback)" : "Workers AI binding not attached",
+    },
+    {
+      name: "google_auth",
+      status: allowedClients.length > 0 ? "ok" : "warn",
+      message: allowedClients.length > 0 ? `${allowedClients.length} client ID(s) configured` : "not configured",
+    },
+    {
+      name: "relay_secret",
+      status: hasRelaySecret ? "ok" : "warn",
+      message: hasRelaySecret ? "configured" : "missing or shorter than 16 chars",
+    },
+    {
+      name: "transcribe_access_policy",
+      status: authRequired || hasInviteCodes ? "ok" : "warn",
+      message: authRequired
+        ? "auth_required (Bearer room token or invite code)"
+        : hasInviteCodes
+          ? "invite_code_required"
+          : "open_ip_rate_limited",
+    },
+    {
+      name: "rate_limit_per_min",
+      status: Number.isFinite(rateMax) && rateMax > 0 ? "ok" : "warn",
+      message: `${Number.isFinite(rateMax) && rateMax > 0 ? rateMax : DEFAULT_TRANSCRIBE_RATE_MAX} req/min`,
+    },
+  ];
+  return {
+    ok: checks.every((check) => check.status !== "error"),
+    checks,
+  };
+}
 
 function pairJson(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return Response.json(body, {
@@ -105,7 +174,26 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/health") {
-      return Response.json({ ok: true, service: "soor-agy-relay" });
+      return Response.json(
+        { ok: true, service: "soor-agy-relay", contractVersion: Number(SOOR_CONTRACT_VERSION) },
+        { headers: { "X-SOOR-Contract": SOOR_CONTRACT_VERSION } },
+      );
+    }
+
+    if (url.pathname === "/v1/preflight") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: PAIR_HEADERS });
+      }
+      const preflight = buildPreflightChecks(env);
+      return pairJson(
+        {
+          ok: preflight.ok,
+          service: "soor-agy-relay",
+          contractVersion: Number(SOOR_CONTRACT_VERSION),
+          checks: preflight.checks,
+        },
+        preflight.ok ? 200 : 503,
+      );
     }
 
     if (url.pathname === "/v1/auth/config") {
@@ -204,25 +292,47 @@ export default {
           503,
         );
       }
-      if (!isAuthorizedInvite(request, env.TRANSCRIBE_INVITE_CODES)) {
+      const hasInviteHeader = Boolean(request.headers.get("X-Invite-Code")?.trim());
+      const hasInviteConfig = Boolean(env.TRANSCRIBE_INVITE_CODES && env.TRANSCRIBE_INVITE_CODES.trim().length > 0);
+      const inviteValid = hasInviteConfig && isAuthorizedInvite(request, env.TRANSCRIBE_INVITE_CODES);
+
+      const accountHeader = request.headers.get("X-SOOR-Account")?.trim() || null;
+      const bearerToken = readToken(request, url);
+      const tokenValid =
+        Boolean(accountHeader && bearerToken && isValidAccountId(accountHeader) && env.AGY_RELAY_SECRET) &&
+        (await verifyRoomToken(accountHeader, bearerToken, env.AGY_RELAY_SECRET));
+
+      const authRequired = isAuthRequiredForTranscribe(env);
+      if (authRequired && !tokenValid && !inviteValid) {
+        return pairJson(
+          { ok: false, error: "Sign in required for cloud transcription" },
+          401,
+        );
+      }
+      if (!tokenValid && hasInviteConfig && !inviteValid) {
         return pairJson(
           { ok: false, error: "Invalid or missing invite code" },
           401,
         );
       }
+
+      const authMode = tokenValid ? "account_token" : inviteValid ? "invite_code" : hasInviteHeader ? "invite_unconfigured" : "open_ip";
       const ip = request.headers.get("CF-Connecting-IP") ?? "local";
+      const rateKey = tokenValid && accountHeader ? `acct:${accountHeader}` : `ip:${ip}`;
       const customMax = env.TRANSCRIBE_RATE_MAX ? Number(env.TRANSCRIBE_RATE_MAX) : undefined;
-      if (!allowTranscribeRequest(ip, Date.now(), customMax)) {
+      if (!allowTranscribeRequest(rateKey, Date.now(), customMax)) {
         return pairJson(
           { ok: false, error: "Too many transcription requests" },
           429,
           { "Retry-After": "60" },
         );
       }
+      const startedAt = Date.now();
       const parsed = parseTranscribeRequest(await request.text());
       if (!parsed.ok) {
         return pairJson({ ok: false, error: parsed.error }, parsed.status);
       }
+      const approxAudioBytes = Math.floor((parsed.value.audioBase64.length * 3) / 4);
       const requestedProvider =
         url.searchParams.get("provider")?.toLowerCase() || parsed.value.provider || "auto";
 
@@ -273,18 +383,44 @@ export default {
 
       if (!result || !result.ok) {
         const status = result?.status ?? 503;
+        console.log(
+          JSON.stringify({
+            event: "transcribe",
+            ok: false,
+            engine,
+            lang: parsed.value.lang,
+            status,
+            durationMs: Date.now() - startedAt,
+            approxAudioBytes,
+            authMode,
+          }),
+        );
         return pairJson(
           { ok: false, error: result?.error ?? "Transcription unavailable" },
           status,
           status === 429 ? { "Retry-After": "60" } : undefined,
         );
       }
+      console.log(
+        JSON.stringify({
+          event: "transcribe",
+          ok: true,
+          engine,
+          model: result.model,
+          lang: parsed.value.lang,
+          status: 200,
+          durationMs: Date.now() - startedAt,
+          approxAudioBytes,
+          authMode,
+        }),
+      );
       return pairJson({
         ok: true,
         text: result.text,
         engine,
         model: result.model,
         lang: parsed.value.lang,
+        accountBound: tokenValid,
       });
     }
 

@@ -112,6 +112,8 @@ pub(super) enum Copied {
 /// soor link.
 #[derive(Default)]
 pub(super) struct AgentCard {
+    #[cfg(test)]
+    pub(super) show_in_fixture: bool,
     /// Where the agents' folders are. None in a scene, which reads no disk.
     paths: Option<agent_install::Paths>,
     /// The link's surroundings, where SOOR links soor itself (macOS). None in
@@ -144,6 +146,14 @@ pub(super) enum Fixture {
 }
 
 impl AgentCard {
+    pub(super) fn visible(&self) -> bool {
+        #[cfg(test)]
+        if self.show_in_fixture {
+            return true;
+        }
+        std::env::var_os("SOOR_SHOW_AGENT_TOOLS").is_some()
+    }
+
     /// Reads every agent's folder and, with `links_cli`, the soor link.
     pub(super) fn refresh(&mut self, links_cli: bool) {
         self.paths = agent_install::Paths::current();

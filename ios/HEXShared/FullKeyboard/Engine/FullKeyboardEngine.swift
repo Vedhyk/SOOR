@@ -1,10 +1,7 @@
 import QuartzCore
 import UIKit
 
-/// Everything the keys do, apart from drawing: multitouch with rollover, shift, pages,
-/// long-press accents, spacebar cursor trackpad, cautious autocorrect, double-space period,
-/// auto-capitalization and accelerating delete. Touches are identified by any stable integer
-/// so tests can drive it without `UITouch`.
+/// Handles typing gestures and corrections. Tests use integer touch IDs in place of UITouch.
 @MainActor
 final class FullKeyboardEngine {
     var shift = ShiftStateMachine()

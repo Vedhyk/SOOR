@@ -57,10 +57,10 @@ struct TranslateDictationRow: View {
             Toggle(isOn: Binding(get: { enabled }, set: turn)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Translate what I say")
-                        .font(.body)
+                        .font(.soor(.body, size: 17))
                         .foregroundStyle(HexTheme.textBase)
                     Text("Speak one language, insert another")
-                        .font(.footnote)
+                        .font(.soorBody(.footnote, size: 13))
                         .foregroundStyle(HexTheme.textMuted)
                 }
             }
@@ -69,7 +69,7 @@ struct TranslateDictationRow: View {
             if enabled {
                 HStack {
                     Text("Translate to")
-                        .font(.subheadline)
+                        .font(.soor(.subheadline, size: 15))
                         .foregroundStyle(HexTheme.textMuted)
                     Spacer()
                     Menu {
@@ -155,13 +155,13 @@ struct TranslateDictationRow: View {
 
     private func note(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.footnote)
+            .font(.soorBody(.footnote, size: 13))
             .foregroundStyle(HexTheme.textMuted)
     }
 
     private func note(verbatim text: String) -> some View {
         Text(verbatim: text)
-            .font(.footnote)
+            .font(.soorBody(.footnote, size: 13))
             .foregroundStyle(HexTheme.textMuted)
     }
 
@@ -205,7 +205,7 @@ struct TranslateDictationRow: View {
         return Button(again ? "Download \(language) again" : "Download \(language)") {
             requestDownload(pair)
         }
-        .font(.subheadline.weight(.medium))
+        .font(.soor(.subheadline, size: 15).weight(.medium))
     }
 
     /// Asks Apple where the pair stands; after the person turned translation on or picked a

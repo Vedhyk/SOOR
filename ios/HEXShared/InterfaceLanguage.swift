@@ -97,9 +97,11 @@ struct AppearanceRow: View {
 
 extension Font {
     static func soor(_ style: Font.TextStyle, size: CGFloat) -> Font {
-        InterfaceLanguage.current == .khmer
-            ? .custom("KantumruyPro-Regular", size: size, relativeTo: style)
-            : .system(style)
+        .custom("KantumruyPro-Regular", size: size, relativeTo: style)
+    }
+
+    static func soorBody(_ style: Font.TextStyle, size: CGFloat) -> Font {
+        .custom("NotoSansKhmer-Regular", size: size, relativeTo: style)
     }
 
     static func soorKey(_ size: CGFloat, weight: Font.Weight) -> Font {

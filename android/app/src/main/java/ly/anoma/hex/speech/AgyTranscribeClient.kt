@@ -25,6 +25,9 @@ internal sealed interface AgyTranscribeOutcome {
  * (`POST https://soor-agy-relay.soor-kh.workers.dev/v1/transcribe`).
  */
 internal object AgyTranscribeClient {
+    const val SMART_PROVIDER = "gemini-smart"
+    const val SMART_MODEL = "gemini-transcribe-live-1"
+    const val SMART_BASE_URL = "https://smart-test-soor-agy-relay.soor-kh.workers.dev"
     const val DEFAULT_SAMPLE_RATE_HZ = 16_000
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 30_000
@@ -77,7 +80,8 @@ internal object AgyTranscribeClient {
         sampleRateHz: Int = DEFAULT_SAMPLE_RATE_HZ,
         lang: String = "km-en",
         baseHttpsUrl: String = AgyRelaySettings.DEFAULT_RELAY_HTTPS_URL,
-        inviteCode: String? = null
+        inviteCode: String? = null,
+        smart: Boolean = false
     ): AgyTranscribeOutcome {
         if (count <= 0 || samples.isEmpty()) {
             return AgyTranscribeOutcome.Failure(400, "No audio recorded")
@@ -88,7 +92,8 @@ internal object AgyTranscribeClient {
             mimeType = "audio/wav",
             lang = lang,
             baseHttpsUrl = baseHttpsUrl,
-            inviteCode = inviteCode
+            inviteCode = inviteCode,
+            smart = smart
         )
     }
 
@@ -97,8 +102,12 @@ internal object AgyTranscribeClient {
         mimeType: String = "audio/wav",
         lang: String = "km-en",
         baseHttpsUrl: String = AgyRelaySettings.DEFAULT_RELAY_HTTPS_URL,
-        inviteCode: String? = null
+        inviteCode: String? = null,
+        smart: Boolean = false
     ): AgyTranscribeOutcome {
+        if (smart && baseHttpsUrl != SMART_BASE_URL) {
+            return AgyTranscribeOutcome.Failure(0, "Invalid SMART host")
+        }
         if (audioBytes.isEmpty()) {
             return AgyTranscribeOutcome.Failure(400, "No audio recorded")
         }
@@ -107,9 +116,11 @@ internal object AgyTranscribeClient {
             (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
+                readTimeout = if (smart) 90_000 else READ_TIMEOUT_MS
+                if (smart) instanceFollowRedirects = false
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("X-SOOR-Contract", "1")
                 val cleanCode = inviteCode?.trim().orEmpty()
                 if (cleanCode.isNotEmpty()) {
                     setRequestProperty("X-Invite-Code", cleanCode)
@@ -124,6 +135,7 @@ internal object AgyTranscribeClient {
                 put("audioBase64", Base64.encodeToString(audioBytes, Base64.NO_WRAP))
                 put("mimeType", mimeType)
                 put("lang", lang)
+                if (smart) put("provider", SMART_PROVIDER)
             }.toString()
             conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
 

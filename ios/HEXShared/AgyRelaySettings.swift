@@ -91,7 +91,48 @@ final class AgyRelaySettings {
         set { defaults.set(newValue, forKey: "soor.agyRelay.appEnabled") }
     }
 
+    static let smartBase = "https://smart-test-soor-agy-relay.soor-kh.workers.dev"
+    static let smartEndpoint = URL(string: smartBase + "/v1/transcribe")!
+    static let cloudEndpoint = URL(string: defaultRelayHttpsURL + "/v1/transcribe")!
+    static let smartInviteKey = "soor.smart.invite"
+    static func validInviteDraft(_ code: String) -> Bool {
+        code.utf8.count <= 16 && code.utf8.allSatisfy { byte in
+            (48...57).contains(byte) || (65...70).contains(byte) || (97...102).contains(byte)
+        }
+    }
+
+    static func validInvite(_ code: String) -> Bool {
+        code.utf8.count == 16 && validInviteDraft(code)
+    }
+
+    var smartInvite: String {
+        get {
+            guard let code = defaults.string(forKey: Self.smartInviteKey) else { return "" }
+            guard Self.validInvite(code) else {
+                defaults.removeObject(forKey: Self.smartInviteKey)
+                return ""
+            }
+            return code
+        }
+        set {
+            if Self.validInvite(newValue) {
+                defaults.set(newValue, forKey: Self.smartInviteKey)
+            } else {
+                defaults.removeObject(forKey: Self.smartInviteKey)
+            }
+        }
+    }
+    static let smartAppKey = "soor.smart.appEnabled"
+    static let smartKeyboardKey = "soor.smart.keyboardEnabled"
+
     func recordingURL(keyboard: Bool, fullAccess: Bool = false) -> URL? {
+        if selectedEngine == .cloudflareWhisper {
+            return (!keyboard || fullAccess) ? Self.cloudEndpoint : nil
+        }
+        if selectedEngine == .geminiSmart {
+            let consent = defaults.bool(forKey: keyboard ? Self.smartKeyboardKey : Self.smartAppKey)
+            return consent && (!keyboard || fullAccess) ? Self.smartEndpoint : nil
+        }
         guard selectedEngine == .agyCli, isPaired,
               keyboard ? (keyboardRelayEnabled && fullAccess) : appRelayEnabled,
               let url = AgyRelayRouting.relayURL(baseWssURL: relayBaseWssURL, accountID: accountID, token: token),
@@ -108,7 +149,7 @@ final class AgyRelaySettings {
         get {
             guard let raw = defaults.string(forKey: Keys.selectedEngine),
                   let engine = AgyRelayEngine(rawValue: raw) else {
-                return .agyCli
+                return .cloudflareWhisper
             }
             return engine
         }

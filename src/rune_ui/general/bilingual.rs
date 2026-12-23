@@ -143,11 +143,6 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
     {
         let selected_engine = usize::from(!ui.settings.labs.antigravity_dictation);
         let engine_labels = [tr("SOOR Signature"), tr("Offline")];
-        let engine_desc = if selected_engine == 0 {
-            tr("Live streaming Khmer and English with automatic cleanup (default).")
-        } else {
-            tr("100% on-device SOOR ASR v2 for Khmer and English. Free and unlimited.")
-        };
         let picker = controls::segmented(
             p,
             "soor-khmer-engine-picker",
@@ -168,7 +163,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                 "soor-antigravity",
                 &WAVE,
                 tr("Khmer speech engine"),
-                Some(engine_desc),
+                None,
                 picker,
             )
             .into(),
@@ -182,9 +177,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                 "soor-antigravity",
                 &WAVE,
                 tr("Khmer speech engine"),
-                Some(tr(
-                    "100% on-device SOOR ASR v2 for Khmer and English. Free and unlimited.",
-                )),
+                None,
                 controls::segmented(
                     p,
                     "soor-khmer-engine-picker",
@@ -205,7 +198,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                     "signature-setup",
                     &WAVE,
                     tr("Finish setting up SOOR Signature"),
-                    Some("Sign in with Google in your browser (password recovery is handled by Google)."),
+                    None,
                     button(
                         p,
                         "signature-connect",
@@ -230,9 +223,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                     "signature-account",
                     &WAVE,
                     tr("Google account"),
-                    Some(tr(
-                        "Signed in with Google. Password recovery is handled by Google.",
-                    )),
+                    None,
                     button(
                         p,
                         "signature-signout",
@@ -257,7 +248,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
             "bilingual-scribe",
             &WAVE,
             tr("Cloud bilingual speech"),
-            tr("Send Khmer shortcut audio to ElevenLabs Scribe. If unavailable, use the local model."),
+            tr("Send Khmer dictation to ElevenLabs"),
             ui.settings.cloud_mode,
             |ui| {
                 ui.update(|s| {
@@ -268,7 +259,8 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                     }
                 });
             },
-        ).into(),
+        )
+        .into(),
     );
     if ui.settings.cloud_mode {
         rows.push(key_row(
@@ -285,7 +277,7 @@ pub(super) fn rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
             "bilingual-cleanup",
             &LANGUAGES,
             tr("Smart Bilingual Cleanup"),
-            tr("Polish Khmer and English after spacing. English shortcut dictation stays local."),
+            tr("Tidy up Khmer and English text"),
             s.enabled,
             |ui| {
                 ui.update(|s| s.smart_cleanup.enabled = !s.smart_cleanup.enabled);

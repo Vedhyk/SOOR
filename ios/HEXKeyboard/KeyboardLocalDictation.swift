@@ -1178,7 +1178,12 @@ final class KeyboardLocalDictation {
                     url, language: code, fullAccess: self?.relayAccess() == true && !job.interrupted,
                     destination: job.relayDestination
                 ) {
-                    (heard, language, engine) = (result, SpeechLanguage(locale: Locale(identifier: code), module: .dictation), "agy-cli")
+                    let engineName: String = switch job.relayDestination {
+                    case AgyRelaySettings.smartEndpoint: "gemini-smart"
+                    case AgyRelaySettings.cloudEndpoint: "soor-cloud"
+                    default: "agy-cli"
+                    }
+                    (heard, language, engine) = (result, SpeechLanguage(locale: Locale(identifier: code), module: .dictation), engineName)
                 } else {
                     try Task.checkCancellation()
                     (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
@@ -1250,7 +1255,7 @@ final class KeyboardLocalDictation {
                     self.endQuietly("no speech")
                 } else {
                     self.fail(
-                        (error as? RelayFailure)?.errorDescription ?? UserFacingError.message(for: error, context: .transcription),
+                        (error as? RelayFailure)?.errorDescription ?? (error as? AgyTranscribeError)?.errorDescription ?? UserFacingError.message(for: error, context: .transcription),
                         detail: "Transcription failed: \(Self.describe(error))"
                     )
                 }

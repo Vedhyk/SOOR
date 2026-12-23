@@ -2,7 +2,7 @@ export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const FALLBACK_GEMINI_MODELS = ["gemini-3.8-flash"];
 export const WORKERS_AI_WHISPER_MODEL = "@cf/openai/whisper-large-v3-turbo";
 
-export type TranscribeProvider = "auto" | "gemini" | "workers-ai";
+export type TranscribeProvider = "auto" | "gemini" | "gemini-smart" | "workers-ai";
 
 export interface WorkersAIBinding {
   run(model: string, input: Record<string, unknown>): Promise<{ text?: unknown }>;
@@ -59,6 +59,7 @@ function normalizeLang(raw: unknown): TranscribeLang {
 function normalizeProvider(raw: unknown): TranscribeProvider {
   if (typeof raw !== "string") return "auto";
   const cleaned = raw.trim().toLowerCase();
+  if (cleaned === "gemini-smart") return "gemini-smart";
   if (cleaned === "gemini") return "gemini";
   if (cleaned === "workers-ai" || cleaned === "whisper") return "workers-ai";
   return "auto";

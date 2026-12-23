@@ -22,3 +22,9 @@ __pycache__/
 /captures
 /ios/scripts/.build-german-capitals/
 .DS_Store
+
+# Breakthrough Swarm runtime scratch
+.agents/scratch/
+
+# Local builds, screenshots and QA reports
+/outputs/
