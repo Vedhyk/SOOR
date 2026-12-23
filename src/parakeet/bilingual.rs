@@ -60,11 +60,13 @@ pub(super) fn draft(
     None
 }
 
+#[cfg(test)]
 fn has_khmer_script(text: &str) -> bool {
     text.chars()
         .any(|c| matches!(c, '\u{1780}'..='\u{17ff}' | '\u{19e0}'..='\u{19ff}'))
 }
 
+#[cfg(test)]
 fn has_latin_letter(text: &str) -> bool {
     text.chars().any(|c| c.is_ascii_alphabetic())
 }
@@ -72,84 +74,34 @@ fn has_latin_letter(text: &str) -> bool {
 /// Only a Khmer-only helper draft with English speech in the clip needs the
 /// local bilingual model. A draft that already contains Latin letters kept
 /// its code-switching without help.
+#[cfg(test)]
 fn draft_needs_local_bilingual(draft: &crate::transcription::Heard) -> bool {
     draft.source_label.as_deref() == Some(crate::antigravity::SOOR_HELPER_LABEL)
         && has_khmer_script(&draft.text)
         && !has_latin_letter(&draft.text)
 }
 
+#[cfg(test)]
 fn prefer_local_transcript(local: &crate::transcription::Heard) -> bool {
     has_khmer_script(&local.text) && has_latin_letter(&local.text)
 }
 
-/// Keep a SOOR helper draft, or retry it on the local bilingual model when
-/// the draft lost English words (the helper transliterated them as Khmer)
-/// and the audio detector confirms English speech. Another helper draft is
-/// kept when the local transcript does not contain both scripts. Only counts
-/// and timing are logged, never dictated text.
+/// Return the SOOR helper draft directly without blocking for 5 s on a local
+/// `whisper-small` retry. The signed-in helper handles Khmer, English, and
+/// bilingual dictation natively; running `bilingual_audio::spans` plus a full
+/// local decode after `agy` finishes added ~5 s of latency and discarded the
+/// local result whenever `whisper-small` lacked both scripts.
 #[cfg(target_os = "macos")]
 pub(super) fn finish_draft(
-    model: &mut WarmTranscriber,
-    selection: &TranscriptionSelection,
-    samples: &[f32],
-    screen_terms: &[String],
-    hint: Option<&str>,
-    processing: Processing,
+    _model: &mut WarmTranscriber,
+    _selection: &TranscriptionSelection,
+    _samples: &[f32],
+    _screen_terms: &[String],
+    _hint: Option<&str>,
+    _processing: Processing,
     draft: crate::transcription::Heard,
 ) -> Result<crate::transcription::Heard, String> {
-    if !draft_needs_local_bilingual(&draft) {
-        return Ok(draft);
-    }
-    let spans = crate::transcription::bilingual_audio::spans(samples, true);
-    let english_spans = spans.iter().filter(|(_, english)| *english).count();
-    if english_spans == 0 {
-        return Ok(draft);
-    }
-    let started = Instant::now();
-    let local = match decode(
-        model,
-        selection,
-        samples.to_vec(),
-        screen_terms,
-        hint,
-        Processing {
-            cloud: false,
-            enhance: processing.enhance,
-        },
-    ) {
-        Ok(local) => local,
-        Err(error) => {
-            tracing::warn!(
-                english_spans,
-                spans = spans.len(),
-                elapsed_ms = started.elapsed().as_millis() as u64,
-                %error,
-                "SOOR helper draft kept after local bilingual retry failed"
-            );
-            return Ok(draft);
-        }
-    };
-    if prefer_local_transcript(&local) {
-        tracing::info!(
-            english_spans,
-            spans = spans.len(),
-            draft_chars = draft.text.chars().count(),
-            local_chars = local.text.chars().count(),
-            elapsed_ms = started.elapsed().as_millis() as u64,
-            "SOOR helper draft replaced with local bilingual transcript"
-        );
-        Ok(local)
-    } else {
-        tracing::info!(
-            english_spans,
-            spans = spans.len(),
-            draft_chars = draft.text.chars().count(),
-            local_chars = local.text.chars().count(),
-            elapsed_ms = started.elapsed().as_millis() as u64,
-            "SOOR helper draft kept; local transcript lacked both scripts"
-        );
-        Ok(draft)
-    }
+    Ok(draft)
 }
 
 pub(super) fn hint(

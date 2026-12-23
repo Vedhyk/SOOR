@@ -54,6 +54,7 @@ pub(crate) fn push_pcm(samples: &[f32]) {
         mic.push_f32(samples);
     }
 }
+#[allow(dead_code)]
 pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2
 }
@@ -459,6 +460,11 @@ pub fn finish() -> Option<Draft> {
         STATUS.store(0, Ordering::Relaxed);
         if !enabled() {
             return None;
+        }
+        // Push 250 ms of trailing silence so the remote VAD flushes the final
+        // words (e.g. a trailing English phrase) before `F5` stops capture.
+        if let Some(mic) = &session.mic {
+            mic.push_f32(&[0.0; 4_000]);
         }
         if session.commands.try_send("stop").is_err() {
             tracing::warn!("SOOR helper finish failed: could not send stop to widget");

@@ -198,7 +198,7 @@ final class Widget {
             if previous != prompt || stableSince == nil {
                 previous = prompt
                 stableSince = Date()
-            } else if forceRead || Date().timeIntervalSince(stableSince!) >= 0.15 {
+            } else if forceRead || Date().timeIntervalSince(stableSince!) >= 0.35 {
                 phase = .reading
                 deadline = Date().addingTimeInterval(5.0)
                 app.formatDraft()
