@@ -1,10 +1,9 @@
 //! Opt-in phrase-level spacing for long unspaced Khmer runs (Labs › Khmer
-//! phrase spacing). Uses `icu_segmenter`'s compiled Khmer dictionary to find
-//! word boundaries, merges shattered out-of-vocabulary syllables, and inserts
-//! ASCII spaces only at natural phrase/clause breaks instead of between every
-//! word.
+//! phrase spacing). Uses SOOR's offline CRF Khmer word splitter
+//! (`word_splitter`) to find word boundaries without breaking out-of-vocabulary
+//! spellings, then inserts ASCII spaces only at natural phrase/clause breaks
+//! instead of between every word.
 
-use icu_segmenter::WordSegmenter;
 use regex::Regex;
 use std::sync::LazyLock;
 
@@ -39,10 +38,6 @@ const PHRASE_OPENERS: &[&str] = &[
     "រហូតដល់",
     "និង",
 ];
-
-// Prefix openers that ICU sometimes fuses onto the following noun/clause
-// (for example, `និងកីឡា`).
-const FUSED_OPENERS: &[&str] = &["និង", "សម្រាប់", "ដើម្បី", "ព្រោះ", "នៅពេល", "កាលពី", "ប៉ុន្តែ"];
 
 // Clause/location openers that trigger a break only after a fuller phrase.
 const LONG_CLAUSE_OPENERS: &[&str] = &[
@@ -82,112 +77,52 @@ const TIGHT_SUFFIXES: &[&str] = &[
     "យប់",
 ];
 
-// Short standalone Khmer words that must not be glued onto neighbors when
-// rejoining shattered OOV syllables.
-const KNOWN_SHORT: &[&str] = &[
+// Do not insert a break immediately after these words so prepositions,
+// conjunctions, negation, and place/institution titles stay attached to the
+// phrase or proper name they introduce.
+const TIGHT_PREFIXES: &[&str] = &[
+    "សម្រាប់",
+    "ដើម្បី",
+    "ព្រោះ",
+    "និង",
     "ឱ្យ",
     "ឲ្យ",
-    "បង",
-    "អូន",
-    "ថា",
-    "នៅ",
-    "ជា",
-    "ឬ",
-    "ពី",
-    "ទៅ",
-    "មក",
-    "បាន",
-    "មាន",
-    "និង",
-    "តែ",
-    "ក៏",
-    "ដ៏",
-    "គឺ",
-    "ដល់",
-    "លើ",
-    "ក្រោម",
-    "មុន",
-    "ល្អ",
-    "មួយ",
-    "ពីរ",
-    "បី",
+    "ដែល",
+    "ដោយ",
+    "ជាមួយ",
+    "មិន",
+    "ប្រាសាទ",
+    "ខេត្ត",
+    "ក្រុង",
+    "រាជធានី",
+    "ក្រសួង",
+    "សាកលវិទ្យាល័យ",
 ];
 
-fn is_punct_token(token: &str) -> bool {
-    matches!(token, "។" | "៕" | "៖" | "ៗ")
-}
+const PROPER_HEAD_PREFIXES: &[&str] = &["ប្រាសាទ", "ខេត្ត", "ក្រុង", "រាជធានី", "សាកលវិទ្យាល័យ"];
 
-/// Rejoins consecutive short fragments not in `KNOWN_SHORT` so out-of-vocabulary
-/// spellings like `ជម្រុញ` (`ជ` + `ម្រុ` + `ញ`) are never broken with spaces.
-fn merge_broken_syllables<'a>(raw_words: &'a [&'a str]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::with_capacity(raw_words.len());
-    let mut i = 0;
-    while i < raw_words.len() {
-        let w = raw_words[i];
-        if KNOWN_SHORT.contains(&w) {
-            out.push(w.to_owned());
-            i += 1;
-            continue;
-        }
-        if w.chars().count() <= 2 && !is_punct_token(w) {
-            let mut buf = String::from(w);
-            i += 1;
-            while i < raw_words.len()
-                && !KNOWN_SHORT.contains(&raw_words[i])
-                && raw_words[i].chars().count() <= 4
-            {
-                buf.push_str(raw_words[i]);
-                i += 1;
-            }
-            if let Some(prev) = out.last_mut()
-                && buf.chars().count() <= 2
-            {
-                prev.push_str(&buf);
-            } else {
-                out.push(buf);
-            }
-            continue;
-        }
-        out.push(w.to_owned());
-        i += 1;
+fn is_phrase_opener(word: &str, next: Option<&str>, prev_len: usize) -> bool {
+    if prev_len < MIN_PHRASE_BEFORE_OPENER {
+        return false;
     }
-    out
-}
-
-fn is_phrase_opener(word: &str, prev_len: usize) -> bool {
-    if PHRASE_OPENERS.contains(&word) && prev_len >= MIN_PHRASE_BEFORE_OPENER {
+    if word == "ថ្ងៃ" && matches!(next, Some("នេះ" | "ស្អែក")) {
         return true;
     }
-    if LONG_CLAUSE_OPENERS.contains(&word) && prev_len >= MIN_PHRASE_BEFORE_OPENER {
+    if PROPER_HEAD_PREFIXES.contains(&word) {
         return true;
     }
-    prev_len >= MIN_PHRASE_BEFORE_OPENER && FUSED_OPENERS.iter().any(|p| word.starts_with(p))
+    PHRASE_OPENERS.contains(&word) || LONG_CLAUSE_OPENERS.contains(&word)
 }
 
 fn has_any_opener(word: &str) -> bool {
-    PHRASE_OPENERS.contains(&word)
-        || LONG_CLAUSE_OPENERS.contains(&word)
-        || FUSED_OPENERS.iter().any(|p| word.starts_with(p))
+    PHRASE_OPENERS.contains(&word) || LONG_CLAUSE_OPENERS.contains(&word)
 }
 
 fn space_khmer_run(run: &str) -> String {
     if run.chars().count() < MIN_RUN_CHARS {
         return run.to_owned();
     }
-    let seg = WordSegmenter::new_dictionary(Default::default());
-    let boundaries: Vec<usize> = seg.segment_str(run).collect();
-    if boundaries.len() <= 2 {
-        return run.to_owned();
-    }
-    let raw_words: Vec<&str> = boundaries
-        .windows(2)
-        .filter_map(|w| run.get(w[0]..w[1]))
-        .filter(|s| !s.is_empty())
-        .collect();
-    if raw_words.len() <= 1 {
-        return run.to_owned();
-    }
-    let words = merge_broken_syllables(&raw_words);
+    let words = super::word_splitter::split_run(run);
     if words.len() <= 1 {
         return run.to_owned();
     }
@@ -195,14 +130,17 @@ fn space_khmer_run(run: &str) -> String {
     let mut phrases: Vec<String> = vec![words[0].clone()];
     for i in 1..words.len() {
         let w = &words[i];
+        let prev_word = words[i - 1].as_str();
+        let next_word = words.get(i + 1).map(String::as_str);
         let prev_len = phrases.last().map_or(0, |p| p.chars().count());
         let w_len = w.chars().count();
         let is_tight = TIGHT_SUFFIXES.contains(&w.as_str());
+        let prev_is_prefix = TIGHT_PREFIXES.contains(&prev_word);
         let is_long_noun = w_len >= LONG_NOUN_CHARS && !is_tight;
-        let next_is_long = i + 1 < words.len() && words[i + 1].chars().count() >= LONG_NOUN_CHARS;
-        let next_is_opener = i + 1 < words.len() && has_any_opener(&words[i + 1]);
+        let next_is_long = next_word.is_some_and(|nw| nw.chars().count() >= LONG_NOUN_CHARS);
+        let next_is_opener = next_word.is_some_and(has_any_opener);
 
-        let break_before_opener = is_phrase_opener(w, prev_len);
+        let break_before_opener = is_phrase_opener(w, next_word, prev_len);
         let break_before_long_noun = is_long_noun && prev_len >= MIN_PHRASE_BEFORE_LONG_NOUN;
         let break_on_max_len = prev_len >= MAX_PHRASE_CHARS
             && w_len >= 3
@@ -210,7 +148,7 @@ fn space_khmer_run(run: &str) -> String {
             && !next_is_long
             && !next_is_opener;
 
-        if break_before_opener || break_before_long_noun || break_on_max_len {
+        if !prev_is_prefix && (break_before_opener || break_before_long_noun || break_on_max_len) {
             phrases.push(w.clone());
         } else if let Some(last) = phrases.last_mut() {
             last.push_str(w);
@@ -281,7 +219,7 @@ mod tests {
             ),
             (
                 "សូមផ្ញើរបាយការណ៍ប្រចាំខែឱ្យខ្ញុំមុនម៉ោងប្រាំល្ងាច។",
-                "សូមផ្ញើរបាយការណ៍ ប្រចាំខែ ឱ្យខ្ញុំ មុនម៉ោងប្រាំល្ងាច។",
+                "សូមផ្ញើ របាយការណ៍ប្រចាំខែ ឱ្យខ្ញុំ មុនម៉ោងប្រាំល្ងាច។",
             ),
             (
                 "អរគុណច្រើនសម្រាប់ការជួយគាំទ្រនិងសហការកន្លងមក។",
@@ -309,7 +247,7 @@ mod tests {
             ),
             (
                 "សូមផ្ញើរបាយការណ៍ប្រចាំខែឱ្យខ្ញុំមុនម៉ោងប្រាំល្ងាច។",
-                "សូមផ្ញើរបាយការណ៍ ប្រចាំខែ ឱ្យខ្ញុំ មុនម៉ោងប្រាំល្ងាច។",
+                "សូមផ្ញើ របាយការណ៍ប្រចាំខែ ឱ្យខ្ញុំ មុនម៉ោងប្រាំល្ងាច។",
             ),
             (
                 "ក្រសួងអប់រំយុវជននិងកីឡាបានប្រកាសលទ្ធផលប្រឡងបាក់ឌុប។",

@@ -23,6 +23,7 @@ pub(crate) mod gguf_session;
 pub(crate) mod gpu_health;
 pub(crate) mod hf_endpoint;
 pub(crate) mod keyboard_model_switching;
+pub(crate) mod khmer_stream;
 pub(crate) mod languages;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) mod local_transcriber;
