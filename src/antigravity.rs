@@ -27,6 +27,7 @@ const HANDOFF: Duration = Duration::from_millis(15_000);
 const PROVISIONAL_HOLD: Duration = Duration::from_millis(80);
 static STATUS: AtomicU8 = AtomicU8::new(0);
 static OWNING: AtomicBool = AtomicBool::new(false);
+static CONNECTING: AtomicBool = AtomicBool::new(false);
 static ACTIVE_MIC: Mutex<Option<Arc<mic_server::MicServer>>> = Mutex::new(None);
 
 fn pre_roll_enabled() -> bool {
@@ -55,6 +56,12 @@ pub(crate) fn push_pcm(samples: &[f32]) {
 }
 pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2
+}
+/// True as soon as SOOR helper starts connecting or is actively recording,
+/// so the HUD displays the cloud indicator immediately on lock instead of
+/// waiting 1-3 s for the remote voice socket.
+pub fn show_cloud() -> bool {
+    STATUS.load(Ordering::Relaxed) == 2 || CONNECTING.load(Ordering::Relaxed)
 }
 /// True across threads while SOOR Signature (Antigravity) owns the active
 /// Khmer dictation capture, so the audio worker skips redundant local Whisper
@@ -154,6 +161,7 @@ pub fn sign_out() -> bool {
         SETUP.store(1, Ordering::Relaxed);
         STATUS.store(0, Ordering::Relaxed);
         OWNING.store(false, Ordering::Relaxed);
+        CONNECTING.store(false, Ordering::Relaxed);
         set_active_mic(None);
         WIDGET.with_borrow_mut(|c| {
             c.session = None;
@@ -297,6 +305,7 @@ pub fn arm(primary: bool, at: CaptureInstant) {
     WIDGET.with_borrow_mut(|c| {
         if c.session.as_ref().is_some_and(|s| s.active) {
             c.session = None;
+            CONNECTING.store(false, Ordering::Relaxed);
             set_active_mic(None);
         }
         c.armed = (primary
@@ -321,12 +330,14 @@ pub fn tick(recording: bool, locked: bool) {
             SETUP.store(0, Ordering::Relaxed);
             STATUS.store(0, Ordering::Relaxed);
             OWNING.store(false, Ordering::Relaxed);
+            CONNECTING.store(false, Ordering::Relaxed);
             set_active_mic(None);
             return;
         }
         probe_login_status();
         if !recording {
             c.armed = None;
+            CONNECTING.store(false, Ordering::Relaxed);
             if c.session.as_ref().is_some_and(|s| s.active) {
                 c.session = None;
                 set_active_mic(None);
@@ -344,6 +355,7 @@ pub fn tick(recording: bool, locked: bool) {
                         tracing::warn!(status = %line, "SOOR helper draft widget requires sign-in");
                         SETUP.store(1, Ordering::Relaxed);
                         c.session = None;
+                        CONNECTING.store(false, Ordering::Relaxed);
                         c.retry = Some(Instant::now() + Duration::from_secs(10));
                         break;
                     }
@@ -355,6 +367,7 @@ pub fn tick(recording: bool, locked: bool) {
                             s.publisher = Some(crate::dictation::live_text::Publisher::new());
                         }
                         STATUS.store(2, Ordering::Relaxed);
+                        CONNECTING.store(false, Ordering::Relaxed);
                         crate::feedback::play(crate::feedback::Tone::DictationStart);
                     }
                     Ok(line) if s.active && line.starts_with("live:") => {
@@ -376,6 +389,7 @@ pub fn tick(recording: bool, locked: bool) {
                             "SOOR helper draft widget session ended"
                         );
                         c.session = None;
+                        CONNECTING.store(false, Ordering::Relaxed);
                         c.retry = Some(Instant::now() + Duration::from_secs(10));
                         break;
                     }
@@ -392,6 +406,7 @@ pub fn tick(recording: bool, locked: bool) {
         {
             s.press = press;
             s.active = s.commands.try_send("start").is_ok();
+            CONNECTING.store(s.active, Ordering::Relaxed);
             if s.active {
                 set_active_mic(s.mic.clone());
             } else {
@@ -427,6 +442,7 @@ pub fn finish() -> Option<Draft> {
     WIDGET.with_borrow_mut(|c| {
         c.armed = None;
         OWNING.store(false, Ordering::Relaxed);
+        CONNECTING.store(false, Ordering::Relaxed);
         set_active_mic(None);
         let Some(session) = c.session.as_ref() else {
             tracing::warn!("SOOR helper finish skipped: no active widget session");
