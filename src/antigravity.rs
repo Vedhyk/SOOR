@@ -30,8 +30,10 @@ static OWNING: AtomicBool = AtomicBool::new(false);
 static CONNECTING: AtomicBool = AtomicBool::new(false);
 static ACTIVE_MIC: Mutex<Option<Arc<mic_server::MicServer>>> = Mutex::new(None);
 
+// Default to the native macOS microphone path (matching standalone `agy` CLI).
+// Opt in to the loopback `ANTIGRAVITY_MIC` pre-roll server with `SOOR_AGY_PRE_ROLL=1`.
 fn pre_roll_enabled() -> bool {
-    std::env::var_os("SOOR_AGY_PRE_ROLL").is_none_or(|v| v != "0")
+    std::env::var_os("SOOR_AGY_PRE_ROLL").is_some_and(|v| v == "1")
         && std::env::var_os("ANTIGRAVITY_MIC").is_none()
 }
 
