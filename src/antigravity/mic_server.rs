@@ -7,7 +7,7 @@
 use std::collections::VecDeque;
 use std::io::{self, Write};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
@@ -85,6 +85,10 @@ struct Shared {
     clients: Mutex<Vec<TcpStream>>,
     ring: Mutex<PcmRing>,
     stop: AtomicBool,
+    pre_roll_bytes: AtomicU64,
+    live_bytes_sent: AtomicU64,
+    bytes_dropped: AtomicU64,
+    lock_misses: AtomicU64,
 }
 
 pub(crate) struct MicServer {
@@ -103,6 +107,10 @@ impl MicServer {
             clients: Mutex::new(Vec::new()),
             ring: Mutex::new(PcmRing::new(MAX_BUFFER_BYTES)),
             stop: AtomicBool::new(false),
+            pre_roll_bytes: AtomicU64::new(0),
+            live_bytes_sent: AtomicU64::new(0),
+            bytes_dropped: AtomicU64::new(0),
+            lock_misses: AtomicU64::new(0),
         });
         let thread_shared = Arc::clone(&shared);
         let accept_thread = thread::Builder::new()
@@ -120,6 +128,15 @@ impl MicServer {
         self.addr.to_string()
     }
 
+    pub(crate) fn stats(&self) -> (u64, u64, u64, u64) {
+        (
+            self.shared.pre_roll_bytes.load(Ordering::Relaxed),
+            self.shared.live_bytes_sent.load(Ordering::Relaxed),
+            self.shared.bytes_dropped.load(Ordering::Relaxed),
+            self.shared.lock_misses.load(Ordering::Relaxed),
+        )
+    }
+
     /// Converts `f32` samples to `s16le` PCM and sends them non-blockingly.
     /// Drops gracefully if a lock is contended or a client socket is full so
     /// the caller's audio thread never stalls.
@@ -134,17 +151,37 @@ impl MicServer {
 
     fn push_pcm_bytes(&self, bytes: &[u8]) {
         let Ok(mut clients) = self.shared.clients.try_lock() else {
+            self.shared.lock_misses.fetch_add(1, Ordering::Relaxed);
+            self.shared
+                .bytes_dropped
+                .fetch_add(bytes.len() as u64, Ordering::Relaxed);
             return;
         };
         if clients.is_empty() {
             if let Ok(mut ring) = self.shared.ring.try_lock() {
                 ring.push(bytes);
+            } else {
+                self.shared.lock_misses.fetch_add(1, Ordering::Relaxed);
+                self.shared
+                    .bytes_dropped
+                    .fetch_add(bytes.len() as u64, Ordering::Relaxed);
             }
             return;
         }
-        clients.retain_mut(|stream| match stream.write_all(bytes) {
-            Ok(()) => true,
-            Err(err) if err.kind() == io::ErrorKind::WouldBlock => true,
+        let sent_ref = &self.shared.live_bytes_sent;
+        let dropped_ref = &self.shared.bytes_dropped;
+        clients.retain_mut(|stream| match stream.write(bytes) {
+            Ok(n) => {
+                sent_ref.fetch_add(n as u64, Ordering::Relaxed);
+                if n < bytes.len() {
+                    dropped_ref.fetch_add((bytes.len() - n) as u64, Ordering::Relaxed);
+                }
+                true
+            }
+            Err(err) if err.kind() == io::ErrorKind::WouldBlock => {
+                dropped_ref.fetch_add(bytes.len() as u64, Ordering::Relaxed);
+                true
+            }
             Err(_) => false,
         });
     }
@@ -189,8 +226,13 @@ fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
                     .lock()
                     .map(|mut ring| ring.take_all())
                     .unwrap_or_default();
-                if !pre_roll.is_empty() && stream.write_all(&pre_roll).is_err() {
-                    continue;
+                if !pre_roll.is_empty() {
+                    if stream.write_all(&pre_roll).is_err() {
+                        continue;
+                    }
+                    shared
+                        .pre_roll_bytes
+                        .fetch_add(pre_roll.len() as u64, Ordering::Relaxed);
                 }
                 let _ = stream.set_nonblocking(true);
                 clients.push(stream);

@@ -484,8 +484,19 @@ pub fn finish() -> Option<Draft> {
     })
 }
 impl Draft {
-    pub fn for_clip(self, _audio: &[f32], _pre_roll: usize) -> Option<Heard> {
+    pub fn for_clip(self, audio: &[f32], _pre_roll: usize) -> Option<Heard> {
         self.0.connected?;
+        if let Some(mic) = &self.0.mic {
+            let (pre_roll_bytes, live_bytes, dropped_bytes, lock_misses) = mic.stats();
+            tracing::info!(
+                clip_ms = audio.len() / 16,
+                pre_roll_ms = pre_roll_bytes / 32,
+                live_ms = live_bytes / 32,
+                dropped_bytes,
+                lock_misses,
+                "SOOR helper mic telemetry"
+            );
+        }
         self.heard()
     }
 
