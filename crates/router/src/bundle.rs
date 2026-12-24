@@ -112,6 +112,86 @@ fn read_regular_bytes(path: &Path, max: u64) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// Summary metadata decoded from a package manifest without parsing heavy
+/// arrays (`strokes`, `marks`, `events`, `keyframes`, `transcript.segments`)
+/// or statting every referenced media asset.
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleHeader {
+    pub version: u32,
+    pub id: String,
+    pub created_at_ms: u64,
+    pub duration_ms: u64,
+    #[serde(default)]
+    pub source: Option<String>,
+    pub target: BundleHeaderTarget,
+    pub transcript: BundleHeaderTranscript,
+    #[serde(default)]
+    pub destination: Option<BundleHeaderDestination>,
+}
+
+impl BundleHeader {
+    /// Word count matching `scrawl_capture::transcribe::word_count`.
+    pub fn word_count(&self) -> usize {
+        if self.transcript.words.is_empty() {
+            self.transcript.text.split_whitespace().count()
+        } else {
+            self.transcript.words.len()
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleHeaderTarget {
+    pub mode: crate::model::CaptureMode,
+    #[serde(default)]
+    pub app: Option<String>,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleHeaderTranscript {
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub words: Vec<serde::de::IgnoredAny>,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleHeaderDestination {
+    pub session: String,
+    pub title: String,
+}
+
+/// Decode only summary header fields from a package manifest without statting
+/// referenced media assets. Full asset validation runs in [`read_manifest`].
+pub fn read_manifest_header(dir: &Path) -> Result<BundleHeader> {
+    let name = manifest_name(dir).context("Unknown annotation package type")?;
+    ensure!(
+        fs::symlink_metadata(dir)?.is_dir(),
+        "Not a package directory"
+    );
+    let bytes = read_regular_bytes(&dir.join(name), 64 << 20)?;
+    let header = if name == MANIFEST {
+        let p: Package<BundleHeader> = serde_json::from_slice(&bytes)?;
+        ensure!(
+            p.format_version == 1,
+            "Unsupported SOOR Annotation version {}",
+            p.format_version
+        );
+        p.annotation
+    } else {
+        serde_json::from_slice(&bytes)?
+    };
+    ensure!(
+        header.version == 1 && !header.id.trim().is_empty(),
+        "Unsupported annotation payload"
+    );
+    Ok(header)
+}
+
 /// Decode the manifest without resolving an id or consulting any app state.
 pub fn read_manifest(dir: &Path) -> Result<ScrawlBundle> {
     read_manifest_bounded(dir, 64 << 20)
@@ -238,9 +318,9 @@ pub fn newest_bundle(captures: &Path) -> Result<PathBuf> {
     {
         let entry = entry?;
         let path = entry.path();
-        if let Ok(bundle) = read_manifest(&path) {
+        if let Ok(header) = read_manifest_header(&path) {
             candidates.push((
-                bundle.created_at_ms,
+                header.created_at_ms,
                 manifest_name(&path) == Some(MANIFEST),
                 path,
             ));

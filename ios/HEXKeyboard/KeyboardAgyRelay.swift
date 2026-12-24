@@ -41,13 +41,15 @@ final class KeyboardAgyRelay {
             let floats = raw.bindMemory(to: Float.self)
             let ratio = sampleRate / targetSampleRate
             let outCount = max(1, Int((Double(inputCount) / ratio).rounded(.down)))
-            var out = Data(capacity: outCount * 2)
-            for i in 0..<outCount {
-                let srcIndex = min(inputCount - 1, Int(Double(i) * ratio))
-                let clamped = max(-1.0, min(1.0, floats[srcIndex]))
-                let sample = Int16((clamped * Float(Int16.max)).rounded())
-                var le = sample.littleEndian
-                withUnsafeBytes(of: &le) { out.append(contentsOf: $0) }
+            var out = Data(count: outCount * 2)
+            out.withUnsafeMutableBytes { dest in
+                guard let base = dest.baseAddress else { return }
+                for i in 0..<outCount {
+                    let srcIndex = min(inputCount - 1, Int(Double(i) * ratio))
+                    let clamped = max(-1.0, min(1.0, floats[srcIndex]))
+                    let sample = Int16((clamped * Float(Int16.max)).rounded()).littleEndian
+                    base.storeBytes(of: sample, toByteOffset: i * 2, as: Int16.self)
+                }
             }
             return out
         }
@@ -56,7 +58,7 @@ final class KeyboardAgyRelay {
         var offset = 0
         while offset < pcm.count {
             let end = min(pcm.count, offset + maxFrame)
-            bridge.sendPCMFrame(pcm.subdata(in: offset..<end))
+            bridge.sendPCMFrame(pcm[offset..<end])
             offset = end
         }
     }

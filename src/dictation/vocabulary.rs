@@ -698,20 +698,43 @@ pub(crate) fn correct_sound_alikes_in(
     );
 }
 
+/// [`correct_sound_alikes`] for a plain transcript string (e.g. from the
+/// signed-in SOOR helper, which does not take local GGUF vocabulary biasing).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn correct_sound_alikes_text(text: &mut String, language: &str) {
+    if text.is_empty() {
+        return;
+    }
+    let Some(terms) = sound_alike_terms() else {
+        return;
+    };
+    let terms: Vec<&str> = terms.iter().map(String::as_str).collect();
+    sound_alike_texts(
+        &terms,
+        language,
+        text,
+        std::iter::empty(),
+        std::iter::empty(),
+    );
+}
+
 fn sound_alike_texts<'a>(
     terms: &[&str],
     language: &str,
-    text: &mut String,
+    text: &'a mut String,
     segments: impl Iterator<Item = &'a mut String>,
     words: impl Iterator<Item = &'a mut String>,
 ) {
-    use crate::dictation::sound_alike::apply;
-    *text = apply(terms, text, language);
-    for segment in segments {
-        *segment = apply(terms, segment, language);
-    }
-    for word in words {
-        *word = apply(terms, word, language);
+    // Prepared on the first nonempty field and shared by the rest, since a
+    // long saved list costs far more to prepare than one timed word to check.
+    let mut matcher = None;
+    for part in std::iter::once(text).chain(segments).chain(words) {
+        if part.is_empty() {
+            continue;
+        }
+        let matcher = matcher
+            .get_or_insert_with(|| crate::dictation::sound_alike::Matcher::new(terms, language));
+        *part = matcher.apply(part);
     }
 }
 

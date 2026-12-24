@@ -11,7 +11,10 @@ fn load() -> Option<LangIdSession> {
     let directory = crate::app_paths::models_dir().ok()?;
     std::fs::create_dir_all(&directory).ok()?;
     let path = directory.join("voxlingua107-063e6cb0.gguf");
-    if std::fs::read(&path).ok().as_deref() != Some(WEIGHTS) {
+    let same_len = std::fs::metadata(&path)
+        .map(|meta| meta.len() == WEIGHTS.len() as u64)
+        .unwrap_or(false);
+    if !same_len {
         crate::durable::write_private(&path, WEIGHTS).ok()?;
     }
     let model = Model::load_with(

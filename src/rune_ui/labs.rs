@@ -888,6 +888,7 @@ fn rows(ui: &Ui) -> Vec<Row> {
     rows.push(row(Feature::TechWords, None));
     rows.push(row(Feature::KhmerFormatting, None));
     rows.push(row(Feature::KhmerCleanup, None));
+    rows.push(row(Feature::KhmerPhraseSpacing, None));
     rows.push(row(Feature::ItalianCleanup, None));
 
     // Every OS writes each dictation in the chosen style after its

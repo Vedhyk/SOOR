@@ -107,7 +107,7 @@ def is_chrome_line(line: str) -> bool:
 def extract_live_draft(lines: list[str]) -> str | None:
     idx = None
     for i in range(len(lines) - 1, -1, -1):
-        if lines[i].startswith("> "):
+        if re.match(r"^>\s", lines[i]):
             idx = i
             break
     if idx is None or "shift+tab to cycle" in lines[idx].lower():
@@ -116,7 +116,7 @@ def extract_live_draft(lines: list[str]) -> str | None:
     for offset, raw in enumerate(lines[idx:]):
         if offset > 0 and is_chrome_line(raw):
             break
-        body = raw[2:] if offset == 0 else raw
+        body = re.sub(r"^>\s+", "", raw) if offset == 0 else raw
         trimmed = body.strip()
         if trimmed:
             parts.append(trimmed)
@@ -248,6 +248,7 @@ def main() -> int:
     last_live = ""
     prev_prompt = ""
     stable_since: float | None = None
+    finish_ready = False
     running = True
     exit_code = 0
 
@@ -273,13 +274,14 @@ def main() -> int:
 
     def handle_command(line: str) -> None:
         nonlocal screen_buf
-        nonlocal phase, deadline, last_live, prev_prompt, stable_since, exit_code
+        nonlocal phase, deadline, last_live, prev_prompt, stable_since, finish_ready, exit_code
         if line == "start" and phase == "ready":
             phase = "starting"
             deadline = time.monotonic() + 6.0
             last_live = ""
             prev_prompt = ""
             stable_since = None
+            finish_ready = False
             write_pty(ESC_F5)
         elif line == "stop" and phase == "recording":
             # Incremental repaints can leave the previous recording footer in history.
@@ -288,6 +290,7 @@ def main() -> int:
             deadline = time.monotonic() + 15.0
             prev_prompt = ""
             stable_since = None
+            finish_ready = False
             write_pty(ESC_F5)
         elif line == "cancel":
             exit_code = 0
@@ -340,6 +343,10 @@ def main() -> int:
                     screen_buf = parts[-1]
                 else:
                     screen_buf = (screen_buf + text)[-16384:]
+                # CLI 1.6 erases the "Finishing up... esc to discard" line with ESC[1K
+                # and redraws the right-hand mode/model status ("auto · <model>").
+                if phase == "finishing" and "\x1b[1K" in text and " · " in ANSI_RE.sub("", text):
+                    finish_ready = True
 
             if fifo_fd in ready:
                 try:
@@ -384,7 +391,7 @@ def main() -> int:
                     emit("signin")
                     exit_code = 3
                     break
-                has_prompt = any(ln == ">" or ln.startswith("> ") for ln in lines)
+                has_prompt = any(ln == ">" or re.match(r"^>\s", ln) for ln in lines)
                 # CLI 1.6 replaces the shortcuts footer with an agent mode hint.
                 has_footer = any("? for shortcuts" in ln or "shift+tab to cycle" in ln.lower() for ln in lines)
                 restored = ">" in lines and any("esc to dismiss" in ln.lower() for ln in lines)
@@ -417,7 +424,7 @@ def main() -> int:
                 # Read the real draft via the editor, never from the terminal history.
                 footer = max(screen_buf.rfind("? for shortcuts"),
                              screen_buf.lower().rfind("shift+tab to cycle"))
-                if footer <= screen_buf.rfind("esc to discard") and now < deadline - 3:
+                if not finish_ready and footer <= screen_buf.rfind("esc to discard") and now < deadline - 3:
                     stable_since = None
                 else:
                     # A partial repaint may omit the footer. After 12 seconds
@@ -426,7 +433,7 @@ def main() -> int:
                     if prompt != prev_prompt or stable_since is None:
                         prev_prompt = prompt
                         stable_since = time.monotonic()
-                    elif time.monotonic() - stable_since >= 0.35:
+                    elif time.monotonic() - stable_since >= 0.15:
                         phase = "reading"
                         deadline = time.monotonic() + 5.0
                         write_pty(CTRL_G)

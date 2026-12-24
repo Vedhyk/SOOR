@@ -4,7 +4,11 @@
 
 use std::path::{Path, PathBuf};
 
-use scrawl_capture::bundle::{MANIFEST, manifest_name, read_manifest, resolve_bundle_dir_in};
+#[cfg(test)]
+use scrawl_capture::bundle::read_manifest;
+use scrawl_capture::bundle::{
+    BundleHeader, MANIFEST, manifest_name, read_manifest_header, resolve_bundle_dir_in,
+};
 use scrawl_capture::delivery;
 use scrawl_capture::model::{CaptureMode, ScrawlBundle};
 
@@ -18,6 +22,9 @@ const LIST: usize = 20;
 pub fn list(limit: Option<usize>) -> Result<ControlReply, ControlError> {
     let mut found = listed(&crate::app_settings::capture_settings().annotation_roots())?;
     found.truncate(limit.unwrap_or(LIST));
+    for row in &mut found {
+        row.queued = row.bundle.join(delivery::PENDING).exists();
+    }
     Ok(ControlReply::ScrawlCaptures { captures: found })
 }
 
@@ -36,8 +43,8 @@ fn listed(roots: &[PathBuf]) -> Result<Vec<ScrawlCaptureSummary>, ControlError> 
         };
         for entry in entries.flatten() {
             let path = entry.path();
-            if let Ok(b) = read_manifest(&path) {
-                found.push((b.id.clone(), summary(&path, &b)));
+            if let Ok(header) = read_manifest_header(&path) {
+                found.push((header.id.clone(), summary_from_header(&path, &header)));
             }
         }
     }
@@ -140,6 +147,39 @@ pub(super) fn unreadable(dir: &Path) -> ControlError {
             dir.display()
         ),
     )
+}
+
+fn summary_from_header(dir: &Path, header: &BundleHeader) -> ScrawlCaptureSummary {
+    let mode = if header.source.as_deref() == Some("iphone") {
+        "iphone"
+    } else {
+        match header.target.mode {
+            CaptureMode::Display => "screen",
+            CaptureMode::Window => "window",
+            CaptureMode::Region => "area",
+            CaptureMode::Device => "iphone",
+        }
+    };
+    ScrawlCaptureSummary {
+        id: dir
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        bundle: dir.to_path_buf(),
+        created_at_ms: header.created_at_ms,
+        duration_ms: header.duration_ms,
+        mode: mode.into(),
+        app: header.target.app.clone(),
+        words: header.word_count(),
+        sent_to: header
+            .destination
+            .as_ref()
+            .map(|dest| ScrawlCaptureSession {
+                session: dest.session.clone(),
+                title: dest.title.clone(),
+            }),
+        queued: false,
+    }
 }
 
 fn summary(dir: &Path, bundle: &ScrawlBundle) -> ScrawlCaptureSummary {

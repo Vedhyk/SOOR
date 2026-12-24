@@ -85,15 +85,24 @@ final class Widget {
         let isWrapped: Bool
     }
 
+    private func isPromptLine(_ line: String) -> Bool {
+        guard line.hasPrefix(">") else { return false }
+        if line.count == 1 { return true }
+        return line[line.index(after: line.startIndex)].isWhitespace
+    }
+
     private func emitLiveIfChanged(_ rows: [TermRow]) {
         guard !Self.mock,
-              let index = rows.lastIndex(where: { $0.text.hasPrefix("> ") }) else {
+              let index = rows.lastIndex(where: { isPromptLine($0.text) }),
+              !rows[index].text.lowercased().contains("shift+tab to cycle") else {
             return
         }
         var draft = ""
         for (offset, row) in rows[index...].enumerated() {
             if offset > 0 && !row.isWrapped && isChromeLine(row.text) { break }
-            let body = offset == 0 ? String(row.text.dropFirst(2)) : row.text
+            let body = offset == 0
+                ? String(row.text.dropFirst().drop(while: \.isWhitespace))
+                : row.text
             let trimmed = body.trimmingCharacters(in: .whitespaces)
             if trimmed.isEmpty { continue }
             if draft.isEmpty {
@@ -120,9 +129,9 @@ final class Widget {
             let count = Darwin.read(fifo, &bytes, bytes.count)
             guard count > 0 else { return }
             buffer.append(contentsOf: bytes.prefix(count))
-            if buffer.count > 65536 { return NSApp.terminate(nil) }
-            if buffer.last == 0 {
-                if let text = String(data: buffer.dropLast(), encoding: .utf8),
+            if buffer.count > 131_072 { return NSApp.terminate(nil) }
+            if let nul = buffer.firstIndex(of: 0) {
+                if let text = String(data: buffer[..<nul], encoding: .utf8),
                    let json = try? JSONEncoder().encode(text) {
                     send(String(decoding: json, as: UTF8.self))
                 }
@@ -134,7 +143,9 @@ final class Widget {
         let term = app.terminal.getTerminal()
         let rows = (0..<term.rows).compactMap { row -> TermRow? in
             guard let line = term.getLine(row: row) else { return nil }
-            let text = line.translateToString(trimRight: true).trimmingCharacters(in: .whitespaces)
+            let text = line.translateToString(trimRight: true)
+                .replacingOccurrences(of: "\0", with: " ")
+                .trimmingCharacters(in: .whitespaces)
             return TermRow(text: text, isWrapped: line.isWrapped)
         }
         let lines = rows.map(\.text)
@@ -152,7 +163,12 @@ final class Widget {
                 send("signin")
                 return NSApp.terminate(nil)
             }
-            if lines.contains(">") && lines.contains(where: { $0.contains("? for shortcuts") }) {
+            let hasPrompt = lines.contains(where: isPromptLine)
+            // CLI 1.6 may show either the shortcuts footer or the agent mode hint.
+            let hasFooter = lines.contains {
+                $0.contains("? for shortcuts") || $0.lowercased().contains("shift+tab to cycle")
+            }
+            if hasPrompt && hasFooter {
                 phase = .ready
                 deadline = .distantFuture
                 send("ready")
@@ -168,17 +184,23 @@ final class Widget {
             emitLiveIfChanged(rows)
         case .finishing:
             emitLiveIfChanged(rows)
-            guard !recording, let index = lines.lastIndex(where: { $0.hasPrefix("> ") }),
-                  !lines.contains(where: { $0.contains("esc to discard") }) else {
+            let stillFinishing = recording
+                || lines.contains { $0.contains("esc to discard") }
+                || lines.contains { $0.contains("Finishing up") }
+            // Try the editor shortcut once after 12 s if a partial repaint kept a stale footer.
+            let forceRead = Date() >= deadline.addingTimeInterval(-3.0)
+            guard forceRead || (!stillFinishing && lines.contains(where: isPromptLine)) else {
                 stableSince = nil
                 return
             }
-            let prompt = lines[index...].joined(separator: "\n")
+            let prompt = lines.lastIndex(where: isPromptLine)
+                .map { lines[$0...].joined(separator: "\n") } ?? ""
             if previous != prompt || stableSince == nil {
                 previous = prompt
                 stableSince = Date()
-            } else if let since = stableSince, Date().timeIntervalSince(since) >= 0.35 {
+            } else if forceRead || Date().timeIntervalSince(stableSince!) >= 0.35 {
                 phase = .reading
+                deadline = Date().addingTimeInterval(5.0)
                 app.formatDraft()
             }
         default: break

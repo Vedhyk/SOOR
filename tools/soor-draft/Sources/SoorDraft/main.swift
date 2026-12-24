@@ -7,7 +7,7 @@ final class Draft: NSObject, NSApplicationDelegate, LocalProcessTerminalViewDele
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 790, height: 510),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-    let terminal = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 750, height: 375))
+    let terminal = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 1000, height: 500))
     let note = NSTextField(wrappingLabelWithString:
         "ពេលថត សំឡេងនឹងផ្ញើទៅហ្គូហ្គល។ ចាប់ផ្ដើមពីប្រអប់ទទេ ហើយបញ្ឈប់ការថតសិន មុននឹងចម្លង។ ចុច ↵ ដើម្បីផ្ញើសារទៅជំនួយការ។")
     lazy var record = NSButton(title: "ថត ឬបញ្ឈប់   F5", target: self, action: #selector(toggle))

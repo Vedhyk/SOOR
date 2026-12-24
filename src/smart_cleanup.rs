@@ -230,6 +230,7 @@ pub(crate) fn finish_with_context(
     let settings = SETTINGS.read().unwrap_or_else(|e| e.into_inner()).clone();
     let cleanup = crate::labs::feature_on(crate::labs::Feature::KhmerCleanup);
     let formatting = crate::labs::feature_on(crate::labs::Feature::KhmerFormatting);
+    let phrase_spacing = crate::labs::feature_on(crate::labs::Feature::KhmerPhraseSpacing);
     let started = Instant::now();
     let entries = crate::dictation::vocabulary::enabled_entries();
     let result = if !cleanup && !formatting {
@@ -244,6 +245,11 @@ pub(crate) fn finish_with_context(
         };
         let processed = khmer::process(&text, &entries, cleanup, formatting);
         khmer::restore_english(&processed, &entries)
+    };
+    let result = if phrase_spacing {
+        khmer::phrase_spacing::apply(&result)
+    } else {
+        result
     };
     tracing::debug!(
         cleanup_us = started.elapsed().as_micros() as u64,

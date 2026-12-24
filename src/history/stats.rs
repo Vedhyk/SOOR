@@ -304,37 +304,54 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + day_of_era - 719_468
 }
 
+fn stats_for(
+    entries: &[std::sync::Arc<crate::history::HistoryEntry>],
+    retention: crate::history::HistoryRetention,
+    now_ms: u64,
+    typing_wpm: u32,
+) -> HistoryStats {
+    let cutoff = retention.cutoff(now_ms);
+    let memo = std::cell::Cell::new((u64::MAX, 0_i64, 0_usize));
+    let lookup = |timestamp_ms: u64| {
+        let sec = timestamp_ms / 1_000;
+        let (cached_sec, day, hour) = memo.get();
+        if cached_sec == sec {
+            return (day, hour);
+        }
+        let (day, hour) = local_day_and_hour(timestamp_ms);
+        memo.set((sec, day, hour));
+        (day, hour)
+    };
+    summarize(
+        entries
+            .iter()
+            .map(std::sync::Arc::as_ref)
+            .filter(|entry| cutoff.is_none_or(|cutoff| entry.timestamp_ms >= cutoff)),
+        local_day(now_ms),
+        |ts| lookup(ts).0,
+        |ts| lookup(ts).1,
+        typing_wpm,
+    )
+}
+
 impl HistoryStore {
     /// Every entry within retention, not just a search's first results.
+    #[cfg(test)]
     pub fn stats(&self, now_ms: u64, typing_wpm: u32) -> HistoryStats {
-        let cutoff = self.retention.cutoff(now_ms);
-        let memo = std::cell::Cell::new((u64::MAX, 0_i64, 0_usize));
-        let lookup = |timestamp_ms: u64| {
-            let sec = timestamp_ms / 1_000;
-            let (cached_sec, day, hour) = memo.get();
-            if cached_sec == sec {
-                return (day, hour);
-            }
-            let (day, hour) = local_day_and_hour(timestamp_ms);
-            memo.set((sec, day, hour));
-            (day, hour)
-        };
-        summarize(
-            self.entries
-                .iter()
-                .filter(|entry| cutoff.is_none_or(|cutoff| entry.timestamp_ms >= cutoff)),
-            local_day(now_ms),
-            |ts| lookup(ts).0,
-            |ts| lookup(ts).1,
-            typing_wpm,
-        )
+        stats_for(&self.entries, self.retention, now_ms, typing_wpm)
     }
 }
 
 impl History {
     /// The summary of every retained entry (Labs › Dictation stats).
+    /// Releases the store lock before scanning up to 10k entries so concurrent
+    /// `record` and `search` callers never wait on the summary pass.
     pub fn stats(&self, typing_wpm: u32) -> HistoryStats {
-        self.synced().stats(super::now_ms(), typing_wpm)
+        let (entries, retention) = {
+            let store = self.synced();
+            (std::sync::Arc::clone(&store.entries), store.retention)
+        };
+        stats_for(&entries, retention, super::now_ms(), typing_wpm)
     }
 }
 

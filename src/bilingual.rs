@@ -10,7 +10,7 @@ pub(crate) fn hud_language() -> f32 {
         return 1.0;
     }
     #[cfg(target_os = "macos")]
-    if crate::antigravity::recording() {
+    if crate::antigravity::show_cloud() {
         return 2.0;
     }
     0.0

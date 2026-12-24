@@ -30,7 +30,7 @@ embed-resource = "3"
 
 [features]
 live-knobs = ["dep:rune-knobs"]
-onnx-benchmark = ["dep:transcribe-rs"]
+onnx-benchmark = ["dep:transcribe-rs", "dep:ort"]
 
 # Full debug info made each dev/test build ~19 GB per worktree. Line tables keep
 # function names and file:line in backtraces; dependencies carry none.
@@ -90,6 +90,7 @@ flate2 = "1.1.10"
 fs2 = "0.4.3"
 getrandom = "0.4.3"
 hound = "3.5.1"
+icu_segmenter = { version = "2.3.0", default-features = false, features = ["compiled_data"] }
 libc = "0.2.191"
 nnnoiseless = { version = "0.5.2", default-features = false }
 oxc_allocator = "0.156.0"
@@ -110,6 +111,7 @@ serde_path_to_error = "0.1"
 sha2 = "0.11.0"
 # `hex transcribe`'s media reader. Opus decodes through `opuscule`.
 symphonia = { version = "0.5.5", default-features = false, features = ["wav", "aiff", "caf", "mp3", "flac", "ogg", "vorbis", "mkv", "isomp4", "aac", "alac", "pcm"] }
+ort = { version = "2.0.0-rc.12", optional = true }
 tract-onnx = { version = "=0.23.11", default-features = false }
 tract-linalg = { version = "=0.23.11", features = ["multithread-mm"] }
 tracing = "0.1.44"

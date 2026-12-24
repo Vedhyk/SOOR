@@ -156,6 +156,59 @@ fn capture_rows_cached(
 #[cfg(test)]
 mod proof;
 
+struct ScanRequest {
+    generation: u64,
+    sources: Sources,
+    cache: MarkedCache,
+}
+
+struct ScanReply {
+    generation: u64,
+    rows: FileRows,
+    cache: MarkedCache,
+}
+
+struct CaptureWorker {
+    tx: std::sync::mpsc::Sender<ScanRequest>,
+    rx: Receiver<ScanReply>,
+}
+
+impl CaptureWorker {
+    fn spawn() -> Option<Self> {
+        let (req_tx, req_rx) = channel::<ScanRequest>();
+        let (rep_tx, rep_rx) = channel::<ScanReply>();
+        std::thread::Builder::new()
+            .name("history-captures".into())
+            .spawn(move || {
+                while let Ok(mut req) = req_rx.recv() {
+                    let rows = capture_rows(&req.sources, crate::history::now_ms(), &mut req.cache);
+                    if rep_tx
+                        .send(ScanReply {
+                            generation: req.generation,
+                            rows,
+                            cache: req.cache,
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            })
+            .ok()?;
+        Some(Self {
+            tx: req_tx,
+            rx: rep_rx,
+        })
+    }
+}
+
+fn roots_stamp(roots: &[PathBuf]) -> Vec<Option<std::time::SystemTime>> {
+    roots
+        .iter()
+        .map(|root| std::fs::metadata(root).and_then(|m| m.modified()).ok())
+        .collect()
+}
+
 #[derive(Default)]
 pub(in crate::rune_ui) struct Pane {
     pub(in crate::rune_ui) enabled: bool,
@@ -166,9 +219,12 @@ pub(in crate::rune_ui) struct Pane {
     source: Option<Sources>,
     last_read: Option<Instant>,
     revision: u64,
+    roots_stamp: Option<Vec<Option<std::time::SystemTime>>>,
+    generation: u64,
+    in_flight: bool,
     receipts: BTreeMap<PathBuf, Receipt>,
     marked_cache: MarkedCache,
-    reader: Option<Receiver<(FileRows, MarkedCache)>>,
+    worker: Option<CaptureWorker>,
 }
 impl Pane {
     /// The type filter the pane draws, for scenes and tests.
@@ -204,8 +260,9 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
     let state = &mut ui.history.unified;
     let mut changed = false;
     if state.source.as_ref() != Some(&sources) {
-        state.reader = None;
+        state.generation = state.generation.wrapping_add(1);
         state.last_read = None;
+        state.roots_stamp = None;
         ui.captures.entries.clear();
         ui.captures.entries_version = ui.captures.entries_version.wrapping_add(1);
         state.receipts.clear();
@@ -213,43 +270,63 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
         state.source = Some(sources.clone());
         changed = true;
     }
-    if let Some(rx) = &state.reader {
-        match rx.try_recv() {
-            Ok(((rows, receipts), cache)) => {
-                let entries_changed = rows != ui.captures.entries;
-                changed |= entries_changed || receipts != state.receipts;
-                state.receipts = receipts;
-                state.marked_cache = cache;
-                if entries_changed {
-                    ui.captures.entries_version = ui.captures.entries_version.wrapping_add(1);
+    if state.in_flight
+        && let Some(worker) = &state.worker
+    {
+        match worker.rx.try_recv() {
+            Ok(reply) => {
+                state.in_flight = false;
+                if reply.generation == state.generation {
+                    let (rows, receipts) = reply.rows;
+                    let entries_changed = rows != ui.captures.entries;
+                    changed |= entries_changed || receipts != state.receipts;
+                    state.receipts = receipts;
+                    state.marked_cache = reply.cache;
+                    if entries_changed {
+                        ui.captures.entries_version = ui.captures.entries_version.wrapping_add(1);
+                    }
+                    ui.captures.entries = rows;
                 }
-                ui.captures.entries = rows;
-                state.reader = None;
             }
             Err(TryRecvError::Empty) => return changed,
-            Err(TryRecvError::Disconnected) => state.reader = None,
+            Err(TryRecvError::Disconnected) => {
+                state.in_flight = false;
+                state.worker = None;
+            }
         }
     }
+    if state.in_flight || !(sources.library || sources.annotate) {
+        return changed;
+    }
     let revision = saved::revision();
-    if (sources.library || sources.annotate)
-        && (state.revision != revision
-            || state
-                .last_read
-                .is_none_or(|when| when.elapsed() >= Duration::from_secs(5)))
-    {
-        state.last_read = Some(Instant::now());
-        state.revision = revision;
-        let mut cache = std::mem::take(&mut state.marked_cache);
-        let (tx, rx) = channel();
-        if std::thread::Builder::new()
-            .name("history-captures".into())
-            .spawn(move || {
-                let rows = capture_rows(&sources, crate::history::now_ms(), &mut cache);
-                let _ = tx.send((rows, cache));
-            })
-            .is_ok()
-        {
-            state.reader = Some(rx);
+    let revision_changed = state.revision != revision;
+    let timer_due = state
+        .last_read
+        .is_none_or(|when| when.elapsed() >= Duration::from_secs(5));
+    if !revision_changed && !timer_due {
+        return changed;
+    }
+    let stamp = roots_stamp(&sources.roots);
+    let roots_changed = state.roots_stamp.as_ref() != Some(&stamp);
+    state.last_read = Some(Instant::now());
+    state.revision = revision;
+    if !revision_changed && !roots_changed {
+        return changed;
+    }
+    state.roots_stamp = Some(stamp);
+    if state.worker.is_none() {
+        state.worker = CaptureWorker::spawn();
+    }
+    if let Some(worker) = &state.worker {
+        let req = ScanRequest {
+            generation: state.generation,
+            sources,
+            cache: std::mem::take(&mut state.marked_cache),
+        };
+        if worker.tx.send(req).is_ok() {
+            state.in_flight = true;
+        } else {
+            state.worker = None;
         }
     }
     changed

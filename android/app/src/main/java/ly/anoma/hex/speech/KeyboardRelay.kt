@@ -34,11 +34,11 @@ internal fun keyboardRelay(context: Context, pcm: ShortArray, language: String, 
         awaitEvent(false) ?: return null
         if (cancelled()) return null
         relay.startDictation(language)
-        for (offset in pcm.indices step 1600) {
+        val chunkSamples = AgyRelayCodec.MAX_AUDIO_FRAME_BYTES / 2
+        for (offset in pcm.indices step chunkSamples) {
             if (cancelled()) return null
-            val chunk = pcm.copyOfRange(offset, minOf(offset + 1600, pcm.size))
+            val chunk = pcm.copyOfRange(offset, minOf(offset + chunkSamples, pcm.size))
             relay.sendPcmSamples(chunk, chunk.size)
-            Thread.sleep(chunk.size / 16L)
         }
         relay.stopDictation()
         awaitEvent(true)

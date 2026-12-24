@@ -27,10 +27,13 @@ const HANDOFF: Duration = Duration::from_millis(15_000);
 const PROVISIONAL_HOLD: Duration = Duration::from_millis(80);
 static STATUS: AtomicU8 = AtomicU8::new(0);
 static OWNING: AtomicBool = AtomicBool::new(false);
+static CONNECTING: AtomicBool = AtomicBool::new(false);
 static ACTIVE_MIC: Mutex<Option<Arc<mic_server::MicServer>>> = Mutex::new(None);
 
+// Default to the native macOS microphone path (matching standalone `agy` CLI).
+// Opt in to the loopback `ANTIGRAVITY_MIC` pre-roll server with `SOOR_AGY_PRE_ROLL=1`.
 fn pre_roll_enabled() -> bool {
-    std::env::var_os("SOOR_AGY_PRE_ROLL").is_none_or(|v| v != "0")
+    std::env::var_os("SOOR_AGY_PRE_ROLL").is_some_and(|v| v == "1")
         && std::env::var_os("ANTIGRAVITY_MIC").is_none()
 }
 
@@ -53,8 +56,15 @@ pub(crate) fn push_pcm(samples: &[f32]) {
         mic.push_f32(samples);
     }
 }
+#[allow(dead_code)]
 pub fn recording() -> bool {
     STATUS.load(Ordering::Relaxed) == 2
+}
+/// True as soon as SOOR helper starts connecting or is actively recording,
+/// so the HUD displays the cloud indicator immediately on lock instead of
+/// waiting 1-3 s for the remote voice socket.
+pub fn show_cloud() -> bool {
+    STATUS.load(Ordering::Relaxed) == 2 || CONNECTING.load(Ordering::Relaxed)
 }
 /// True across threads while SOOR Signature (Antigravity) owns the active
 /// Khmer dictation capture, so the audio worker skips redundant local Whisper
@@ -154,6 +164,7 @@ pub fn sign_out() -> bool {
         SETUP.store(1, Ordering::Relaxed);
         STATUS.store(0, Ordering::Relaxed);
         OWNING.store(false, Ordering::Relaxed);
+        CONNECTING.store(false, Ordering::Relaxed);
         set_active_mic(None);
         WIDGET.with_borrow_mut(|c| {
             c.session = None;
@@ -297,6 +308,7 @@ pub fn arm(primary: bool, at: CaptureInstant) {
     WIDGET.with_borrow_mut(|c| {
         if c.session.as_ref().is_some_and(|s| s.active) {
             c.session = None;
+            CONNECTING.store(false, Ordering::Relaxed);
             set_active_mic(None);
         }
         c.armed = (primary
@@ -321,12 +333,14 @@ pub fn tick(recording: bool, locked: bool) {
             SETUP.store(0, Ordering::Relaxed);
             STATUS.store(0, Ordering::Relaxed);
             OWNING.store(false, Ordering::Relaxed);
+            CONNECTING.store(false, Ordering::Relaxed);
             set_active_mic(None);
             return;
         }
         probe_login_status();
         if !recording {
             c.armed = None;
+            CONNECTING.store(false, Ordering::Relaxed);
             if c.session.as_ref().is_some_and(|s| s.active) {
                 c.session = None;
                 set_active_mic(None);
@@ -344,6 +358,7 @@ pub fn tick(recording: bool, locked: bool) {
                         tracing::warn!(status = %line, "SOOR helper draft widget requires sign-in");
                         SETUP.store(1, Ordering::Relaxed);
                         c.session = None;
+                        CONNECTING.store(false, Ordering::Relaxed);
                         c.retry = Some(Instant::now() + Duration::from_secs(10));
                         break;
                     }
@@ -355,6 +370,7 @@ pub fn tick(recording: bool, locked: bool) {
                             s.publisher = Some(crate::dictation::live_text::Publisher::new());
                         }
                         STATUS.store(2, Ordering::Relaxed);
+                        CONNECTING.store(false, Ordering::Relaxed);
                         crate::feedback::play(crate::feedback::Tone::DictationStart);
                     }
                     Ok(line) if s.active && line.starts_with("live:") => {
@@ -376,6 +392,7 @@ pub fn tick(recording: bool, locked: bool) {
                             "SOOR helper draft widget session ended"
                         );
                         c.session = None;
+                        CONNECTING.store(false, Ordering::Relaxed);
                         c.retry = Some(Instant::now() + Duration::from_secs(10));
                         break;
                     }
@@ -392,6 +409,7 @@ pub fn tick(recording: bool, locked: bool) {
         {
             s.press = press;
             s.active = s.commands.try_send("start").is_ok();
+            CONNECTING.store(s.active, Ordering::Relaxed);
             if s.active {
                 set_active_mic(s.mic.clone());
             } else {
@@ -427,6 +445,7 @@ pub fn finish() -> Option<Draft> {
     WIDGET.with_borrow_mut(|c| {
         c.armed = None;
         OWNING.store(false, Ordering::Relaxed);
+        CONNECTING.store(false, Ordering::Relaxed);
         set_active_mic(None);
         let Some(session) = c.session.as_ref() else {
             tracing::warn!("SOOR helper finish skipped: no active widget session");
@@ -443,6 +462,11 @@ pub fn finish() -> Option<Draft> {
         STATUS.store(0, Ordering::Relaxed);
         if !enabled() {
             return None;
+        }
+        // Push 250 ms of trailing silence so the remote VAD flushes the final
+        // words (e.g. a trailing English phrase) before `F5` stops capture.
+        if let Some(mic) = &session.mic {
+            mic.push_f32(&[0.0; 4_000]);
         }
         if session.commands.try_send("stop").is_err() {
             tracing::warn!("SOOR helper finish failed: could not send stop to widget");
@@ -462,8 +486,19 @@ pub fn finish() -> Option<Draft> {
     })
 }
 impl Draft {
-    pub fn for_clip(self, _audio: &[f32], _pre_roll: usize) -> Option<Heard> {
+    pub fn for_clip(self, audio: &[f32], _pre_roll: usize) -> Option<Heard> {
         self.0.connected?;
+        if let Some(mic) = &self.0.mic {
+            let (pre_roll_bytes, live_bytes, dropped_bytes, lock_misses) = mic.stats();
+            tracing::info!(
+                clip_ms = audio.len() / 16,
+                pre_roll_ms = pre_roll_bytes / 32,
+                live_ms = live_bytes / 32,
+                dropped_bytes,
+                lock_misses,
+                "SOOR helper mic telemetry"
+            );
+        }
         self.heard()
     }
 
@@ -528,10 +563,14 @@ impl Draft {
                 );
                 return None;
             }
-            let cleaned_final = normalize_khmer_transcript(&text);
+            let mut cleaned_final = normalize_khmer_transcript(&text);
             if let Some(live) = last_live.filter(|t| is_valid_draft(t)) {
-                let cleaned_live = normalize_khmer_transcript(&live);
+                let mut cleaned_live = normalize_khmer_transcript(&live);
                 if is_truncated_final(&cleaned_final, &cleaned_live) {
+                    crate::dictation::vocabulary::correct_sound_alikes_text(
+                        &mut cleaned_live,
+                        "km",
+                    );
                     tracing::info!(
                         final_chars = cleaned_final.chars().count(),
                         live_chars = cleaned_live.chars().count(),
@@ -543,6 +582,7 @@ impl Draft {
                     );
                 }
             }
+            crate::dictation::vocabulary::correct_sound_alikes_text(&mut cleaned_final, "km");
             tracing::info!(
                 chars = cleaned_final.chars().count(),
                 "SOOR helper draft accepted"
@@ -567,39 +607,11 @@ fn is_truncated_final(final_text: &str, live_text: &str) -> bool {
         && live_chars.saturating_sub(final_chars) >= 6
         && live_text.starts_with(final_text)
 }
-use crate::smart_cleanup::khmer::thai_bleed::{self, is_khmer, is_khmer_word_char};
-
-/// Removes stray ASCII spaces directly between two Khmer word characters
-/// (`ដកឃ្លាខ្មែរទៅខ្មែរ`) while preserving spaces around Latin/digits,
-/// punctuation (`។`, `៕`, `៖`, `,`), and newlines.
-fn collapse_khmer_to_khmer_spaces(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == ' ' {
-            let mut end = i;
-            while end < chars.len() && chars[end] == ' ' {
-                end += 1;
-            }
-            let prev_khmer = i > 0 && is_khmer_word_char(chars[i - 1]);
-            let next_khmer = end < chars.len() && is_khmer_word_char(chars[end]);
-            if prev_khmer && next_khmer {
-                i = end;
-                continue;
-            }
-            out.push(' ');
-            i = end;
-            continue;
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
+use crate::smart_cleanup::khmer::thai_bleed::{self, is_khmer};
 
 /// Repairs Thai bleed, Khmer Unicode and spacing without touching English
-/// spellings. This structural pass is safe to run on tentative live text.
+/// spellings or collapsing Khmer phrase spaces. This structural pass is safe
+/// to run on tentative live text.
 pub(crate) fn normalize_khmer_transcript(text: &str) -> String {
     if !text.chars().any(is_khmer) {
         return text.to_string();
@@ -613,8 +625,7 @@ pub(crate) fn normalize_khmer_transcript(text: &str) -> String {
             "SOOR helper Thai-bleed repair"
         );
     }
-    let normalized = crate::khmer_spacing::normalize(bleed.text);
-    collapse_khmer_to_khmer_spaces(&normalized)
+    crate::khmer_spacing::normalize(bleed.text)
         .trim()
         .to_string()
 }
@@ -627,7 +638,12 @@ pub(crate) fn clean_khmer_transcript(text: &str) -> String {
     }
     let structural = normalize_khmer_transcript(text);
     let entries = crate::dictation::vocabulary::enabled_entries();
-    crate::smart_cleanup::khmer::restore_english(&structural, &entries)
+    let restored = crate::smart_cleanup::khmer::restore_english(&structural, &entries);
+    if crate::labs::feature_on(crate::labs::Feature::KhmerPhraseSpacing) {
+        crate::smart_cleanup::khmer::phrase_spacing::apply(&restored)
+    } else {
+        restored
+    }
 }
 
 // The CLI opens a separate microphone. A valid draft can still be missing
@@ -720,27 +736,36 @@ mod tests {
     }
 
     #[test]
-    fn cleans_thai_bleed_and_khmer_spaces_only_in_khmer_context() {
+    fn cleans_thai_bleed_and_preserves_khmer_phrase_spaces() {
+        assert_eq!(
+            clean_khmer_transcript("ចូលរួមជម្រុញថែរក្សា បរិស្ថាន រមណីយដ្ឋាន ឱ្យស្រស់បំព្រងជានិច្ច។"),
+            "ចូលរួមជម្រុញថែរក្សា បរិស្ថាន រមណីយដ្ឋាន ឱ្យស្រស់បំព្រងជានិច្ច។"
+        );
+        // Repeated spaces collapse to a single space without deleting Khmer phrase breaks.
+        assert_eq!(
+            normalize_khmer_transcript("ចូលរួមជម្រុញថែរក្សា   បរិស្ថាន  រមណីយដ្ឋាន ។"),
+            "ចូលរួមជម្រុញថែរក្សា បរិស្ថាន រមណីយដ្ឋាន។"
+        );
         assert_eq!(
             clean_khmer_transcript("daily routine ของយើង ទៅហើយ"),
-            "daily routine របស់យើងទៅហើយ"
+            "daily routine របស់យើង ទៅហើយ"
         );
         assert_eq!(
             clean_khmer_transcript("បរិยากาศការងារ สำหรับថ្ងៃស្អែក"),
-            "បរិយាកាសការងារសម្រាប់ថ្ងៃស្អែក"
+            "បរិយាកាសការងារ សម្រាប់ថ្ងៃស្អែក"
         );
-        // Compound Thai runs without spaces are repaired greedily.
+        // Compound Thai runs without spaces are repaired greedily while preserving spaces.
         assert_eq!(
             clean_khmer_transcript("ខ្ញុំ ไม่ได้ ទៅ แล้วก็ ធ្វើការ"),
-            "ខ្ញុំមិនបានទៅហើយក៏ធ្វើការ"
+            "ខ្ញុំ មិនបាន ទៅ ហើយក៏ ធ្វើការ"
         );
-        // Spaces around English words and after Khmer punctuation stay intact.
+        // Spaces around English words, Khmer phrases, and after Khmer punctuation stay intact.
         assert_eq!(
             clean_khmer_transcript("សូម ផ្ញើ invoice ឱ្យ client ផង។ អរគុណ ច្រើន"),
-            "សូមផ្ញើ invoice ឱ្យ client ផង។ អរគុណច្រើន"
+            "សូម ផ្ញើ invoice ឱ្យ client ផង។ អរគុណ ច្រើន"
         );
         // Thai maiyamok (`ๆ`) is converted to Khmer lek too (`ៗ`).
-        assert_eq!(clean_khmer_transcript("ល្អ ណាស់ๆ ថ្ងៃ នេះ"), "ល្អណាស់ៗ ថ្ងៃនេះ");
+        assert_eq!(clean_khmer_transcript("ល្អ ណាស់ๆ ថ្ងៃ នេះ"), "ល្អ ណាស់ៗ ថ្ងៃ នេះ");
         assert_eq!(
             clean_khmer_transcript("pure thai ของสำหรับแล้ว"),
             "pure thai ของสำหรับแล้ว"
@@ -772,7 +797,7 @@ mod tests {
             Instant::now() + Duration::from_millis(50),
         );
         let heard = draft.heard().unwrap();
-        assert_eq!(heard.text, "សួស្ដីថ្ងៃនេះមិនបានទៅ");
+        assert_eq!(heard.text, "សួស្ដី ថ្ងៃ នេះ មិនបាន ទៅ");
         assert_eq!(heard.language.as_deref(), Some("km"));
     }
 
@@ -798,7 +823,7 @@ mod tests {
             Instant::now() + Duration::from_millis(50),
         );
         let heard = draft.heard().unwrap();
-        assert_eq!(heard.text, "សួស្ដីបងថ្ងៃនេះយើងមាន meeting ម៉ោង ២");
+        assert_eq!(heard.text, "សួស្ដីបង ថ្ងៃនេះយើងមាន meeting ម៉ោង ២");
     }
 
     #[test]

@@ -25,6 +25,11 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
         "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
         "Corriger hors ligne la ponctuation khmère, les espaces autour des mots anglais et l’orthographe du vocabulaire",
     ),
+    ("Khmer phrase spacing", "Espacement des phrases khmères"),
+    (
+        "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline",
+        "Ajouter hors ligne des espaces aux limites naturelles des phrases dans les longs textes khmers sans espaces",
+    ),
     ("Clean up what I say", "Nettoyer ce que je dis"),
     ("Clean up what I say v2", "Nettoyer ce que je dis v2"),
     (
@@ -60,6 +65,11 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
         "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
         "Corrigir offline a pontuação khmer, o espaçamento junto a palavras inglesas e a ortografia do vocabulário",
     ),
+    ("Khmer phrase spacing", "Espaçamento de frases em khmer"),
+    (
+        "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline",
+        "Adicionar offline espaços nos limites naturais de frases em textos longos em khmer sem espaços",
+    ),
     ("Clean up what I say", "Limpar o que eu digo"),
     ("Clean up what I say v2", "Limpar o que eu digo v2"),
     (
@@ -94,6 +104,11 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
     (
         "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
         "Исправлять без сети кхмерскую пунктуацию, пробелы рядом с английскими словами и написание слов по словарю",
+    ),
+    ("Khmer phrase spacing", "Пробелы между кхмерскими фразами"),
+    (
+        "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline",
+        "Добавлять без сети пробелы на естественных границах фраз в длинном кхмерском тексте без пробелов",
     ),
     ("Clean up what I say", "Очищать сказанное"),
     ("Clean up what I say v2", "Очищать сказанное v2"),
@@ -131,6 +146,11 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
         "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
         "Khmer írásjelek, angol szavak melletti szóközök és szótári szavak helyesírásának javítása offline",
     ),
+    ("Khmer phrase spacing", "Khmer tagolás szóközökkel"),
+    (
+        "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline",
+        "Szóközök offline beszúrása a természetes kifejezéshatárokhoz hosszú, szóköz nélküli khmer szövegben",
+    ),
     ("Clean up what I say", "A kimondottak megtisztítása"),
     ("Clean up what I say v2", "A kimondottak megtisztítása v2"),
     (
@@ -165,6 +185,11 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
     (
         "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline",
         "Kmerce noktalama işaretlerini, İngilizce sözcüklerin çevresindeki boşlukları ve sözlükteki yazımları çevrimdışı düzelt",
+    ),
+    ("Khmer phrase spacing", "Kmerce ifade boşlukları"),
+    (
+        "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline",
+        "Boşluksuz uzun Kmerce metinlerde doğal ifade sınırlarına çevrimdışı boşluk ekle",
     ),
     ("Clean up what I say", "Söylediklerimi temizle"),
     ("Clean up what I say v2", "Söylediklerimi temizle v2"),

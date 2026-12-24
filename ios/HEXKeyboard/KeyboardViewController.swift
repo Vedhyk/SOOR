@@ -944,11 +944,11 @@ final class KeyboardViewController: UIInputViewController {
         schedulePoll(force: false)
     }
 
-    /// The dictation bar polls at 25 Hz; the full keyboard at 4 Hz, and 30 Hz while recording.
+    /// The dictation bar polls at 25 Hz while busy and 4 Hz at rest; the full keyboard at 4 Hz, and 30 Hz while recording.
     private func schedulePoll(force: Bool) {
-        let busy = viewModel.stagePhase == .starting || viewModel.stagePhase == .recording || viewModel.stagePhase == .transcribing
-            || viewModel.pendingCommand != nil
-        let interval: TimeInterval = fullKeyboard == nil ? 0.04 : (busy ? 1.0 / 30 : 0.25)
+        let busy = localDictation.isActive || viewModel.stagePhase == .starting || viewModel.stagePhase == .recording
+            || viewModel.stagePhase == .transcribing || viewModel.pendingCommand != nil
+        let interval: TimeInterval = busy ? (fullKeyboard == nil ? 0.04 : 1.0 / 30) : 0.25
         guard force || (pollTimer != nil && interval != pollInterval) else { return }
         pollInterval = interval
         pollTimer?.invalidate()

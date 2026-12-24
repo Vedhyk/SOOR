@@ -93,6 +93,10 @@ pub(super) fn tr(source: &str) -> &str {
         "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline" => {
             "កែសញ្ញាវណ្ណយុត្តិខ្មែរ ចន្លោះពាក្យអង់គ្លេស និងអក្ខរាវិរុទ្ធតាមវចនានុក្រមផ្ទាល់ខ្លួនដោយមិនប្រើអ៊ីនធឺណិត"
         }
+        "Khmer phrase spacing" => "ដកឃ្លាខ្មែរតាមឃ្លា",
+        "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline" => {
+            "បន្ថែមដកឃ្លាតាមព្រំដែនឃ្លាខ្មែរធម្មជាតិ ក្នុងប្រយោគខ្មែរវែងៗដែលគ្មានដកឃ្លា ដោយមិនប្រើអ៊ីនធឺណិត"
+        }
         "Payment under review" => "កំពុងពិនិត្យការទូទាត់",
         "Do not pay again. Keep your receipt and contact support." => {
             "សូមកុំទូទាត់ម្ដងទៀត។ រក្សាបង្កាន់ដៃទុក ហើយទាក់ទងផ្នែកជំនួយ។"

@@ -252,8 +252,14 @@ pub(crate) fn set_dock_icon_visible(visible: bool) {
 
 /// The window closed (hidden): the Dock follows the saved preference again.
 pub(crate) fn window_closed() {
-    let show_dock_icon = AppSettings::load()
-        .map(|settings| settings.show_dock_icon)
+    let show_dock_icon = runtime()
+        .and_then(|handle| handle.published())
+        .map(|published| published.settings.show_dock_icon)
+        .or_else(|| {
+            AppSettings::load()
+                .ok()
+                .map(|settings| settings.show_dock_icon)
+        })
         .unwrap_or(false);
     set_dock_icon_visible(crate::app_settings::dock_icon_visible(
         show_dock_icon,

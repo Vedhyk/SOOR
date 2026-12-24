@@ -73,6 +73,10 @@ impl HistoryStore {
     }
 
     pub(super) fn cancel_recordings(&mut self) {
+        if self.deferred.audio.is_empty() {
+            self.deferred.audio_bytes = 0;
+            return;
+        }
         let kept: std::collections::HashSet<_> = self
             .entries
             .iter()
@@ -94,7 +98,8 @@ impl HistoryStore {
             .iter()
             .position(|entry| entry.id == id && entry.has_recording())
         {
-            self.entries_mut()[index].recording_bytes = 0;
+            std::sync::Arc::make_mut(&mut self.entries_mut()[index]).recording_bytes = 0;
+            self.recordings_dirty = true;
             self.touch();
             self.unsaved = true;
         }
@@ -159,7 +164,9 @@ pub(super) fn drain(store: &Mutex<HistoryStore>) {
                     if let Some(index) = store.entries.iter().position(|entry| {
                         entry.id == id && entry.has_recording() && entry.recording_bytes != bytes
                     }) {
-                        store.entries_mut()[index].recording_bytes = bytes;
+                        std::sync::Arc::make_mut(&mut store.entries_mut()[index]).recording_bytes =
+                            bytes;
+                        store.recordings_dirty = true;
                         store.touch();
                         store.unsaved = true;
                     }

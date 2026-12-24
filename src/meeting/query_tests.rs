@@ -710,7 +710,7 @@ fn parses_times_offsets_and_words() {
     ]
     .map(String::from);
     let matches = |term: &str| {
-        expand(term, vocabulary.iter(), true)
+        expand(term, vocabulary.iter().map(String::as_str), true)
             .into_iter()
             .map(|(stem, _)| stem)
             .collect::<Vec<_>>()

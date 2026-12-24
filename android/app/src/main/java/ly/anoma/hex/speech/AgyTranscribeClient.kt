@@ -2,9 +2,10 @@ package ly.anoma.hex.speech
 
 import android.util.Base64
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** Result returned by `POST /v1/transcribe` on the SOOR Cloudflare Worker. */
 internal data class AgyTranscribeResult(
@@ -41,37 +42,26 @@ internal object AgyTranscribeClient {
         val safeCount = count.coerceIn(0, samples.size)
         val dataSize = safeCount * 2
         val byteRate = sampleRateHz * 2
-        val out = ByteArrayOutputStream(44 + dataSize)
+        val wav = ByteArray(44 + dataSize)
+        val buf = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
 
-        fun writeAscii(s: String) = out.write(s.toByteArray(Charsets.US_ASCII))
-        fun writeU16(v: Int) {
-            out.write(v and 0xFF)
-            out.write((v ushr 8) and 0xFF)
-        }
-        fun writeU32(v: Int) {
-            out.write(v and 0xFF)
-            out.write((v ushr 8) and 0xFF)
-            out.write((v ushr 16) and 0xFF)
-            out.write((v ushr 24) and 0xFF)
-        }
-
-        writeAscii("RIFF")
-        writeU32(36 + dataSize)
-        writeAscii("WAVE")
-        writeAscii("fmt ")
-        writeU32(16)
-        writeU16(1) // PCM
-        writeU16(1) // mono
-        writeU32(sampleRateHz)
-        writeU32(byteRate)
-        writeU16(2) // block align
-        writeU16(16) // bits per sample
-        writeAscii("data")
-        writeU32(dataSize)
+        buf.put('R'.code.toByte()).put('I'.code.toByte()).put('F'.code.toByte()).put('F'.code.toByte())
+        buf.putInt(36 + dataSize)
+        buf.put('W'.code.toByte()).put('A'.code.toByte()).put('V'.code.toByte()).put('E'.code.toByte())
+        buf.put('f'.code.toByte()).put('m'.code.toByte()).put('t'.code.toByte()).put(' '.code.toByte())
+        buf.putInt(16)
+        buf.putShort(1) // PCM
+        buf.putShort(1) // mono
+        buf.putInt(sampleRateHz)
+        buf.putInt(byteRate)
+        buf.putShort(2) // block align
+        buf.putShort(16) // bits per sample
+        buf.put('d'.code.toByte()).put('a'.code.toByte()).put('t'.code.toByte()).put('a'.code.toByte())
+        buf.putInt(dataSize)
         for (i in 0 until safeCount) {
-            writeU16(samples[i].toInt())
+            buf.putShort(samples[i])
         }
-        return out.toByteArray()
+        return wav
     }
 
     fun transcribePcm(
@@ -131,13 +121,20 @@ internal object AgyTranscribeClient {
         }
 
         return try {
-            val payload = JSONObject().apply {
-                put("audioBase64", Base64.encodeToString(audioBytes, Base64.NO_WRAP))
+            val prefix = "{\"audioBase64\":\"".toByteArray(Charsets.UTF_8)
+            val b64 = Base64.encode(audioBytes, Base64.NO_WRAP)
+            val meta = JSONObject().apply {
                 put("mimeType", mimeType)
                 put("lang", lang)
                 if (smart) put("provider", SMART_PROVIDER)
             }.toString()
-            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            val suffix = "\",".toByteArray(Charsets.UTF_8) + meta.substring(1).toByteArray(Charsets.UTF_8)
+            conn.setFixedLengthStreamingMode(prefix.size + b64.size + suffix.size)
+            conn.outputStream.use { out ->
+                out.write(prefix)
+                out.write(b64)
+                out.write(suffix)
+            }
 
             val status = conn.responseCode
             val stream = if (status in 200..299) conn.inputStream else conn.errorStream

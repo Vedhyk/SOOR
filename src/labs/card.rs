@@ -31,6 +31,7 @@ impl Feature {
             Self::TechWords => "Tech terms",
             Self::KhmerFormatting => "Khmer speech formatting",
             Self::KhmerCleanup => "Clean up Khmer",
+            Self::KhmerPhraseSpacing => "Khmer phrase spacing",
             Self::ItalianCleanup => "Clean up Italian",
             Self::CleanUpWithAppleIntelligence => "Clean up with Apple Intelligence",
             Self::NeutralVoice => "Neutral voice",
@@ -206,6 +207,9 @@ impl Feature {
             }
             Self::KhmerCleanup => {
                 "Fix Khmer punctuation, mixed English spacing and vocabulary spellings offline"
+            }
+            Self::KhmerPhraseSpacing => {
+                "Add spaces at natural Khmer phrase boundaries inside long unspaced Khmer text offline"
             }
             Self::ItalianCleanup => {
                 "Remove ehm, uhm, and mmm from Italian dictations and fix slips like perchè and pò, without an AI model"
