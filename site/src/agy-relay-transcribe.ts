@@ -27,11 +27,14 @@ export const ALLOWED_AUDIO_MIME_TYPES = new Set([
 
 export type TranscribeLang = "km" | "en" | "km-en" | "auto";
 
+export const MAX_CUSTOM_VOCABULARY = 100;
+
 export interface TranscribeRequest {
   audioBase64: string;
   mimeType: string;
   lang: TranscribeLang;
   provider?: TranscribeProvider;
+  customVocabulary?: string[];
 }
 
 export type ParseTranscribeResult =
@@ -63,6 +66,21 @@ function normalizeProvider(raw: unknown): TranscribeProvider {
   if (cleaned === "gemini") return "gemini";
   if (cleaned === "workers-ai" || cleaned === "whisper") return "workers-ai";
   return "auto";
+}
+
+function normalizeCustomVocabulary(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const cleaned = item.trim().slice(0, 64);
+    if (!cleaned || seen.has(cleaned.toLowerCase())) continue;
+    seen.add(cleaned.toLowerCase());
+    terms.push(cleaned);
+    if (terms.length >= MAX_CUSTOM_VOCABULARY) break;
+  }
+  return terms.length > 0 ? terms : undefined;
 }
 
 export function parseTranscribeRequest(rawBody: string): ParseTranscribeResult {
@@ -111,11 +129,15 @@ export function parseTranscribeRequest(rawBody: string): ParseTranscribeResult {
       mimeType,
       lang: normalizeLang(parsed.lang),
       provider: normalizeProvider(parsed.provider),
+      customVocabulary: normalizeCustomVocabulary(parsed.customVocabulary),
     },
   };
 }
 
-export function buildTranscribePrompt(lang: TranscribeLang): string {
+export function buildTranscribePrompt(
+  lang: TranscribeLang,
+  customVocabulary?: string[],
+): string {
   const languageHint =
     lang === "en"
       ? "The speaker is speaking English."
@@ -125,12 +147,19 @@ export function buildTranscribePrompt(lang: TranscribeLang): string {
           ? "Detect the spoken language automatically (Khmer and/or English)."
           : "The speaker is speaking Khmer (may include occasional English terms).";
 
-  return [
+  const parts = [
     "Transcribe the spoken audio accurately into clean, natural text.",
     languageHint,
     "Add appropriate punctuation and spacing, fix obvious speech disfluencies (um, uh), and return ONLY the final transcript text with no quotes, markdown, or explanations.",
     "If the audio contains no clear speech, return an empty string.",
-  ].join(" ");
+  ];
+  if (customVocabulary && customVocabulary.length > 0) {
+    const terms = customVocabulary.slice(0, MAX_CUSTOM_VOCABULARY).join(", ");
+    parts.push(
+      `Domain vocabulary / exact spellings to prefer when phonetically matched: ${terms}.`,
+    );
+  }
+  return parts.join(" ");
 }
 
 export function parseInviteCodes(raw: string | undefined): Set<string> {
@@ -232,7 +261,7 @@ export async function transcribeWithGemini(
       {
         role: "user",
         parts: [
-          { text: buildTranscribePrompt(req.lang) },
+          { text: buildTranscribePrompt(req.lang, req.customVocabulary) },
           {
             inline_data: {
               mime_type: req.mimeType,

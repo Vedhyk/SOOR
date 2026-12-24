@@ -698,6 +698,26 @@ pub(crate) fn correct_sound_alikes_in(
     );
 }
 
+/// [`correct_sound_alikes`] for a plain transcript string (e.g. from the
+/// signed-in SOOR helper, which does not take local GGUF vocabulary biasing).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn correct_sound_alikes_text(text: &mut String, language: &str) {
+    if text.is_empty() {
+        return;
+    }
+    let Some(terms) = sound_alike_terms() else {
+        return;
+    };
+    let terms: Vec<&str> = terms.iter().map(String::as_str).collect();
+    sound_alike_texts(
+        &terms,
+        language,
+        text,
+        std::iter::empty(),
+        std::iter::empty(),
+    );
+}
+
 fn sound_alike_texts<'a>(
     terms: &[&str],
     language: &str,

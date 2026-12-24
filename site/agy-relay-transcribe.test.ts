@@ -74,6 +74,19 @@ describe("soor /v1/transcribe helper", () => {
 
   test("builds Khmer/English prompt and parses Gemini API response", async () => {
     expect(buildTranscribePrompt("km")).toContain("Khmer");
+    const vocabPrompt = buildTranscribePrompt("km-en", ["SOOR", "ANTIGRAVITY_MIC", "root cause"]);
+    expect(vocabPrompt).toContain("SOOR, ANTIGRAVITY_MIC, root cause");
+    const parsedVocab = parseTranscribeRequest(
+      JSON.stringify({
+        audioBase64: "AAAA",
+        lang: "km-en",
+        customVocabulary: [" SOOR ", "soor", "", "ANTIGRAVITY_MIC", ...Array(120).fill("term")],
+      }),
+    );
+    expect(parsedVocab.ok).toBe(true);
+    if (parsedVocab.ok) {
+      expect(parsedVocab.value.customVocabulary).toEqual(["SOOR", "ANTIGRAVITY_MIC", "term"]);
+    }
     let capturedUrl = "";
     let capturedKey = "";
     const fakeFetch: typeof fetch = async (input, init) => {

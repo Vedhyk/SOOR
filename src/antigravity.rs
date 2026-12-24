@@ -561,10 +561,14 @@ impl Draft {
                 );
                 return None;
             }
-            let cleaned_final = normalize_khmer_transcript(&text);
+            let mut cleaned_final = normalize_khmer_transcript(&text);
             if let Some(live) = last_live.filter(|t| is_valid_draft(t)) {
-                let cleaned_live = normalize_khmer_transcript(&live);
+                let mut cleaned_live = normalize_khmer_transcript(&live);
                 if is_truncated_final(&cleaned_final, &cleaned_live) {
+                    crate::dictation::vocabulary::correct_sound_alikes_text(
+                        &mut cleaned_live,
+                        "km",
+                    );
                     tracing::info!(
                         final_chars = cleaned_final.chars().count(),
                         live_chars = cleaned_live.chars().count(),
@@ -576,6 +580,7 @@ impl Draft {
                     );
                 }
             }
+            crate::dictation::vocabulary::correct_sound_alikes_text(&mut cleaned_final, "km");
             tracing::info!(
                 chars = cleaned_final.chars().count(),
                 "SOOR helper draft accepted"

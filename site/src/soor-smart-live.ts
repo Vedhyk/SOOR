@@ -111,11 +111,18 @@ export async function transcribeSmart(
         } catch { fail(); }
       });
 
+      const inputAudioTranscription: Record<string, unknown> = {
+        languageCodes: ["km-KH", "en-US"],
+        mode: "SMART",
+      };
+      if (request.customVocabulary && request.customVocabulary.length > 0) {
+        inputAudioTranscription.customVocabulary = request.customVocabulary.slice(0, 100);
+      }
       send({ setup: {
         model: "models/" + model,
         generationConfig: { responseModalities: ["TEXT"] },
         realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
-        inputAudioTranscription: { languageCodes: ["km-KH", "en-US"], mode: "SMART" },
+        inputAudioTranscription,
       } });
     } catch { fail(); }
   });
