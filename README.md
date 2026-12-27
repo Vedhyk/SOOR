@@ -13,7 +13,7 @@
 | Mobile | iOS (internal TestFlight), Android |
 | License | MIT |
 
-**Jump to:** [Screenshots](#screenshots) · [Shortcuts](#shortcuts) · [Features](#features) · [Plans and licensing](#plans-and-licensing) · [Install and build](#install-and-build) · [Repository map](#repository-map) · [Paths and privacy](#paths-and-privacy) · [Command line](#command-line) · [Development](#development) · [Documentation](#documentation)
+**Jump to:** [Screenshots](#screenshots) · [Shortcuts](#shortcuts) · [Features](#features) · [Plans and licensing](#plans-and-licensing) · [Install and build](#install-and-build) · [Repository map](#repository-map) · [Paths and privacy](#paths-and-privacy) · [Command line](#command-line) · [Development](#development) · [Community](#community-and-contributing) · [Documentation](#documentation)
 
 ## Screenshots
 
@@ -364,6 +364,14 @@ target/app/SOOR.app/Contents/MacOS/soor app -- --list-scenes
 - Website checks: `cd site && bun install && bun test`; the SDK checks run from `sdk/` and `sdk/typescript/` as described in [sdk/typescript/README.md](sdk/typescript/README.md).
 - Performance benchmarks and hardware guidance: [docs/perf.md](docs/perf.md) and the `perf/` directory.
 - Khmer evaluation and corpus comparisons: [docs/soor-khmer.md](docs/soor-khmer.md), [docs/soor-validation.md](docs/soor-validation.md), and [docs/soor-model-accuracy-results.md](docs/soor-model-accuracy-results.md).
+
+## Community and contributing
+
+You can contribute to SOOR in 5 minutes without compiling Rust by adding bilingual Khmer-English terms to [packs/vocabulary/](packs/vocabulary/) or improving Khmer UI copy and documentation.
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for the quickstart (English and Khmer) and PR checklist.
+- Browse [packs/vocabulary/README.md](packs/vocabulary/README.md) to import community CSV dictionaries into SOOR today.
+- Check open [`good first issue`](https://github.com/Vedhyk/SOOR/labels/good%20first%20issue) tickets to claim a starter pack or task.
 
 ## Documentation
 

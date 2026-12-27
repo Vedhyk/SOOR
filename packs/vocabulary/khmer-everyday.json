@@ -1,0 +1,96 @@
+{
+  "$schema": "./schema.json",
+  "id": "khmer-everyday",
+  "name": "Everyday Phnom Penh & Messaging Terms",
+  "description": "Telecoms, ride-hailing, food delivery, chat apps, and common bilingual everyday words in Cambodia.",
+  "language": ["en", "km"],
+  "category": "everyday",
+  "maintainers": ["Vedhyk"],
+  "entries": [
+    {
+      "term": "Smart Axiata",
+      "sounds_like": ["smart", "smart axi ata"],
+      "context": "Mobile network operator in Cambodia."
+    },
+    {
+      "term": "Cellcard",
+      "sounds_like": ["cell card", "sel card"],
+      "context": "Mobile network operator in Cambodia."
+    },
+    {
+      "term": "Metfone",
+      "sounds_like": ["met phone", "med fone"],
+      "context": "Mobile and fiber network operator in Cambodia."
+    },
+    {
+      "term": "Grab",
+      "sounds_like": ["grab app", "grap"],
+      "context": "Ride-hailing and delivery app."
+    },
+    {
+      "term": "PassApp",
+      "sounds_like": ["pass app", "pas app"],
+      "context": "Cambodian tuk-tuk and taxi booking app."
+    },
+    {
+      "term": "Nham24",
+      "sounds_like": ["nham 24", "nyam 24", "nam 24"],
+      "context": "Cambodian food delivery and e-commerce app."
+    },
+    {
+      "term": "Foodpanda",
+      "sounds_like": ["food panda", "foot panda"],
+      "context": "Food delivery platform."
+    },
+    {
+      "term": "Telegram",
+      "sounds_like": ["tele gram", "telegrem"],
+      "context": "Primary messaging app in Cambodia."
+    },
+    {
+      "term": "Messenger",
+      "sounds_like": ["mesenger", "message er"],
+      "context": "Meta messaging app."
+    },
+    {
+      "term": "Zoom",
+      "sounds_like": ["zoom call", "zum"],
+      "context": "Video conferencing app."
+    },
+    {
+      "term": "Google Meet",
+      "sounds_like": ["google meat", "g meet"],
+      "context": "Google video meeting app."
+    },
+    {
+      "term": "Wi-Fi",
+      "sounds_like": ["wifi", "why fi"],
+      "context": "Wireless local area network."
+    },
+    {
+      "term": "QR code",
+      "sounds_like": ["cue are code", "q r code"],
+      "context": "Matrix barcode for payments and links."
+    },
+    {
+      "term": "Location",
+      "sounds_like": ["lo cation", "pin location"],
+      "context": "Shared map coordinates or address."
+    },
+    {
+      "term": "Delivery",
+      "sounds_like": ["de livery", "deliveree"],
+      "context": "Courier or food drop-off."
+    },
+    {
+      "term": "សួស្តី",
+      "sounds_like": ["សួស្ដី"],
+      "context": "Common Khmer greeting."
+    },
+    {
+      "term": "អរគុណ",
+      "sounds_like": ["អរ គុណ"],
+      "context": "Thank you in Khmer."
+    }
+  ]
+}

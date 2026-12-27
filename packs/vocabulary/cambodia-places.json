@@ -1,0 +1,112 @@
+{
+  "$schema": "./schema.json",
+  "id": "cambodia-places",
+  "name": "Cambodia Provinces, Khans & Landmarks",
+  "description": "Khmer and Romanized names for Cambodian provinces, Phnom Penh khans, and major landmarks.",
+  "language": ["km", "en"],
+  "category": "geography",
+  "maintainers": ["Vedhyk"],
+  "entries": [
+    {
+      "term": "ភ្នំពេញ",
+      "sounds_like": ["ភ្នំ ពេញ", "ភ្នំពេញ់"],
+      "context": "Capital city of Cambodia."
+    },
+    {
+      "term": "Phnom Penh",
+      "sounds_like": ["nom penh", "pnom pen", "phnom pen"],
+      "context": "Romanized name of the capital city."
+    },
+    {
+      "term": "សៀមរាប",
+      "sounds_like": ["សៀម រាប", "ស៊ាមរាប"],
+      "context": "Province home to Angkor Wat."
+    },
+    {
+      "term": "Siem Reap",
+      "sounds_like": ["seam reap", "siam reap", "siem rip"],
+      "context": "Romanized province name."
+    },
+    {
+      "term": "ព្រះសីហនុ",
+      "sounds_like": ["ព្រះ សីហនុ", "កំពង់សោម"],
+      "context": "Coastal province and port city."
+    },
+    {
+      "term": "Sihanoukville",
+      "sounds_like": ["sihanouk ville", "see ha nouk ville"],
+      "context": "Romanized coastal city."
+    },
+    {
+      "term": "បាត់ដំបង",
+      "sounds_like": ["បាត់ ដំបង"],
+      "context": "Northwestern province of Cambodia."
+    },
+    {
+      "term": "Battambang",
+      "sounds_like": ["batambang", "bat tam bang"],
+      "context": "Romanized northwestern province."
+    },
+    {
+      "term": "កំពត",
+      "sounds_like": ["កំ ពត"],
+      "context": "Southern coastal province famous for pepper."
+    },
+    {
+      "term": "Kampot",
+      "sounds_like": ["kam pot", "campot"],
+      "context": "Romanized southern province."
+    },
+    {
+      "term": "កែប",
+      "sounds_like": ["ខេត្តកែប"],
+      "context": "Coastal province in southern Cambodia."
+    },
+    {
+      "term": "ទួលគោក",
+      "sounds_like": ["ទួល គោក"],
+      "context": "Khan Toul Kork in Phnom Penh."
+    },
+    {
+      "term": "Toul Kork",
+      "sounds_like": ["tuol kork", "tool kork", "tk"],
+      "context": "Romanized district in Phnom Penh."
+    },
+    {
+      "term": "បឹងកេងកង",
+      "sounds_like": ["បឹង កេងកង"],
+      "context": "Khan Boeung Keng Kang in Phnom Penh."
+    },
+    {
+      "term": "BKK1",
+      "sounds_like": ["b k k 1", "bee kay kay one"],
+      "long_form": "Boeung Keng Kang 1",
+      "context": "Central neighborhood in Phnom Penh."
+    },
+    {
+      "term": "ចំការមន",
+      "sounds_like": ["ចំការ មន"],
+      "context": "Khan Chamkar Mon in Phnom Penh."
+    },
+    {
+      "term": "សែនសុខ",
+      "sounds_like": ["សែន សុខ"],
+      "context": "Khan Sen Sok in Phnom Penh."
+    },
+    {
+      "term": "ជ្រោយចង្វារ",
+      "sounds_like": ["ជ្រោយ ចង្វា"],
+      "context": "Khan Chroy Changvar peninsula in Phnom Penh."
+    },
+    {
+      "term": "Chroy Changvar",
+      "sounds_like": ["chroy chang va", "chrouy changvar"],
+      "context": "Romanized peninsula district in Phnom Penh."
+    },
+    {
+      "term": "អង្គរវត្ត",
+      "sounds_like": ["អង្គរ វត្ត"],
+      "context": "Angkor Wat temple complex."
+    }
+  ]
+}

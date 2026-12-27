@@ -1,0 +1,117 @@
+{
+  "$schema": "./schema.json",
+  "id": "khmer-business",
+  "name": "Cambodia Banking, Fintech & Office Terms",
+  "description": "Banking, payment, tax, and startup operations vocabulary commonly used in Cambodia.",
+  "language": ["en", "km"],
+  "category": "business",
+  "maintainers": ["Vedhyk"],
+  "entries": [
+    {
+      "term": "ABA",
+      "sounds_like": ["a b a", "ay bee ay"],
+      "long_form": "Advanced Bank of Asia",
+      "context": "Major commercial bank in Cambodia."
+    },
+    {
+      "term": "KHQR",
+      "sounds_like": ["k h q r", "kh qr", "k h cue are"],
+      "long_form": "Khmer QR Code Standard",
+      "context": "National interoperable QR payment standard."
+    },
+    {
+      "term": "Bakong",
+      "sounds_like": ["ba kong", "bakong app"],
+      "context": "National Bank of Cambodia payment system."
+    },
+    {
+      "term": "ACLEDA",
+      "sounds_like": ["ac leda", "a c leda", "akleda"],
+      "context": "Commercial bank in Cambodia."
+    },
+    {
+      "term": "Wing",
+      "sounds_like": ["wing bank", "ving"],
+      "context": "Digital banking and mobile money provider in Cambodia."
+    },
+    {
+      "term": "NBC",
+      "sounds_like": ["n b c", "en bee see"],
+      "long_form": "National Bank of Cambodia",
+      "context": "Central bank of Cambodia."
+    },
+    {
+      "term": "GDT",
+      "sounds_like": ["g d t", "jee dee tee"],
+      "long_form": "General Department of Taxation",
+      "context": "Cambodian tax authority."
+    },
+    {
+      "term": "VAT",
+      "sounds_like": ["v a t", "vat tax"],
+      "long_form": "Value Added Tax",
+      "context": "Standard consumption tax."
+    },
+    {
+      "term": "KPI",
+      "sounds_like": ["k p i", "kay pee eye"],
+      "long_form": "Key Performance Indicator",
+      "context": "Measurable business performance target."
+    },
+    {
+      "term": "OKR",
+      "sounds_like": ["o k r", "oh kay are"],
+      "long_form": "Objectives and Key Results",
+      "context": "Goal-setting framework."
+    },
+    {
+      "term": "ROI",
+      "sounds_like": ["r o i", "are oh eye"],
+      "long_form": "Return on Investment",
+      "context": "Profitability ratio."
+    },
+    {
+      "term": "SLA",
+      "sounds_like": ["s l a", "ess el ay"],
+      "long_form": "Service Level Agreement",
+      "context": "Contractual uptime or response commitment."
+    },
+    {
+      "term": "B2B",
+      "sounds_like": ["b to b", "bee two bee"],
+      "long_form": "Business to Business",
+      "context": "Commercial transactions between businesses."
+    },
+    {
+      "term": "SaaS",
+      "sounds_like": ["sass", "s a a s"],
+      "long_form": "Software as a Service",
+      "context": "Subscription cloud software model."
+    },
+    {
+      "term": "Invoice",
+      "sounds_like": ["in voice", "invoys"],
+      "context": "Billing document sent to a customer."
+    },
+    {
+      "term": "Quotation",
+      "sounds_like": ["quote ation", "co tation"],
+      "context": "Formal price estimate for a client."
+    },
+    {
+      "term": "ប្រាក់រៀល",
+      "sounds_like": ["ប្រាក់ រៀល"],
+      "context": "Cambodian Riel currency."
+    },
+    {
+      "term": "ធនាគារជាតិ",
+      "sounds_like": ["ធនាគារ ជាតិ"],
+      "context": "National Bank of Cambodia in Khmer."
+    },
+    {
+      "term": "ពន្ធដារ",
+      "sounds_like": ["ពន្ធ ដារ"],
+      "context": "Taxation or tax department in Khmer."
+    }
+  ]
+}

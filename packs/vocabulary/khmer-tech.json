@@ -1,0 +1,119 @@
+{
+  "$schema": "./schema.json",
+  "id": "khmer-tech",
+  "name": "Khmer-English Software & AI Terms",
+  "description": "Common software engineering, cloud, and AI terms spoken in bilingual Khmer-English developer workflows.",
+  "language": ["en", "km"],
+  "category": "technology",
+  "maintainers": ["Vedhyk"],
+  "entries": [
+    {
+      "term": "SOOR",
+      "sounds_like": ["sore", "suor", "សូ"],
+      "long_form": "Soor Voice Keyboard",
+      "context": "Bilingual Khmer and English voice-to-text dictation app."
+    },
+    {
+      "term": "GitHub",
+      "sounds_like": ["git hub", "get hub", "kit hub"],
+      "context": "Code hosting and collaboration platform."
+    },
+    {
+      "term": "Kubernetes",
+      "sounds_like": ["kube er nettes", "k8s", "kuber netis"],
+      "long_form": "K8s Container Orchestration",
+      "context": "Container orchestration system."
+    },
+    {
+      "term": "PostgreSQL",
+      "sounds_like": ["postgres", "post gress ql", "post gray sql"],
+      "long_form": "PostgreSQL Relational Database",
+      "context": "Open-source relational database."
+    },
+    {
+      "term": "TypeScript",
+      "sounds_like": ["type script", "tab script"],
+      "context": "Typed superset of JavaScript."
+    },
+    {
+      "term": "Rust",
+      "sounds_like": ["rast", "rust lang"],
+      "context": "Systems programming language used for SOOR core."
+    },
+    {
+      "term": "Cargo",
+      "sounds_like": ["car go", "cargo toml"],
+      "context": "Rust package manager and build tool."
+    },
+    {
+      "term": "GraphQL",
+      "sounds_like": ["graph ql", "graph queue el"],
+      "context": "Query language for APIs."
+    },
+    {
+      "term": "OAuth",
+      "sounds_like": ["oh auth", "o auth", "oh off"],
+      "long_form": "Open Authorization",
+      "context": "Authorization standard for APIs and sign-in."
+    },
+    {
+      "term": "Docker",
+      "sounds_like": ["doker", "darker", "doc ker"],
+      "context": "Containerization platform."
+    },
+    {
+      "term": "API",
+      "sounds_like": ["a p i", "ay pee eye"],
+      "long_form": "Application Programming Interface",
+      "context": "Software interface for services."
+    },
+    {
+      "term": "CI/CD",
+      "sounds_like": ["c i c d", "see eye see dee"],
+      "long_form": "Continuous Integration and Continuous Delivery",
+      "context": "Automated build, test, and deployment pipeline."
+    },
+    {
+      "term": "Claude",
+      "sounds_like": ["clod", "cloud", "claud"],
+      "context": "Anthropic AI assistant."
+    },
+    {
+      "term": "Whisper",
+      "sounds_like": ["wisper", "whisper model"],
+      "context": "OpenAI speech-to-text model."
+    },
+    {
+      "term": "Parakeet",
+      "sounds_like": ["para keet", "parakit"],
+      "context": "NVIDIA NeMo speech recognition model."
+    },
+    {
+      "term": "macOS",
+      "sounds_like": ["mac o s", "mac os", "mack os"],
+      "context": "Apple desktop operating system."
+    },
+    {
+      "term": "Linux",
+      "sounds_like": ["linex", "lenux", "lee nux"],
+      "context": "Open-source operating system."
+    },
+    {
+      "term": "SSH",
+      "sounds_like": ["s s h", "ess ess aitch"],
+      "long_form": "Secure Shell",
+      "context": "Encrypted remote shell protocol."
+    },
+    {
+      "term": "JSON",
+      "sounds_like": ["jason", "j son"],
+      "long_form": "JavaScript Object Notation",
+      "context": "Lightweight data-interchange format."
+    },
+    {
+      "term": "Pull Request",
+      "sounds_like": ["pool request", "pr"],
+      "context": "Proposed code change on GitHub."
+    }
+  ]
+}
