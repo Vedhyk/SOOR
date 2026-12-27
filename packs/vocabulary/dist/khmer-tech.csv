@@ -1,0 +1,21 @@
+Term (required),Sounds like,Long form of the term (for acronyms),Definition and context
+SOOR,"sore, suor, សូ",Soor Voice Keyboard,Bilingual Khmer and English voice-to-text dictation app.
+GitHub,"git hub, get hub, kit hub",,Code hosting and collaboration platform.
+Kubernetes,"kube er nettes, k8s, kuber netis",K8s Container Orchestration,Container orchestration system.
+PostgreSQL,"postgres, post gress ql, post gray sql",PostgreSQL Relational Database,Open-source relational database.
+TypeScript,"type script, tab script",,Typed superset of JavaScript.
+Rust,"rast, rust lang",,Systems programming language used for SOOR core.
+Cargo,"car go, cargo toml",,Rust package manager and build tool.
+GraphQL,"graph ql, graph queue el",,Query language for APIs.
+OAuth,"oh auth, o auth, oh off",Open Authorization,Authorization standard for APIs and sign-in.
+Docker,"doker, darker, doc ker",,Containerization platform.
+API,"a p i, ay pee eye",Application Programming Interface,Software interface for services.
+CI/CD,"c i c d, see eye see dee",Continuous Integration and Continuous Delivery,"Automated build, test, and deployment pipeline."
+Claude,"clod, cloud, claud",,Anthropic AI assistant.
+Whisper,"wisper, whisper model",,OpenAI speech-to-text model.
+Parakeet,"para keet, parakit",,NVIDIA NeMo speech recognition model.
+macOS,"mac o s, mac os, mack os",,Apple desktop operating system.
+Linux,"linex, lenux, lee nux",,Open-source operating system.
+SSH,"s s h, ess ess aitch",Secure Shell,Encrypted remote shell protocol.
+JSON,"jason, j son",JavaScript Object Notation,Lightweight data-interchange format.
+Pull Request,"pool request, pr",,Proposed code change on GitHub.

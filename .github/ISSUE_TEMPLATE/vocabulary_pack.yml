@@ -1,0 +1,49 @@
+name: Vocabulary Pack Request
+description: Propose a new bilingual Khmer-English vocabulary pack or suggest terms for an existing pack
+title: "Add vocabulary pack: <domain> (<pack-id>)"
+labels: ["good first issue", "vocabulary-pack"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for proposing a community vocabulary pack for SOOR. No Rust toolchain is required to contribute a pack.
+  - type: input
+    id: pack_id
+    attributes:
+      label: Pack ID (kebab-case)
+      description: Lowercase letters, numbers, and hyphens only (e.g. khmer-medical).
+      placeholder: khmer-medical
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Domain / Category
+      placeholder: healthcare
+    validations:
+      required: true
+  - type: input
+    id: languages
+    attributes:
+      label: Languages (BCP-47)
+      description: Comma-separated language codes (e.g. km, en).
+      placeholder: km, en
+    validations:
+      required: true
+  - type: textarea
+    id: sample_terms
+    attributes:
+      label: Sample terms and "Sounds like" spellings (5 to 10 examples)
+      description: List canonical terms along with common speech-to-text misspellings.
+      placeholder: |
+        - ពេទ្យ -> ពែទ្យ
+        - Paracetamol -> para setamol, paracetamole
+    validations:
+      required: true
+  - type: checkboxes
+    id: pr_willingness
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to submit a Pull Request for this pack
+          required: false
